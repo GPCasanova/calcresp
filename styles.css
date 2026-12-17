@@ -673,6 +673,14 @@ body.sin-scroll { overflow: hidden; }
   border-radius: 14px;
   background: var(--superficie);
 }
+.aclaraciones {
+  margin: 12px 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--info-fondo);
+  border-left: 3px solid var(--info);
+}
+.aclaraciones .nota { margin: 0; color: var(--texto); }
 .sugerencia .campo { margin-bottom: 6px; }
 .sugerencia-motivo { margin: 0 0 8px; color: var(--suave); font-size: 0.78rem; line-height: 1.35; }
 .sugerencia .boton-secundario { min-height: 44px; padding: 8px 14px; font-size: 0.82rem; }

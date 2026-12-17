@@ -1,6 +1,6 @@
 import * as F from './formulas.js';
 import { REFERENCIAS, NOTAS_EVIDENCIA } from './referencias.js';
-import { montarEscaner } from './escaner.js?v=14';
+import { montarEscaner } from './escaner.js?v=15';
 
 /* ------------------------------------------------------------------ utilidades */
 

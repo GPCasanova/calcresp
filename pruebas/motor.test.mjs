@@ -18,7 +18,7 @@ test('gasometría + monitor dispara todos los cálculos disponibles', () => {
   );
   const presentes = ids(r);
   for (const esperado of [
-    'ph', 'pf', 'sf', 'aa', 'winter', 'ag', 'dd',
+    'ph', 'pf', 'sf', 'pao2-alveolar', 'aa', 'winter', 'ag', 'dd',
     'hco3-aguda', 'hco3-cronica', 'io', 'iso', 'pao2-ideal', 'fio2-ideal',
     'cst', 'dp', 'dp-vt', 'raw', 'mp', 'rsbi', 'cst-peso', 'vt-kg', 'vr', 'vdt',
   ]) {
@@ -37,6 +37,36 @@ test('gasometría + monitor dispara todos los cálculos disponibles', () => {
   assert.equal(porId(r, 'rsbi').valor, 80);
   assert.equal(porId(r, 'vdt').valor, 0.36);
   assert.deepEqual(r.faltantes, []);
+});
+
+test('calcula PAO₂ alveolar sin PaO₂ medida y explica por qué no aplica Δ/Δ con HCO₃ = 24', () => {
+  const r = analizar({
+    ph: 7.449, paco2: 35.3, hco3: 24, be: 0.4, sao2: 96.1,
+    hb: 13.24, hct: 47.9, na: 129.1, k: 3.62, cl: 90.3, ca: 0.992, fio2: 60,
+  });
+  const presentes = ids(r);
+  assert.ok(presentes.includes('pao2-alveolar'), 'PAO₂ alveolar no requiere PaO₂ medida');
+  assert.ok(presentes.includes('sf'));
+  assert.ok(presentes.includes('ag'));
+  assert.ok(!presentes.includes('dd'), 'HCO₃ = 24 hace indefinido el cociente Δ/Δ');
+  assert.ok(Math.abs(porId(r, 'pao2-alveolar').valor - 383.7) <= 0.1);
+  assert.ok(Math.abs(porId(r, 'ag').valor - 14.8) <= 0.05);
+  assert.equal(r.aclaraciones.length, 1);
+  assert.match(r.aclaraciones[0], /HCO₃⁻ = 24/);
+});
+
+test('encadena cálculos derivados: Cst → ΔP por Vt y Cst/kg; PaO₂ ideal → FiO₂ ideal', () => {
+  const mecanica = analizar(
+    { vt: 300, pplat: 22, peep: 8 },
+    { peso: 30 },
+  );
+  for (const esperado of ['cst', 'dp', 'dp-vt', 'cst-peso', 'vt-kg']) {
+    assert.ok(ids(mecanica).includes(esperado), `falta ${esperado}`);
+  }
+  const oxigenacion = analizar({ pao2: 70, fio2: 60, edad: 8 });
+  for (const esperado of ['pao2-ideal', 'fio2-ideal']) {
+    assert.ok(ids(oxigenacion).includes(esperado), `falta ${esperado}`);
+  }
 });
 
 test('la confirmación incluye también los campos escaneados de otro tipo', () => {

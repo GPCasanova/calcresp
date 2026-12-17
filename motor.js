@@ -2,7 +2,7 @@
 // gasometría o de la pantalla del monitor, ejecuta todas las calculadoras que
 // tengan datos suficientes y sugiere qué falta para las demás.
 import * as F from './formulas.js';
-import { CAMPOS } from './parser.js?v=14';
+import { CAMPOS } from './parser.js?v=15';
 
 const tiene = (v, k) => v[k] !== undefined && v[k] !== null && v[k] !== '' && Number.isFinite(Number(v[k]));
 
@@ -16,6 +16,7 @@ export function analizar(valores = {}, extras = {}) {
   const saturacion = tiene(v, 'spo2') ? Number(v.spo2) : (tiene(v, 'sao2') ? Number(v.sao2) : null);
   const resultados = [];
   const faltantes = [];
+  const aclaraciones = [];
 
   const add = (id, titulo, r) => {
     if (r && r.valor !== null && r.valor !== undefined) resultados.push({ id, titulo, ...r });
@@ -39,6 +40,9 @@ export function analizar(valores = {}, extras = {}) {
   if (saturacion !== null && tiene(v, 'fio2')) {
     add('sf', 'SpO₂/FiO₂', F.indiceSaturacion({ spo2: saturacion, fio2: v.fio2 }));
   }
+  if (tiene(v, 'fio2') && tiene(v, 'paco2')) {
+    add('pao2-alveolar', 'Presión alveolar de O₂ (PAO₂)', F.presionAlveolar({ fio2: v.fio2, patm: v.patm, paco2: v.paco2 }));
+  }
   if (tiene(v, 'fio2') && tiene(v, 'paco2') && tiene(v, 'pao2')) {
     add('aa', 'Gradiente alveolo-arterial', F.gradienteAa({ fio2: v.fio2, patm: v.patm, paco2: v.paco2, pao2: v.pao2 }));
   }
@@ -51,7 +55,13 @@ export function analizar(valores = {}, extras = {}) {
   if (tiene(v, 'na') && tiene(v, 'cl') && tiene(v, 'hco3')) {
     const ag = F.anionGap({ na: v.na, cl: v.cl, hco3: v.hco3 });
     add('ag', 'Anion gap', ag);
-    if (ag && ag.valor > 12) add('dd', 'Delta-delta', F.deltaDelta({ ag: ag.valor, hco3: v.hco3 }));
+    if (ag && ag.valor > 12) {
+      const dd = F.deltaDelta({ ag: ag.valor, hco3: v.hco3 });
+      if (dd) add('dd', 'Delta-delta', dd);
+      else if (Number(v.hco3) === 24) {
+        aclaraciones.push('Delta-delta (Δ/Δ): no se calcula porque HCO₃⁻ = 24 mEq/L y el denominador 24 − HCO₃⁻ es 0. Se interpreta en acidosis metabólica con anion gap elevado.');
+      }
+    }
   }
   if (tiene(v, 'paco2') && Number(v.paco2) > 45) {
     add('hco3-aguda', 'HCO₃ esperado en hipercapnia aguda', F.bicarbonatoEsperado({ paco2: v.paco2, cronico: false }));
@@ -135,7 +145,7 @@ export function analizar(valores = {}, extras = {}) {
     faltantes.push({ clave: 'edad', etiqueta: 'Edad (años)', motivo: 'Necesaria para PaO₂ ideal y FiO₂ ideal.' });
   }
 
-  return { resultados, faltantes };
+  return { resultados, faltantes, aclaraciones };
 }
 
 // Lista de campos que la pantalla de confirmación debe mostrar para cada tipo.

@@ -56,10 +56,12 @@ Menú lateral → **Escanear gasometría o monitor**.
    ejemplo, SpO₂ en una gasometría o PaO₂ en un monitor) para no perder valores antes
    de calcular. Aviso en ámbar si el valor queda fuera de rango fisiológico o la
    confianza del OCR es baja.
-5. **Cálculos automáticos**: según los datos presentes se ejecutan P/F, S/F, gradiente A-a,
-   IO, ISO, Winter, anion gap, delta-delta, compensaciones, ΔP, Cst, Raw, potencia mecánica,
+5. **Cálculos automáticos**: según los datos presentes se ejecutan P/F, S/F, PAO₂ alveolar,
+   gradiente A-a, IO, ISO, Winter, anion gap, delta-delta, compensaciones, ΔP, Cst, Raw, potencia mecánica,
    Yang/Tobin, Vt/kg, ventilatory ratio y VD/Vt. Los datos que faltan (FiO₂, peso ideal,
    edad, Pplat, flujo, etc.) se sugieren como campos manuales y recalculan al añadirlos.
+   Cuando un cálculo no aplica (por ejemplo, Δ/Δ con HCO₃⁻ = 24 mEq/L), se explica el motivo
+   en lugar de omitirlo sin aviso.
 
 El parser (`parser.js`) y el motor (`motor.js`) son funciones puras con pruebas propias.
 La visión con Gemini no necesita servidor ni despliegue adicional. Como alternativa,

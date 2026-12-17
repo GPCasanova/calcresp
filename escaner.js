@@ -1,8 +1,8 @@
 // Flujo de escaneo híbrido: foto → OCR local (o visión en nube con permiso)
 // → confirmación editable → cálculos automáticos y sugerencias de datos manuales.
-import { parsear, CAMPOS, fusionarParses } from './parser.js?v=14';
-import { analizar, camposConfirmacion } from './motor.js?v=14';
-import { reconocer } from './ocr.js?v=14';
+import { parsear, CAMPOS, fusionarParses } from './parser.js?v=15';
+import { analizar, camposConfirmacion } from './motor.js?v=15';
+import { reconocer } from './ocr.js?v=15';
 import {
   analizarConVision,
   borrarClaveGemini,
@@ -13,9 +13,9 @@ import {
   leerModeloGemini,
   modoVision,
   visionDisponible,
-} from './vision.js?v=14';
-import { REFERENCIAS } from './referencias.js?v=14';
-import { canvasVariante } from './preprocesar.js?v=14';
+} from './vision.js?v=15';
+import { REFERENCIAS } from './referencias.js?v=15';
+import { canvasVariante } from './preprocesar.js?v=15';
 
 const refsPorId = new Map(REFERENCIAS.map((r) => [r.id, r]));
 const el = (tag, cls, texto) => {
@@ -53,7 +53,7 @@ const ETIQUETAS_EXTRA = {
 };
 
 const GRUPOS_RESULTADO = [
-  { titulo: 'Oxigenación', ids: ['pf', 'sf', 'aa', 'io', 'iso', 'pao2-ideal', 'fio2-ideal'] },
+  { titulo: 'Oxigenación', ids: ['pf', 'sf', 'pao2-alveolar', 'aa', 'io', 'iso', 'pao2-ideal', 'fio2-ideal'] },
   { titulo: 'Ácido-base', ids: ['ph', 'winter', 'alcalosis', 'ag', 'dd', 'hco3-aguda', 'hco3-cronica'] },
   { titulo: 'Mecánica y ventilación', ids: ['cst', 'dp', 'dp-vt', 'raw', 'mp', 'cst-peso', 'vt-kg', 'vr', 'vdt'] },
   { titulo: 'Destete', ids: ['rsbi'] },
@@ -698,7 +698,7 @@ export function montarEscaner(contenedor, { onAbrirCalculadora } = {}) {
 
   function calcular() {
     const valores = leerValores();
-    const { resultados, faltantes } = analizar(valores, extras);
+    const { resultados, faltantes, aclaraciones = [] } = analizar(valores, extras);
     paso3.hidden = false;
     listaResultados.innerHTML = '';
     bloqueSugerencias.innerHTML = '';
@@ -743,6 +743,12 @@ export function montarEscaner(contenedor, { onAbrirCalculadora } = {}) {
       art.appendChild(el('p', 'res-texto', r.texto));
       listaResultados.appendChild(art);
     });
+
+    if (aclaraciones.length) {
+      const cajaAclaraciones = el('div', 'aclaraciones');
+      aclaraciones.forEach((texto) => cajaAclaraciones.appendChild(el('p', 'nota', texto)));
+      bloqueSugerencias.appendChild(cajaAclaraciones);
+    }
 
     // Sugerencias de datos manuales.
     if (faltantes.length) {
