@@ -47,4 +47,15 @@ test('PWA preparada para Android 17: edge-to-edge, safe-area y gesto de volver',
   assert.match(app, /history\.pushState\([\s\S]{0,120}calcrespDrawer/);
   assert.match(app, /addEventListener\('popstate'/);
   assert.match(app, /cerrarDrawer\(\{ conservarEntrada: true \}\)/);
+
+  // Inicio por defecto, versión y precache de los módulos nuevos.
+  assert.match(manifest.start_url, /#\/inicio$/);
+  assert.match(html, /v1\.13/);
+  assert.match(sw, /const CACHE = 'calcresp-v18'/);
+  assert.match(sw, /const V = '18'/);
+  for (const archivo of ['./inicio.js', './novedades.js', './almacenamiento.js', './datos/novedades.json']) {
+    assert.ok(sw.includes(archivo), `falta ${archivo} en el precache del service worker`);
+  }
+  assert.match(app, /id === 'inicio'/);
+  assert.match(app, /montarInicio/);
 });

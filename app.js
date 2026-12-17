@@ -1,6 +1,9 @@
 import * as F from './formulas.js';
 import { REFERENCIAS, NOTAS_EVIDENCIA } from './referencias.js';
-import { montarEscaner } from './escaner.js?v=17';
+import { montarEscaner } from './escaner.js?v=18';
+import { montarInicio, montarAjustes } from './inicio.js?v=18';
+import { montarNovedades } from './novedades.js?v=18';
+import { alternarFavorito, esFavorito, registrarReciente, guardarUltimo } from './almacenamiento.js?v=18';
 
 /* ------------------------------------------------------------------ utilidades */
 
@@ -108,6 +111,66 @@ const GRUPOS = [
         refs: ['revision-sdra'],
         nota: 'Aumenta con la edad y con la FiO₂. Un gradiente normal con hipoxemia orienta a hipoventilación.',
       },
+      {
+        id: 'cao2',
+        nombre: 'Contenido arterial de O₂ (CaO₂)',
+        formula: 'CaO₂ = 1,34 × Hb × SaO₂ + 0,0031 × PaO₂',
+        campos: [
+          campoNum({ k: 'hb', label: 'Hemoglobina', unidad: 'g/dL', ph: '12' }),
+          campoNum({ k: 'sao2', label: 'SaO₂', unidad: '%', ph: '95' }),
+          campoNum({ k: 'pao2', label: 'PaO₂', unidad: 'mmHg', ph: '80' }),
+        ],
+        fn: (v) => F.contenidoArterialO2(v),
+        refs: ['oxigeno-contenido'],
+        nota: 'Contenido total de O₂ por decilitro de sangre arterial: O₂ unido a hemoglobina más O₂ disuelto.',
+      },
+      {
+        id: 'do2',
+        nombre: 'Transporte de O₂ (DO₂)',
+        formula: 'DO₂ = CO × CaO₂ × 10',
+        campos: [
+          campoNum({ k: 'co', label: 'Gasto cardíaco', unidad: 'L/min', ph: '4' }),
+          campoNum({ k: 'hb', label: 'Hemoglobina', unidad: 'g/dL', ph: '12' }),
+          campoNum({ k: 'sao2', label: 'SaO₂', unidad: '%', ph: '95' }),
+          campoNum({ k: 'pao2', label: 'PaO₂', unidad: 'mmHg', ph: '80' }),
+        ],
+        fn: (v) => F.transporteO2(v),
+        refs: ['oxigeno-tejidos', 'oxigeno-contenido'],
+        nota: 'Oxígeno que llega a los tejidos por minuto. El gasto cardíaco se mide o estima por ecocardiografía/termodilución.',
+      },
+      {
+        id: 'o2er',
+        nombre: 'Extracción de O₂ (O₂ER)',
+        formula: 'O₂ER = (CaO₂ − CvO₂) / CaO₂ × 100',
+        campos: [
+          campoNum({ k: 'hb', label: 'Hemoglobina', unidad: 'g/dL', ph: '12' }),
+          campoNum({ k: 'sao2', label: 'SaO₂', unidad: '%', ph: '95' }),
+          campoNum({ k: 'pao2', label: 'PaO₂', unidad: 'mmHg', ph: '80' }),
+          campoNum({ k: 'svo2', label: 'SvO₂ (venosa mixta)', unidad: '%', ph: '70' }),
+          campoNum({ k: 'pvo2', label: 'PvO₂ (venosa mixta)', unidad: 'mmHg', ph: '40' }),
+        ],
+        fn: (v) => F.extraccionO2(v),
+        refs: ['oxigeno-tejidos', 'oxigeno-contenido'],
+        nota: 'Requiere sangre venosa mixta (catéter en arteria pulmonar). Con sangre venosa central el resultado es orientativo.',
+      },
+      {
+        id: 'shunt',
+        nombre: 'Shunt intrapulmonar (Qs/Qt)',
+        formula: 'Qs/Qt = (CcO₂ − CaO₂) / (CcO₂ − CvO₂) × 100',
+        campos: [
+          campoNum({ k: 'fio2', label: 'FiO₂', unidad: '% o fracción', ph: '60' }),
+          campoNum({ k: 'patm', label: 'Presión atmosférica (opcional)', unidad: 'mmHg', ph: '760' }),
+          campoNum({ k: 'paco2', label: 'PaCO₂', unidad: 'mmHg', ph: '40' }),
+          campoNum({ k: 'pao2', label: 'PaO₂', unidad: 'mmHg', ph: '80' }),
+          campoNum({ k: 'sao2', label: 'SaO₂', unidad: '%', ph: '95' }),
+          campoNum({ k: 'hb', label: 'Hemoglobina', unidad: 'g/dL', ph: '12' }),
+          campoNum({ k: 'svo2', label: 'SvO₂ (venosa mixta)', unidad: '%', ph: '70' }),
+          campoNum({ k: 'pvo2', label: 'PvO₂ (venosa mixta)', unidad: 'mmHg', ph: '40' }),
+        ],
+        fn: (v) => F.shuntPulmonar(v),
+        refs: ['shunt-calculo', 'oxigeno-contenido'],
+        nota: 'Asume saturación capilar pulmonar del 100 % y muestra venosa mixta verdadera. No está validado como objetivo terapéutico en pediatría.',
+      },
     ],
   },
   {
@@ -152,6 +215,18 @@ const GRUPOS = [
         fn: (v) => F.fio2Ideal(v),
         refs: ['ardsnet'],
         nota: 'Estimación de titulación. Desciende la FiO₂ de forma escalonada y comprueba la SpO₂ antes de cada paso.',
+      },
+      {
+        id: 've',
+        nombre: 'Ventilación minuto (VE)',
+        formula: 'VE = Vt × FR / 1000',
+        campos: [
+          campoNum({ k: 'vt', label: 'Volumen corriente', unidad: 'ml', ph: '300' }),
+          campoNum({ k: 'fr', label: 'Frecuencia respiratoria', unidad: 'rpm', ph: '24' }),
+        ],
+        fn: (v) => F.ventilacionMinuto(v),
+        refs: ['ardsnet'],
+        nota: 'Volumen total movilizado por minuto. Incluye el espacio muerto: no equivale a ventilación alveolar.',
       },
     ],
   },
@@ -237,6 +312,59 @@ const GRUPOS = [
         refs: ['pardie-mp'],
         nota: 'Fórmula simplificada de Gattinoni. En pediatría no hay umbral validado: úsala como tendencia, no como objetivo.',
       },
+      {
+        id: 'cdyn',
+        nombre: 'Compliance dinámica (Cdyn)',
+        formula: 'Cdyn = Vt / (Ppico − PEEP)',
+        campos: [
+          campoNum({ k: 'vt', label: 'Volumen corriente', unidad: 'ml', ph: '300' }),
+          campoNum({ k: 'ppico', label: 'Presión pico', unidad: 'cmH₂O', ph: '28' }),
+          campoNum({ k: 'peep', label: 'PEEP total', unidad: 'cmH₂O', ph: '8' }),
+        ],
+        fn: (v) => F.complianceDinamica(v),
+        refs: ['cdyn-pediatrico'],
+        nota: 'Incluye la resistencia de la vía aérea y del tubo: suele ser menor que la compliance estática. Útil como tendencia en el mismo paciente.',
+      },
+      {
+        id: 'tau',
+        nombre: 'Constante de tiempo respiratoria (τ)',
+        formula: 'τ = Cst × Raw / 1000',
+        campos: [
+          campoNum({ k: 'cst', label: 'Compliance estática', unidad: 'ml/cmH₂O', ph: '30' }),
+          campoNum({ k: 'raw', label: 'Resistencia de la vía aérea', unidad: 'cmH₂O/L/s', ph: '12' }),
+        ],
+        fn: (v) => F.constanteTiempo(v),
+        refs: ['tau-constante'],
+        nota: '3τ ≈ 95 % y 5τ ≈ 99 % del vaciado pulmonar pasivo. En enfermedad obstructiva la espiración es más lenta: ajusta la relación I:E o la FR.',
+      },
+      {
+        id: 'mp-kg',
+        nombre: 'Potencia mecánica / kg',
+        formula: 'MP/kg = MP / peso ideal',
+        campos: [
+          campoNum({ k: 'vt', label: 'Volumen corriente', unidad: 'ml', ph: '300' }),
+          campoNum({ k: 'fr', label: 'Frecuencia respiratoria', unidad: 'rpm', ph: '24' }),
+          campoNum({ k: 'ppico', label: 'Presión pico', unidad: 'cmH₂O', ph: '28' }),
+          campoNum({ k: 'pplat', label: 'Presión plateau', unidad: 'cmH₂O', ph: '22' }),
+          campoNum({ k: 'peep', label: 'PEEP total', unidad: 'cmH₂O', ph: '8' }),
+          campoNum({ k: 'peso', label: 'Peso ideal', unidad: 'kg', ph: '20' }),
+        ],
+        fn: (v) => F.potenciaMecanicaPorPeso(v),
+        refs: ['mp-pediatrico', 'pardie-mp'],
+        nota: 'En pediatría la potencia mecánica se asocia a mortalidad en SDRA, pero no hay un umbral validado. Normaliza por peso ideal para comparar.',
+      },
+      {
+        id: 'ptp',
+        nombre: 'Presión transpulmonar (P_L)',
+        formula: 'P_L = Paw − Pes',
+        campos: [
+          campoNum({ k: 'paw', label: 'Presión de vía aérea (Paw)', unidad: 'cmH₂O', ph: '15' }),
+          campoNum({ k: 'pes', label: 'Presión esofágica (Pes)', unidad: 'cmH₂O', ph: '5' }),
+        ],
+        fn: (v) => F.presionTranspulmonar(v),
+        refs: ['ptp-esofagica'],
+        nota: 'Requiere balón esofágico correctamente inflado; Pes representa la presión pleural. En el mismo momento mide la distensión real del pulmón.',
+      },
     ],
   },
   {
@@ -293,6 +421,25 @@ const GRUPOS = [
         fn: (v) => F.interpretarPemax(v),
         refs: ['presiones-maximas'],
         nota: 'Misma limitación que la PImax: cortes de adultos. La maniobra exige colaboración, difícil por debajo de 5–6 años.',
+      },
+      {
+        id: 'crop',
+        nombre: 'Índice CROP',
+        formula: 'CROP = Cdyn × PImax × (PaO₂/PAO₂) / FR',
+        campos: [
+          campoNum({ k: 'vt', label: 'Volumen corriente', unidad: 'ml', ph: '300' }),
+          campoNum({ k: 'ppico', label: 'Presión pico', unidad: 'cmH₂O', ph: '28' }),
+          campoNum({ k: 'peep', label: 'PEEP total', unidad: 'cmH₂O', ph: '8' }),
+          campoNum({ k: 'pimax', label: 'PImax', unidad: 'cmH₂O', ph: '60' }),
+          campoNum({ k: 'pao2', label: 'PaO₂', unidad: 'mmHg', ph: '80' }),
+          campoNum({ k: 'fio2', label: 'FiO₂', unidad: '% o fracción', ph: '40' }),
+          campoNum({ k: 'paco2', label: 'PaCO₂', unidad: 'mmHg', ph: '40' }),
+          campoNum({ k: 'patm', label: 'Presión atmosférica (opcional)', unidad: 'mmHg', ph: '760' }),
+          campoNum({ k: 'fr', label: 'Frecuencia respiratoria', unidad: 'rpm', ph: '20' }),
+        ],
+        fn: (v) => F.indiceCrop(v),
+        refs: ['yang-tobin', 'crop-pediatrico'],
+        nota: 'Corte 13 derivado de adultos. En niños se han propuesto índices modificados por peso; no sustituye la valoración clínica del destete.',
       },
     ],
   },
@@ -362,6 +509,59 @@ const GRUPOS = [
         fn: (v) => F.bicarbonatoEsperado({ paco2: v.paco2, cronico: v.cronico === '1' }),
         refs: [],
         nota: 'Un HCO₃ superior al esperado sugiere un trastorno metabólico añadido.',
+      },
+      {
+        id: 'ag-albumina',
+        nombre: 'Anion gap corregido por albúmina',
+        formula: 'AGc = AG + 2,5 × (4 − albúmina g/dL)',
+        campos: [
+          campoNum({ k: 'na', label: 'Na⁺', unidad: 'mEq/L', ph: '140' }),
+          campoNum({ k: 'cl', label: 'Cl⁻', unidad: 'mEq/L', ph: '104' }),
+          campoNum({ k: 'hco3', label: 'HCO₃⁻', unidad: 'mEq/L', ph: '24' }),
+          campoNum({ k: 'albumina', label: 'Albúmina', unidad: 'g/dL', ph: '4' }),
+        ],
+        fn: (v) => F.anionGapCorregido(v),
+        refs: ['ag-albumina'],
+        nota: 'La hipoalbuminemia enmascara el anion gap. Si usas albúmina en g/L, conviértela a g/dL antes de introducirla.',
+      },
+      {
+        id: 'na-glucosa',
+        nombre: 'Sodio corregido por glucosa',
+        formula: 'Na_c = Na + 1,6 × (glucosa − 100) / 100',
+        campos: [
+          campoNum({ k: 'na', label: 'Na⁺ medido', unidad: 'mEq/L', ph: '130' }),
+          campoNum({ k: 'glucosa', label: 'Glucosa', unidad: 'mg/dL', ph: '400' }),
+        ],
+        fn: (v) => F.sodioCorregidoGlucosa(v),
+        refs: ['na-glucosa-katz', 'na-glucosa-hillier'],
+        nota: 'Fórmula de Katz con factor 1,6. Hillier demostró una caída media de 2,4 mEq/L por cada 100 mg/dL en hiperglucemia aguda marcada: el resultado es una estimación.',
+      },
+      {
+        id: 'osm-gap',
+        nombre: 'Brecha osmolar',
+        formula: 'Osm calc = 2 × Na + glucosa/18 + BUN/2,8',
+        campos: [
+          campoNum({ k: 'na', label: 'Na⁺', unidad: 'mEq/L', ph: '140' }),
+          campoNum({ k: 'glucosa', label: 'Glucosa', unidad: 'mg/dL', ph: '100' }),
+          campoNum({ k: 'bun', label: 'BUN', unidad: 'mg/dL', ph: '15' }),
+          campoNum({ k: 'osmMedida', label: 'Osmolalidad medida', unidad: 'mOsm/kg', ph: '290' }),
+        ],
+        fn: (v) => F.brechaOsmolar(v),
+        refs: ['osm-gap'],
+        nota: 'Una brecha > 10 mOsm/kg orienta a etanol, metanol, etilenglicol, isopropanol, cetoacidosis o insuficiencia renal. Si usas urea en mg/dL, divide entre 6 en lugar de 2,8.',
+      },
+      {
+        id: 'uag',
+        nombre: 'Brecha aniónica urinaria (UAG)',
+        formula: 'UAG = (Na⁺U + K⁺U) − Cl⁻U',
+        campos: [
+          campoNum({ k: 'naU', label: 'Na⁺ urinario', unidad: 'mEq/L', ph: '40' }),
+          campoNum({ k: 'kU', label: 'K⁺ urinario', unidad: 'mEq/L', ph: '20' }),
+          campoNum({ k: 'clU', label: 'Cl⁻ urinario', unidad: 'mEq/L', ph: '80' }),
+        ],
+        fn: (v) => F.brechaAnionUrinaria(v),
+        refs: ['uag-cloruro'],
+        nota: 'Ayuda a diferenciar acidosis metabólica hiperclorémica: UAG negativa sugiere pérdidas digestivas; positiva, acidosis tubular renal. Interpreta junto al pH urinario.',
       },
     ],
   },
@@ -580,6 +780,21 @@ const GRUPOS = [
         refs: ['silverman'],
         nota: 'Diseñada para el recién nacido. En el lactante mayor su valor es orientativo.',
       },
+      {
+        id: 'pram',
+        nombre: 'PRAM (asma aguda)',
+        formula: 'Suma de 5 dominios (total 0–12): leve 0–3 · moderado 4–7 · grave 8–12',
+        campos: [
+          campoSel({ k: 'retraccionSupra', label: 'Retracción supraesternal', opciones: [{ v: '0', l: '0 · Ausente' }, { v: '2', l: '2 · Presente' }] }),
+          campoSel({ k: 'escalenos', label: 'Contracción de escalenos', opciones: [{ v: '0', l: '0 · Ausente' }, { v: '2', l: '2 · Presente' }] }),
+          campoSel({ k: 'entradaAire', label: 'Entrada de aire', opciones: [{ v: '0', l: '0 · Normal' }, { v: '1', l: '1 · Disminuida en bases' }, { v: '2', l: '2 · Disminuida en ápices o mínima/ausente' }] }),
+          campoSel({ k: 'sibilancias', label: 'Sibilancias', opciones: [{ v: '0', l: '0 · Solo espiratorias' }, { v: '1', l: '1 · Inspiratorias y espiratorias' }, { v: '2', l: '2 · Audibles sin estetoscopio o tórax silente' }] }),
+          campoSel({ k: 'spo2', label: 'SpO₂', opciones: [{ v: '0', l: '0 · ≥ 95 %' }, { v: '1', l: '1 · 92–94 %' }, { v: '2', l: '2 · < 92 %' }] }),
+        ],
+        fn: (v) => F.pram(v),
+        refs: ['pram', 'pram-2000'],
+        nota: 'Validada de 2 a 17 años. No sustituye la valoración de trabajo respiratorio ni la respuesta al tratamiento broncodilatador.',
+      },
     ],
   },
 ];
@@ -620,10 +835,30 @@ function crearTarjeta(item) {
   const primeraRef = refsPorId.get(item.refs?.[0]);
   const nivel = primeraRef ? primeraRef.nivel : 'sin-validar';
 
-  art.appendChild(el('div', 'cabecera-tarjeta', `
-    <h3>${item.nombre}</h3>
-    ${chipNivel(nivel)}
-  `));
+  const cabecera = el('div', 'cabecera-tarjeta');
+  const filaTitulo = el('div', 'cabecera-titulo');
+  filaTitulo.appendChild(el('h3', null, item.nombre));
+  const btnFavorito = el('button', 'btn-favorito');
+  btnFavorito.type = 'button';
+  const pintarFavorito = () => {
+    const activo = esFavorito(item.id);
+    btnFavorito.textContent = activo ? '★' : '☆';
+    btnFavorito.classList.toggle('activo', activo);
+    btnFavorito.setAttribute('aria-pressed', String(activo));
+    btnFavorito.setAttribute('aria-label', activo ? `Quitar ${item.nombre} de favoritos` : `Añadir ${item.nombre} a favoritos`);
+    btnFavorito.title = activo ? 'Quitar de favoritos' : 'Añadir a favoritos';
+  };
+  pintarFavorito();
+  btnFavorito.addEventListener('click', (evento) => {
+    evento.preventDefault();
+    evento.stopPropagation();
+    alternarFavorito(item.id);
+    pintarFavorito();
+  });
+  filaTitulo.appendChild(btnFavorito);
+  cabecera.appendChild(filaTitulo);
+  cabecera.insertAdjacentHTML('beforeend', chipNivel(nivel));
+  art.appendChild(cabecera);
   art.appendChild(el('code', 'formula', item.formula));
 
   const campos = el('div', 'campos');
@@ -797,6 +1032,15 @@ function iniciar() {
     if (e.key === 'Escape' && drawer.classList.contains('abierto')) cerrarDrawer();
   });
 
+  const bInicio = el('button', 'menu-inicio', `
+    <span class="ico">🏠</span>
+    <span class="nombre">Inicio</span>
+  `);
+  bInicio.type = 'button';
+  bInicio.dataset.item = 'inicio';
+  bInicio.addEventListener('click', () => mostrar('inicio'));
+  menu.appendChild(bInicio);
+
   // Acceso directo al escáner (OCR local + visión opcional en la nube).
   const bloqueEscaner = el('section', 'menu-grupo menu-grupo-escaner');
   const bEscaner = el('button', 'menu-escaner', `
@@ -853,7 +1097,24 @@ function iniciar() {
   bloqueFuentes.appendChild(bFuentes);
   menu.appendChild(bloqueFuentes);
 
+  const bloqueAjustes = el('section', 'menu-grupo menu-grupo-ajustes');
+  const bAjustes = el('button', 'menu-ajustes', `
+    <span class="ico">⚙️</span>
+    <span class="nombre">Ajustes y actualizaciones</span>
+  `);
+  bAjustes.type = 'button';
+  bAjustes.dataset.item = 'ajustes';
+  bAjustes.addEventListener('click', () => mostrar('ajustes'));
+  bloqueAjustes.appendChild(bAjustes);
+  menu.appendChild(bloqueAjustes);
+
   const marcarActivo = (id, grupoId) => {
+    bInicio.classList.toggle('activo', id === 'inicio');
+    if (id === 'inicio') bInicio.setAttribute('aria-current', 'page');
+    else bInicio.removeAttribute('aria-current');
+    bAjustes.classList.toggle('activo', id === 'ajustes');
+    if (id === 'ajustes') bAjustes.setAttribute('aria-current', 'page');
+    else bAjustes.removeAttribute('aria-current');
     menu.querySelectorAll('.menu-item').forEach((b) => {
       b.classList.toggle('activo', b.dataset.item === id);
       if (b.dataset.item === id) b.setAttribute('aria-current', 'page');
@@ -877,14 +1138,31 @@ function iniciar() {
   };
 
   let limpiarVista = null;
+  let rutaActual = '';
 
-  const mostrar = (id, { guardar = true } = {}) => {
+  const mostrar = (id, { desdeHistorial = false } = {}) => {
     if (typeof limpiarVista === 'function') {
       limpiarVista();
       limpiarVista = null;
     }
+    const veniaDeDrawer = drawerEnHistorial;
     main.innerHTML = '';
-    if (id === 'escaner') {
+    if (id === 'inicio') {
+      tituloBarra('Inicio clínico');
+      marcarActivo('inicio');
+      document.title = 'Inicio · CalcResp UCIP';
+      limpiarVista = montarInicio(main, { grupos: GRUPOS, mostrar: (destino) => mostrar(destino), version: '1.13' });
+    } else if (id === 'novedades') {
+      montarNovedades(main, { mostrar });
+      tituloBarra('Novedades bibliográficas');
+      marcarActivo('novedades');
+      document.title = 'Novedades · CalcResp UCIP';
+    } else if (id === 'ajustes') {
+      montarAjustes(main, { mostrar, version: '1.13', cache: 'calcresp-v18', total: porId.size });
+      tituloBarra('Ajustes y actualizaciones');
+      marcarActivo('ajustes');
+      document.title = 'Ajustes · CalcResp UCIP';
+    } else if (id === 'escaner') {
       tituloBarra('Escanear gasometría o monitor');
       marcarActivo('escaner');
       document.title = 'Escanear · CalcResp UCIP';
@@ -904,29 +1182,33 @@ function iniciar() {
       tituloBarra(`${grupo.titulo} · ${item.nombre}`);
       marcarActivo(id, grupo.id);
       document.title = `${item.nombre} · CalcResp UCIP`;
-      if (guardar) {
-        try { localStorage.setItem('calcresp.ultimo', id); } catch (e) { /* sin almacenamiento */ }
-      }
+      registrarReciente(id);
+      guardarUltimo(id);
     }
     cerrarDrawer({ conservarEntrada: true });
     window.scrollTo(0, 0);
-    if (location.hash !== `#/${id}`) history.replaceState(null, '', `#/${id}`);
+    const destinoHash = `#/${id}`;
+    if (!desdeHistorial && location.hash !== destinoHash) {
+      if (!veniaDeDrawer && rutaActual === 'inicio' && id !== 'inicio') {
+        history.pushState({ calcrespRuta: id }, '', destinoHash);
+      } else {
+        history.replaceState({ calcrespRuta: id }, '', destinoHash);
+      }
+    }
+    rutaActual = id;
   };
 
   const idDesdeHash = () => location.hash.replace(/^#\/?/, '');
-  const valido = (id) => id === 'fuentes' || id === 'escaner' || porId.has(id);
-
-  const primerItem = GRUPOS[0].items[0].id;
-  let ultimo = primerItem;
-  try { ultimo = localStorage.getItem('calcresp.ultimo') || ultimo; } catch (e) { /* nada */ }
+  const valido = (id) => id === 'inicio' || id === 'novedades' || id === 'ajustes'
+    || id === 'fuentes' || id === 'escaner' || porId.has(id);
 
   let inicial = idDesdeHash();
-  if (!valido(inicial)) inicial = valido(ultimo) ? ultimo : primerItem;
-  mostrar(inicial, { guardar: false });
+  if (!inicial || !valido(inicial)) inicial = 'inicio';
+  mostrar(inicial);
 
   window.addEventListener('hashchange', () => {
     const id = idDesdeHash();
-    if (valido(id)) mostrar(id);
+    if (valido(id)) mostrar(id, { desdeHistorial: true });
   });
 }
 

@@ -1,0 +1,47 @@
+{
+  "nota": "Selección curada y revisada manualmente. El script solo completa metadatos desde PubMed; no publica candidatos sin revisión.",
+  "items": [
+    {
+      "pmid": "43196776",
+      "tipo": "Estudio observacional",
+      "temas": ["Espacio muerto", "Pronóstico"],
+      "resumen": "En 687 niños ventilados, la fracción de espacio muerto alveolar estimada con PCO₂ venosa central se asoció de forma independiente con mortalidad y menos días libres de ventilación.",
+      "relevancia": "Amplía la monitorización del espacio muerto cuando no hay gasometría arterial reciente, usando una corrección de +4 mmHg sobre la PCO₂ venosa central."
+    },
+    {
+      "pmid": "43089704",
+      "tipo": "Revisión narrativa",
+      "temas": ["Oxigenación", "UCIP"],
+      "resumen": "Revisión sobre estrategias conservadoras de oxígeno en UCIP pediátrica: revisa ensayos en ventilación invasiva y bronquiolitis y propone criterios de selección y titulación.",
+      "relevancia": "Refuerza el uso de objetivos de SpO₂ más bajos en pacientes seleccionados y recuerda separar la retirada de oxígeno del soporte respiratorio."
+    },
+    {
+      "pmid": "43055543",
+      "tipo": "Cohorte observacional",
+      "temas": ["Destete", "Calidad"],
+      "resumen": "En 2315 cursos de ventilación de 19 UCIP de EE. UU., la adherencia a la guía de liberación de 2023 fue variable (prueba de respiración espontánea 74,6 %; PImax 3,7 %) y el fallo de extubación fue del 10,4 %.",
+      "relevancia": "Muestra oportunidades concretas de mejora en destete: protocolizar la prueba de fuga y la prueba de respiración espontánea, y revisar el uso de PImax."
+    },
+    {
+      "pmid": "43081591",
+      "tipo": "Revisión narrativa",
+      "temas": ["Asma crítica", "Ventilación"],
+      "resumen": "Revisión sobre ventilación mecánica en asma crítica pediátrica: PALICC-2 excluye la obstrucción aislada de vías aéreas y faltan objetivos ventilatorios validados específicos.",
+      "relevancia": "Útil para recordar que los objetivos de ventilación en asma crítica pediátrica son fisiopatológicos y no directamente extrapolables de guías de SDRA."
+    },
+    {
+      "pmid": "42987232",
+      "tipo": "Análisis secundario",
+      "temas": ["Destete", "Vía aérea"],
+      "resumen": "Análisis secundario del ensayo SandWiCh: el fallo de extubación fue del 6,7 % (618/9215); se asoció a mayor gravedad y más días de ventilación, y el estridor pos extubación apareció en el 28 % de los fallos.",
+      "relevancia": "Aporta tasas recientes de fallo de extubación en UCIP y recuerda la importancia del estridor pos extubación en los fracasos."
+    },
+    {
+      "pmid": "42956771",
+      "tipo": "Ensayo clínico aleatorizado",
+      "temas": ["SDRA pediátrico", "Ventilación"],
+      "resumen": "PROSpect, ensayo fase 3 en 75 UCIP y 424 niños con SDRA pediátrico moderado-grave precoz: ni el decúbito prono ni la HFOV mejoraron los días libres de ventilación a 28 días; el prono se asoció a más obstrucción de la vía aérea y lesiones por presión.",
+      "relevancia": "No respalda el uso rutinario de prono o HFOV como estrategia de primera línea en SDRA pediátrico precoz moderado-grave."
+    }
+  ]
+}

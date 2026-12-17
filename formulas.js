@@ -21,6 +21,13 @@ export const fraccionFio2 = (f) => {
   return frac > 0 && frac <= 1 ? frac : null;
 };
 
+const fraccionSat = (s) => {
+  const n = num(s);
+  if (n === null || n <= 0) return null;
+  const frac = n > 1 ? n / 100 : n;
+  return frac > 0 && frac <= 1 ? frac : null;
+};
+
 const res = (valor, unidad, texto, nivel = 'ok') => ({ valor, unidad, texto, nivel });
 
 // ---------------------------------------------------------------- Oxigenación
@@ -100,6 +107,63 @@ export function gradienteAa({ fio2, patm = 760, paco2, pao2 }) {
 
 // ---------------------------------------------------------------- Ventilación
 
+export function contenidoArterialO2({ hb, sao2, pao2 }) {
+  const h = num(hb);
+  const s = fraccionSat(sao2);
+  const p = num(pao2);
+  if (h === null || s === null || p === null || h <= 0 || p < 0) return null;
+  const v = r1(h * 1.34 * s + 0.0031 * p);
+  return res(v, 'mL/dL', 'CaO₂ = 1,34 × Hb × SaO₂ + 0,0031 × PaO₂', 'info');
+}
+
+export function transporteO2({ co, hb, sao2, pao2 }) {
+  const caudal = num(co);
+  const cao2 = contenidoArterialO2({ hb, sao2, pao2 });
+  if (caudal === null || caudal <= 0 || !cao2) return null;
+  return res(r1(caudal * cao2.valor * 10), 'mL/min', `DO₂ = CO × CaO₂ × 10 (CaO₂ ${cao2.valor} mL/dL)`, 'info');
+}
+
+export function extraccionO2({ hb, sao2, pao2, svo2, pvo2 }) {
+  const h = num(hb);
+  const s = fraccionSat(sao2);
+  const sv = fraccionSat(svo2);
+  const pa = num(pao2);
+  const pv = num(pvo2);
+  if ([h, s, sv, pa, pv].some((x) => x === null) || h <= 0 || pa < 0 || pv < 0) return null;
+  const cao2 = h * 1.34 * s + 0.0031 * pa;
+  const cvo2 = h * 1.34 * sv + 0.0031 * pv;
+  if (cao2 <= 0) return null;
+  const v = r1(((cao2 - cvo2) / cao2) * 100);
+  if (v < 15) return res(v, '%', 'Extracción baja (< 15 %): valorar DO₂ y consumo', 'leve');
+  if (v > 30) return res(v, '%', 'Extracción aumentada (> 30 %): valorar hipoperfusión o anemia', 'moderado');
+  return res(v, '%', 'Extracción dentro del rango habitual (15–30 %)', 'ok');
+}
+
+export function shuntPulmonar({ fio2, patm = 760, paco2, pao2, sao2, hb, svo2, pvo2 }) {
+  const f = fraccionFio2(fio2);
+  const pco2 = num(paco2);
+  const h = num(hb);
+  const s = fraccionSat(sao2);
+  const sv = fraccionSat(svo2);
+  const pa = num(pao2);
+  const pv = num(pvo2);
+  if ([f, pco2, h, s, sv, pa, pv].some((x) => x === null) || h <= 0 || pa < 0 || pv < 0) return null;
+  const atm = num(patm) ?? 760;
+  const alv = presionAlveolar({ fio2: f, patm: atm, paco2: pco2 });
+  if (!alv) return null;
+  const cco2 = h * 1.34 + 0.0031 * alv.valor;
+  const cao2 = h * 1.34 * s + 0.0031 * pa;
+  const cvo2 = h * 1.34 * sv + 0.0031 * pv;
+  const denom = cco2 - cvo2;
+  if (denom <= 0) return null;
+  const v = r1(((cco2 - cao2) / denom) * 100);
+  if (v < 0) return null;
+  const texto = `Qs/Qt = (CcO₂ − CaO₂) / (CcO₂ − CvO₂) × 100; asume saturación capilar pulmonar 100 % y muestra venosa mixta`;
+  if (v < 10) return res(v, '%', `${texto} (fisiológico < 10 %)`, 'ok');
+  if (v <= 20) return res(v, '%', `${texto} (aumentado 10–20 %)`, 'moderado');
+  return res(v, '%', `${texto} (elevado > 20 %)`, 'severo');
+}
+
 export function frecuenciaIdeal({ frActual, paco2Actual, paco2Deseada }) {
   const fr = num(frActual);
   const a = num(paco2Actual);
@@ -132,6 +196,13 @@ export function fio2Ideal({ pao2Objetivo, fio2Actual, pao2Medida }) {
 
 // ------------------------------------------------------------------- Mecánica
 
+export function ventilacionMinuto({ vt, fr }) {
+  const v = num(vt);
+  const f = num(fr);
+  if (v === null || f === null || v <= 0 || f <= 0) return null;
+  return res(r2((v * f) / 1000), 'L/min', 'Ventilación minuto = Vt × FR / 1000', 'info');
+}
+
 export function complianceEstatica({ vt, pplat, peep }) {
   const v = num(vt);
   const p = num(pplat);
@@ -147,6 +218,14 @@ export function complianceEstatica({ vt, pplat, peep }) {
       ? 'Compliance reducida'
       : 'Compliance conservada';
   return res(c, 'ml/cmH₂O', texto, nivel);
+}
+
+export function complianceDinamica({ vt, ppico, peep }) {
+  const v = num(vt);
+  const p = num(ppico);
+  const e = num(peep);
+  if (v === null || p === null || e === null || v <= 0 || p - e <= 0) return null;
+  return res(r2(v / (p - e)), 'ml/cmH₂O', 'Cdyn = Vt / (Ppico − PEEP); incluye la resistencia de la vía aérea', 'info');
 }
 
 export function compliancePorPeso({ cst, peso }) {
@@ -204,6 +283,28 @@ export function potenciaMecanica({ vt, fr, ppico, pplat, peep }) {
   return res(mp, 'J/min', 'Potencia mecánica (fórmula simplificada de Gattinoni)', nivel);
 }
 
+export function constanteTiempo({ cst, raw }) {
+  const c = num(cst);
+  const r = num(raw);
+  if (c === null || r === null || c <= 0 || r <= 0) return null;
+  const v = r2((c * r) / 1000);
+  return res(v, 's', `τ = Cst × Raw / 1000 · 3τ = ${r2(3 * v)} s · 5τ ≈ ${r2(5 * v)} s (vaciado casi completo)`, 'info');
+}
+
+export function potenciaMecanicaPorPeso({ vt, fr, ppico, pplat, peep, peso }) {
+  const mp = potenciaMecanica({ vt, fr, ppico, pplat, peep });
+  const p = num(peso);
+  if (!mp || p === null || p <= 0) return null;
+  return res(r2(mp.valor / p), 'J/min/kg', `MP/kg = ${mp.valor} J/min ÷ ${p} kg de peso ideal`, 'info');
+}
+
+export function presionTranspulmonar({ paw, pes }) {
+  const a = num(paw);
+  const e = num(pes);
+  if (a === null || e === null) return null;
+  return res(r2(a - e), 'cmH₂O', 'P_L = Paw − Pes; presión de distensión pulmonar con balón esofágico', 'info');
+}
+
 export function ventilatoryRatio({ vt, fr, peso, paco2 }) {
   const v = num(vt);
   const r = num(fr);
@@ -243,6 +344,25 @@ export function indiceYangTobin({ fr, vt }) {
   if (idx < 105) return res(idx, 'rpm/L', 'Favorable para destete (< 105)', 'ok');
   if (idx < 130) return res(idx, 'rpm/L', 'Zona límite (105–130)', 'moderado');
   return res(idx, 'rpm/L', 'Desfavorable para destete (> 130)', 'severo');
+}
+
+export function indiceCrop({ vt, ppico, peep, pimax, pao2, fio2, paco2, patm = 760, fr }) {
+  const v = num(vt);
+  const p = num(ppico);
+  const e = num(peep);
+  const mip = num(pimax);
+  const pa = num(pao2);
+  const f = fraccionFio2(fio2);
+  const pco2 = num(paco2);
+  const frn = num(fr);
+  if ([v, p, e, mip, pa, f, pco2, frn].some((x) => x === null) || v <= 0 || p - e <= 0 || mip <= 0 || frn <= 0 || pa <= 0) return null;
+  const atm = num(patm) ?? 760;
+  const alv = presionAlveolar({ fio2: f, patm: atm, paco2: pco2 });
+  if (!alv || alv.valor <= 0) return null;
+  const cdyn = v / (p - e);
+  const valor = r2((cdyn * mip * (pa / alv.valor)) / frn);
+  if (valor >= 13) return res(valor, 'mL/(resp/min)', 'CROP ≥ 13: predictor clásico de destete favorable en adultos; no validado en niños', 'ok');
+  return res(valor, 'mL/(resp/min)', 'CROP < 13: asociado a fallo de destete en adultos; no validado en niños', 'moderado');
 }
 
 export function interpretarPimax({ valor, sexo }) {
@@ -314,6 +434,58 @@ export function bicarbonatoEsperado({ paco2, cronico }) {
   return res(v, 'mEq/L', cronico ? 'Compensación crónica (3–4 por 10 mmHg)' : 'Compensación aguda (1 por 10 mmHg)', 'info');
 }
 
+export function anionGapCorregido({ na, cl, hco3, albumina }) {
+  const s = num(na);
+  const c = num(cl);
+  const h = num(hco3);
+  const alb = num(albumina);
+  if ([s, c, h, alb].some((x) => x === null) || alb <= 0 || alb > 10) return null;
+  const ag = r1(s - (c + h));
+  const v = r1(ag + 2.5 * (4 - alb));
+  const texto = `AG observado ${ag} mEq/L; corregido por albúmina ${alb} g/dL: ${v} mEq/L`;
+  if (v > 12) return res(v, 'mEq/L', texto, 'moderado');
+  if (v < 8) return res(v, 'mEq/L', texto, 'leve');
+  return res(v, 'mEq/L', texto, 'ok');
+}
+
+export function sodioCorregidoGlucosa({ na, glucosa }) {
+  const n = num(na);
+  const g = num(glucosa);
+  if (n === null || g === null || n <= 0 || g <= 0) return null;
+  const delta = g > 100 ? (1.6 * (g - 100)) / 100 : 0;
+  const v = r1(n + delta);
+  const texto = g > 100
+    ? `Na corregido con factor 1,6 (Katz); Hillier propone 2,4 en hiperglucemia marcada`
+    : 'Glucosa ≤ 100 mg/dL: no precisa corrección';
+  return res(v, 'mEq/L', texto, 'info');
+}
+
+export function brechaOsmolar({ na, glucosa, bun, osmMedida }) {
+  const s = num(na);
+  const g = num(glucosa);
+  const u = num(bun);
+  const o = num(osmMedida);
+  if ([s, g, u, o].some((x) => x === null)) return null;
+  if (s <= 0 || g < 0 || u < 0 || o <= 0) return null;
+  const calculada = r1(2 * s + g / 18 + u / 2.8);
+  const v = r1(o - calculada);
+  const texto = `Osm calculada ${calculada} mOsm/kg; brecha ${v} mOsm/kg`;
+  if (v < 10) return res(v, 'mOsm/kg', `${texto} (normal < 10)`, 'ok');
+  if (v <= 20) return res(v, 'mOsm/kg', `${texto}: elevada, valorar tóxicos o cetoacidosis`, 'leve');
+  return res(v, 'mOsm/kg', `${texto}: muy elevada (> 20)`, 'moderado');
+}
+
+export function brechaAnionUrinaria({ naU, kU, clU }) {
+  const s = num(naU);
+  const k = num(kU);
+  const c = num(clU);
+  if ([s, k, c].some((x) => x === null)) return null;
+  const v = r1(s + k - c);
+  const texto = `UAG = (Na⁺ + K⁺) − Cl⁻ = ${v} mEq/L`;
+  if (v <= 0) return res(v, 'mEq/L', `${texto}: negativa; excreción de NH₄⁺ conservada (p. ej. diarrea)`, 'ok');
+  return res(v, 'mEq/L', `${texto}: positiva; sugiere acidosis tubular renal u otra alteración de la excreción ácida`, 'moderado');
+}
+
 // ------------------------------------------------------------------ Pediatría
 
 export function pesoApls({ anios, meses }) {
@@ -378,6 +550,14 @@ const suma = (obj) => {
   if (vals.some((x) => x === null)) return null;
   return vals.reduce((a, b) => a + b, 0);
 };
+
+export function pram({ retraccionSupra, escalenos, entradaAire, sibilancias, spo2 }) {
+  const total = suma({ retraccionSupra, escalenos, entradaAire, sibilancias, spo2 });
+  if (total === null) return null;
+  if (total <= 3) return res(total, '/12', 'PRAM leve (0–3)', 'leve');
+  if (total <= 7) return res(total, '/12', 'PRAM moderado (4–7)', 'moderado');
+  return res(total, '/12', 'PRAM grave (8–12)', 'severo');
+}
 
 export function talModificada({ fr, sibilancias, retracciones, spo2 }) {
   const total = suma({ fr, sibilancias, retracciones, spo2 });

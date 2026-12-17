@@ -132,3 +132,68 @@ test('todas las entradas inválidas devuelven null', () => {
   assert.equal(F.indiceOxigenacionSaturada({ pmedia: 15, fio2: 60, spo2: 0 }), null);
   assert.equal(F.potenciaMecanica({ vt: 300, fr: 24, ppico: 28, pplat: 22, peep: '' }), null);
 });
+
+test('nuevos cálculos de ventilación y mecánica', () => {
+  assert.equal(F.ventilacionMinuto({ vt: 300, fr: 24 }).valor, 7.2);
+  assert.equal(F.ventilacionMinuto({ vt: 0, fr: 24 }), null);
+  assert.equal(F.complianceDinamica({ vt: 300, ppico: 28, peep: 8 }).valor, 15);
+  assert.equal(F.complianceDinamica({ vt: 300, ppico: 8, peep: 8 }), null);
+  const tau = F.constanteTiempo({ cst: 30, raw: 12 });
+  assert.equal(tau.valor, 0.36);
+  assert.match(tau.texto, /3τ = 1,08|3τ = 1\.08/);
+  assert.equal(F.constanteTiempo({ cst: 0, raw: 12 }), null);
+  assert.equal(F.potenciaMecanicaPorPeso({ vt: 300, fr: 24, ppico: 28, pplat: 22, peep: 8, peso: 30 }).valor, 0.49);
+  assert.equal(F.potenciaMecanicaPorPeso({ vt: 300, fr: 24, ppico: 28, pplat: 22, peep: 8, peso: 0 }), null);
+  assert.equal(F.presionTranspulmonar({ paw: 15, pes: 5 }).valor, 10);
+  assert.equal(F.presionTranspulmonar({ paw: '', pes: 5 }), null);
+});
+
+test('nuevos cálculos de gasometría: albúmina, sodio, osmolar y urinaria', () => {
+  const ag = F.anionGapCorregido({ na: 140, cl: 104, hco3: 24, albumina: 2 });
+  assert.equal(ag.valor, 17);
+  assert.equal(ag.nivel, 'moderado');
+  assert.equal(F.anionGapCorregido({ na: 140, cl: 104, hco3: 24, albumina: 4 }).nivel, 'ok');
+  assert.equal(F.anionGapCorregido({ na: 140, cl: 104, hco3: 24, albumina: 0 }), null);
+
+  assert.equal(F.sodioCorregidoGlucosa({ na: 130, glucosa: 400 }).valor, 134.8);
+  assert.equal(F.sodioCorregidoGlucosa({ na: 140, glucosa: 100 }).valor, 140);
+  assert.equal(F.sodioCorregidoGlucosa({ na: 140, glucosa: '' }), null);
+
+  const osm = F.brechaOsmolar({ na: 140, glucosa: 90, bun: 14, osmMedida: 325 });
+  assert.equal(osm.valor, 35);
+  assert.equal(osm.nivel, 'moderado');
+  assert.equal(F.brechaOsmolar({ na: 140, glucosa: 90, bun: 14, osmMedida: 290 }).nivel, 'ok');
+
+  const uag = F.brechaAnionUrinaria({ naU: 80, kU: 20, clU: 40 });
+  assert.equal(uag.valor, 60);
+  assert.equal(uag.nivel, 'moderado');
+  assert.equal(F.brechaAnionUrinaria({ naU: 40, kU: 20, clU: 80 }).nivel, 'ok');
+});
+
+test('nuevos cálculos de oxigenación: CaO2, DO2, O2ER y shunt', () => {
+  const cao2 = F.contenidoArterialO2({ hb: 12, sao2: 95, pao2: 80 });
+  assert.equal(cao2.valor, 15.5);
+  assert.equal(F.contenidoArterialO2({ hb: 12, sao2: 0, pao2: 80 }), null);
+  assert.equal(F.transporteO2({ co: 4, hb: 12, sao2: 95, pao2: 80 }).valor, 620);
+  const er = F.extraccionO2({ hb: 12, sao2: 95, pao2: 80, svo2: 70, pvo2: 40 });
+  assert.equal(er.valor, 26.7);
+  assert.equal(er.nivel, 'ok');
+  const sh = F.shuntPulmonar({ fio2: 0.6, paco2: 40, pao2: 80, sao2: 95, hb: 12, svo2: 70, pvo2: 40 });
+  assert.equal(sh.valor, 29.4);
+  assert.equal(sh.nivel, 'severo');
+  assert.equal(F.shuntPulmonar({ fio2: 0.6, paco2: 40, pao2: 80, sao2: 95, hb: 0, svo2: 70, pvo2: 40 }), null);
+});
+
+test('CROP y PRAM con cortes y entradas inválidas', () => {
+  const crop = F.indiceCrop({ vt: 300, ppico: 28, peep: 8, pimax: 60, pao2: 80, fio2: 0.4, paco2: 40, fr: 20 });
+  assert.equal(crop.valor, 15.31);
+  assert.equal(crop.nivel, 'ok');
+  const cropBajo = F.indiceCrop({ vt: 300, ppico: 28, peep: 8, pimax: 40, pao2: 80, fio2: 0.4, paco2: 40, fr: 20 });
+  assert.equal(cropBajo.nivel, 'moderado');
+  assert.equal(F.indiceCrop({ vt: 300, ppico: 8, peep: 8, pimax: 60, pao2: 80, fio2: 0.4, paco2: 40, fr: 20 }), null);
+
+  assert.equal(F.pram({ retraccionSupra: 2, escalenos: 2, entradaAire: 1, sibilancias: 1, spo2: 0 }).nivel, 'moderado');
+  assert.equal(F.pram({ retraccionSupra: 0, escalenos: 0, entradaAire: 0, sibilancias: 0, spo2: 0 }).nivel, 'leve');
+  assert.equal(F.pram({ retraccionSupra: 2, escalenos: 2, entradaAire: 2, sibilancias: 2, spo2: 1 }).nivel, 'severo');
+  assert.equal(F.pram({ retraccionSupra: '', escalenos: 0, entradaAire: 0, sibilancias: 0, spo2: 0 }), null);
+});

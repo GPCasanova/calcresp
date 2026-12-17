@@ -2,7 +2,7 @@
 // gasometría o de la pantalla del monitor, ejecuta todas las calculadoras que
 // tengan datos suficientes y sugiere qué falta para las demás.
 import * as F from './formulas.js';
-import { CAMPOS } from './parser.js?v=17';
+import { CAMPOS } from './parser.js?v=18';
 
 const tiene = (v, k) => v[k] !== undefined && v[k] !== null && v[k] !== '' && Number.isFinite(Number(v[k]));
 
@@ -87,10 +87,14 @@ export function analizar(valores = {}, extras = {}) {
 
   // --- Mecánica ---------------------------------------------------------------
   let cst = null;
+  let rawResultado = null;
   if (tiene(v, 'vt') && tiene(v, 'pplat') && tiene(v, 'peep')) {
     const c = F.complianceEstatica({ vt: v.vt, pplat: v.pplat, peep: v.peep });
     if (c) cst = c.valor;
     add('cst', 'Compliance estática', c);
+  }
+  if (tiene(v, 'vt') && tiene(v, 'ppico') && tiene(v, 'peep')) {
+    add('cdyn', 'Compliance dinámica (Cdyn)', F.complianceDinamica({ vt: v.vt, ppico: v.ppico, peep: v.peep }));
   }
   if (tiene(v, 'pplat') && tiene(v, 'peep')) {
     add('dp', 'Driving Pressure (ΔP)', F.drivingPressure({ pplat: v.pplat, peep: v.peep }));
@@ -100,10 +104,22 @@ export function analizar(valores = {}, extras = {}) {
   }
   if (tiene(v, 'ppico') && tiene(v, 'pplat') && tiene(v, 'flujo')) {
     const flujoLs = Number(v.flujo) / 60;
-    add('raw', 'Resistencia de la vía aérea (Raw)', F.resistenciaViaAerea({ ppico: v.ppico, pplat: v.pplat, flujo: flujoLs }));
+    rawResultado = F.resistenciaViaAerea({ ppico: v.ppico, pplat: v.pplat, flujo: flujoLs });
+    add('raw', 'Resistencia de la vía aérea (Raw)', rawResultado);
+  }
+  if (cst !== null && rawResultado) {
+    add('tau', 'Constante de tiempo respiratoria (τ)', F.constanteTiempo({ cst, raw: rawResultado.valor }));
+  }
+  if (tiene(v, 'vt') && tiene(v, 'fr')) {
+    add('ve', 'Ventilación minuto (VE)', F.ventilacionMinuto({ vt: v.vt, fr: v.fr }));
   }
   if (tiene(v, 'vt') && tiene(v, 'fr') && tiene(v, 'ppico') && tiene(v, 'pplat') && tiene(v, 'peep')) {
     add('mp', 'Potencia mecánica', F.potenciaMecanica({ vt: v.vt, fr: v.fr, ppico: v.ppico, pplat: v.pplat, peep: v.peep }));
+    if (tiene(v, 'peso')) {
+      add('mp-kg', 'Potencia mecánica / kg', F.potenciaMecanicaPorPeso({
+        vt: v.vt, fr: v.fr, ppico: v.ppico, pplat: v.pplat, peep: v.peep, peso: v.peso,
+      }));
+    }
   }
   if (tiene(v, 'fr') && tiene(v, 'vt')) {
     add('rsbi', 'Índice de Yang/Tobin (f/Vt)', F.indiceYangTobin({ fr: v.fr, vt: v.vt }));

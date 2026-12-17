@@ -7,13 +7,14 @@ Funciona sin conexión, sin dependencias externas y sin telemetría.
 
 | Pestaña | Cálculos |
 |---|---|
-| Oxigenación | IO, ISO/OSI, PaO₂/FiO₂, SpO₂/FiO₂, PAO₂ alveolar, gradiente A-a |
-| Ventilación | FR ideal, PaO₂ ideal por edad, FiO₂ ideal |
-| Mecánica | Compliance estática, Cst/kg, Driving Pressure, ΔP = Vt/Cst, Raw, potencia mecánica |
-| Destete | Yang/Tobin (f/Vt), interpretación de PImax y PEmax |
-| Gasometría | Winter, anion gap, delta-delta, compensación de alcalosis, HCO₃ esperado en hipercapnia |
+| Oxigenación | IO, ISO/OSI, PaO₂/FiO₂, SpO₂/FiO₂, PAO₂ alveolar, gradiente A-a, CaO₂, DO₂, O₂ER, shunt Qs/Qt |
+| Ventilación | Ventilación minuto (VE), FR ideal, PaO₂ ideal por edad, FiO₂ ideal |
+| Mecánica | Compliance estática, Cdyn, Cst/kg, Driving Pressure, ΔP = Vt/Cst, Raw, constante de tiempo (τ), potencia mecánica, MP/kg, presión transpulmonar (P_L) |
+| Destete | Yang/Tobin (f/Vt), CROP, interpretación de PImax y PEmax |
+| Gasometría | Winter, anion gap, anion gap corregido por albúmina, delta-delta, compensación de alcalosis, HCO₃ esperado en hipercapnia, Na corregido por glucosa, brecha osmolar, brecha aniónica urinaria |
 | Pediatría | Peso APLS, peso ideal (Devine), superficie corporal, Vt protector, TET y profundidad |
-| Escalas | Tal modificada, Westley (crup), Silverman-Andersen |
+| Escalas | Tal modificada, Westley (crup), Silverman-Andersen, PRAM |
+| Inicio | Buscador, acciones rápidas, favoritos y recientes locales, novedades bibliográficas y guías rápidas |
 | Fuentes | Bibliografía completa con PMID y DOI |
 
 Cada cálculo muestra un chip de nivel de evidencia:
@@ -24,10 +25,28 @@ Cada cálculo muestra un chip de nivel de evidencia:
 
 ## Navegación
 
-- Menú lateral (☰) con las 7 secciones desplegables y acceso directo a cada calculadora.
-- Se muestra una sola calculadora a la vez; la última abierta se recuerda en el dispositivo.
+- **Inicio clínico** es la pantalla por defecto: buscador por nombre, fórmula y tema, acciones rápidas (escanear, gasometría, mecánica, destete), favoritos, recientes, vista previa de novedades y guías.
+- Menú lateral (☰) con las 7 secciones de calculadoras desplegables, acceso directo a cada calculadora, Escanear, Fuentes y Ajustes.
+- Se muestra una sola calculadora a la vez. La estrella ☆ de cada tarjeta guarda favoritos (hasta 6) y los recientes (hasta 8) en el dispositivo.
+- **Privacidad local**: en `localStorage` solo se guardan identificadores de calculadora, fechas de uso y preferencias. Nunca se guardan valores introducidos, resultados, datos clínicos ni datos de pacientes. Se pueden borrar desde **Ajustes y actualizaciones**.
+- **Ajustes y actualizaciones** muestra la versión, la caché offline, el número de calculadoras, permite comprobar si hay una actualización del service worker y borrar favoritos/recientes.
 - Diseño de una columna, botones de 48 px y sin scroll horizontal (pensado para pantallas de ~360 px como Galaxy A16).
-- Optimizada para Android 17: edge-to-edge con `safe-area` en los cuatro bordes, teclado que redimensiona el contenido, gesto de volver que cierra el menú lateral, icono temático monocromo y accesos directos de Android (Escanear y Fuentes).
+- Optimizada para Android 17: edge-to-edge con `safe-area` en los cuatro bordes, teclado que redimensiona el contenido, gesto de volver que cierra el menú lateral, icono temático monocromo y accesos directos de Android (Escanear, Novedades y Fuentes).
+
+## Novedades bibliográficas
+
+- La sección **Novedades** muestra una selección curada de literatura reciente en UCIP pediátrica, con resumen breve, relevancia clínica y enlaces a PubMed/DOI.
+- No es un feed en vivo ni un resumen generado sin revisión: los metadatos se completan desde PubMed con `scripts/novedades.py`, pero los resúmenes y la relevancia se revisan manualmente en `datos/novedades-seleccion.json` antes de generar `datos/novedades.json`.
+- El JSON se precachea con el service worker y se conserva una copia en `localStorage`, de modo que las novedades siguen disponibles sin conexión.
+- Para proponer candidatas recientes (por defecto, últimos 90 días):
+
+```bash
+python3 scripts/novedades.py --candidatas --dias 90
+# revisar datos/novedades-candidatas.md, seleccionar y redactar en datos/novedades-seleccion.json
+python3 scripts/novedades.py
+```
+
+El script no publica candidatas automáticamente.
 
 ## Escaneo híbrido (gasometría y monitor)
 
@@ -58,9 +77,10 @@ Menú lateral → **Escanear gasometría o monitor**.
    de calcular. Aviso en ámbar si el valor queda fuera de rango fisiológico o la
    confianza del OCR es baja.
 5. **Cálculos automáticos**: según los datos presentes se ejecutan P/F, S/F, PAO₂ alveolar,
-   gradiente A-a, IO, ISO, Winter, anion gap, delta-delta, compensaciones, ΔP, Cst, Raw, potencia mecánica,
-   Yang/Tobin, Vt/kg, ventilatory ratio y VD/Vt. Los datos que faltan (FiO₂, peso ideal,
-   edad, Pplat, flujo, etc.) se sugieren como campos manuales y recalculan al añadirlos.
+   gradiente A-a, IO, ISO, Winter, anion gap, delta-delta, compensaciones, ΔP, Cst, Cdyn,
+   Raw, τ, VE, potencia mecánica, MP/kg, Yang/Tobin, Vt/kg, ventilatory ratio y VD/Vt.
+   Los datos que faltan (FiO₂, peso ideal, edad, Pplat, flujo, etc.) se sugieren como
+   campos manuales y recalculan al añadirlos.
    Cuando un cálculo no aplica (por ejemplo, Δ/Δ con HCO₃⁻ = 24 mEq/L), se explica el motivo
    en lugar de omitirlo sin aviso.
 
@@ -89,9 +109,14 @@ node --test pruebas/
 ```
 index.html            shell de la app
 styles.css            estilos (claro/oscuro automático)
-app.js                registro de calculadoras y renderizado
+app.js                registro de calculadoras, rutas y renderizado
+inicio.js             pantalla de Inicio clínico, buscador y Ajustes
+almacenamiento.js     favoritos y recientes locales (solo identificadores)
+novedades.js          novedades curadas con caché offline
 formulas.js           funciones puras de cálculo (testeables)
 referencias.js        bibliografía con PMID/DOI y nivel de evidencia
+datos/                novedades curadas y selección revisada
+scripts/novedades.py  curación de novedades desde PubMed
 escaner.js            flujo de captura, confirmación y resultados del escáner
 parser.js             extracción/normalización de texto OCR (gasometría y monitor)
 motor.js              cálculos automáticos y sugerencias de datos faltantes

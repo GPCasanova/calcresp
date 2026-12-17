@@ -1,8 +1,8 @@
 // Flujo de escaneo híbrido: foto → OCR local (o visión en nube con permiso)
 // → confirmación editable → cálculos automáticos y sugerencias de datos manuales.
-import { parsear, CAMPOS, fusionarParses } from './parser.js?v=17';
-import { analizar, camposConfirmacion } from './motor.js?v=17';
-import { reconocer } from './ocr.js?v=17';
+import { parsear, CAMPOS, fusionarParses } from './parser.js?v=18';
+import { analizar, camposConfirmacion } from './motor.js?v=18';
+import { reconocer } from './ocr.js?v=18';
 import {
   analizarConVision,
   borrarClaveGemini,
@@ -13,9 +13,9 @@ import {
   leerModeloGemini,
   modoVision,
   visionDisponible,
-} from './vision.js?v=17';
-import { REFERENCIAS } from './referencias.js?v=17';
-import { canvasVariante } from './preprocesar.js?v=17';
+} from './vision.js?v=18';
+import { REFERENCIAS } from './referencias.js?v=18';
+import { canvasVariante } from './preprocesar.js?v=18';
 
 const refsPorId = new Map(REFERENCIAS.map((r) => [r.id, r]));
 const el = (tag, cls, texto) => {
@@ -55,7 +55,7 @@ const ETIQUETAS_EXTRA = {
 const GRUPOS_RESULTADO = [
   { titulo: 'Oxigenación', ids: ['pf', 'sf', 'pao2-alveolar', 'aa', 'io', 'iso', 'pao2-ideal', 'fio2-ideal'] },
   { titulo: 'Ácido-base', ids: ['ph', 'winter', 'alcalosis', 'ag', 'dd', 'hco3-aguda', 'hco3-cronica'] },
-  { titulo: 'Mecánica y ventilación', ids: ['cst', 'dp', 'dp-vt', 'raw', 'mp', 'cst-peso', 'vt-kg', 'vr', 'vdt'] },
+  { titulo: 'Mecánica y ventilación', ids: ['cst', 'cdyn', 'dp', 'dp-vt', 'raw', 'tau', 've', 'mp', 'mp-kg', 'cst-peso', 'vt-kg', 'vr', 'vdt'] },
   { titulo: 'Destete', ids: ['rsbi'] },
 ];
 

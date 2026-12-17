@@ -32,17 +32,39 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
   process.on('unhandledRejection', (e) => errores.push(String(e)));
 
   try {
+    localStorage.clear();
     await import(join(raiz, 'app.js'));
     document.dispatchEvent(new dom.window.Event('DOMContentLoaded'));
 
     const items = [...document.querySelectorAll('.menu-item')];
-    assert.equal(items.length, 32, 'el menú debe listar las 32 calculadoras');
-    assert.equal(document.querySelectorAll('.menu-seccion').length, 8, '7 secciones + Fuentes');
+    assert.equal(items.length, 47, 'el menú debe listar las 47 calculadoras');
+    assert.equal(document.querySelectorAll('.menu-seccion').length, 8, '7 grupos + Fuentes');
+    assert.ok(document.querySelector('.menu-inicio'), 'debe existir Inicio en el menú');
+    assert.ok(document.querySelector('.menu-ajustes'), 'debe existir Ajustes en el menú');
 
-    // Al arrancar hay exactamente una tarjeta visible
+    // Al arrancar se muestra el Inicio clínico, sin tarjetas de calculadora.
+    assert.ok(document.querySelector('.inicio'), 'el Inicio debe ser la pantalla por defecto');
+    assert.equal(document.querySelectorAll('.tarjeta').length, 0);
+
+    // El buscador filtra por nombre/tema y abre la calculadora elegida.
+    const buscador = document.getElementById('buscador');
+    assert.ok(buscador, 'el Inicio debe incluir buscador');
+    buscador.value = 'asma';
+    buscador.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+    const resultado = document.querySelector('.resultado-busqueda[data-item="pram"]');
+    assert.ok(resultado, 'el buscador debe encontrar PRAM con "asma"');
+    resultado.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
     assert.equal(document.querySelectorAll('.tarjeta').length, 1);
+    assert.match(document.querySelector('.tarjeta h3').textContent, /PRAM/);
 
-    // El drawer empieza cerrado y se abre con el botón
+    // Favoritos y recientes locales: estrella y regreso a Inicio.
+    document.querySelector('.tarjeta .btn-favorito').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+    assert.equal(localStorage.getItem('calcresp.favoritos'), JSON.stringify(['pram']));
+    document.querySelector('.menu-inicio').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+    assert.ok(document.querySelector('.chip-favorito[data-item="pram"]'), 'PRAM debe aparecer en Favoritos');
+    assert.ok(document.querySelector('.reciente[data-item="pram"]'), 'PRAM debe aparecer en Recientes');
+
+    // El drawer empieza cerrado y se abre con el botón.
     const drawer = document.getElementById('drawer');
     assert.ok(!drawer.classList.contains('abierto'));
     document.getElementById('abrir').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
@@ -50,13 +72,13 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
     document.getElementById('overlay').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
     assert.ok(!drawer.classList.contains('abierto'));
 
-    // Cada calculadora se muestra sola: recorre las 32 y comprueba que hay 1 tarjeta
+    // Cada calculadora se muestra sola: recorre las 47 y comprueba que hay 1 tarjeta.
     for (const b of items) {
       b.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
       assert.equal(document.querySelectorAll('.tarjeta').length, 1, `debe haber 1 tarjeta para ${b.dataset.item}`);
     }
 
-    // La entrada del escáner abre la vista de escaneo (sin tarjetas de calculadora)
+    // La entrada del escáner abre la vista de escaneo (sin tarjetas de calculadora).
     const bEscaner = document.querySelector('.menu-escaner');
     assert.ok(bEscaner, 'debe existir la entrada Escanear en el menú');
     bEscaner.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
@@ -80,12 +102,22 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
     assert.equal(localStorage.getItem('calcresp-gemini-key'), null);
     assert.match(configVision.querySelector('summary').textContent, /opcional/);
 
-    // Fuentes no pinta tarjetas
+    // Novedades y Ajustes montan sus vistas sin necesitar red en la prueba.
+    document.querySelector('.menu-ajustes').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+    assert.ok(document.querySelector('.ajustes'), 'debe montarse Ajustes');
+    assert.match(document.querySelector('.ajustes').textContent, /v1\.13/);
+    document.querySelector('.menu-inicio').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+    const verTodas = [...document.querySelectorAll('.enlace-boton')].find((b) => /Ver todas/.test(b.textContent));
+    assert.ok(verTodas, 'Inicio debe enlazar a Novedades');
+    verTodas.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+    assert.ok(document.querySelector('.novedades-cabecera'), 'debe montarse la vista de Novedades');
+
+    // Fuentes no pinta tarjetas.
     document.querySelector('.menu-grupo-fuentes .menu-seccion').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
     assert.equal(document.querySelectorAll('.tarjeta').length, 0);
-    assert.equal(document.querySelectorAll('.lista-fuentes li').length, 26);
+    assert.equal(document.querySelectorAll('.lista-fuentes li').length, 41);
 
-    // Cálculo real: IO con 15 / 60 / 70 => 12,9 moderado
+    // Cálculo real: IO con 15 / 60 / 70 => 12,9 moderado.
     document.querySelector('.menu-item[data-item="io"]').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
     const card = document.querySelector('.tarjeta');
     const inputs = card.querySelectorAll('input');
@@ -95,6 +127,15 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
     inputs[0].dispatchEvent(new dom.window.Event('input', { bubbles: true }));
     assert.match(card.querySelector('.resultado').textContent, /12,9/);
     assert.match(card.querySelector('.resultado').className, /moderado/);
+
+    // Cálculo nuevo: VE con 300 ml y 24 rpm => 7,2 L/min.
+    document.querySelector('.menu-item[data-item="ve"]').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+    const cardVe = document.querySelector('.tarjeta');
+    const inputsVe = cardVe.querySelectorAll('input');
+    inputsVe[0].value = '300';
+    inputsVe[1].value = '24';
+    inputsVe[0].dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+    assert.match(cardVe.querySelector('.resultado').textContent, /7,2/);
 
     assert.equal(errores.length, 0, `errores no controlados: ${errores.join('; ')}`);
   } finally {
