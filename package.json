@@ -1,0 +1,11 @@
+{
+  "name": "calcresp-ucip",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "PWA de cálculos respiratorios para UCIP y urgencias pediátricas",
+  "scripts": {
+    "test": "node --test pruebas/",
+    "servir": "python3 -m http.server 8099"
+  }
+}

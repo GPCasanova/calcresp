@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>CalcResp UCIP</title>
+  <meta name="description" content="Calculadoras de fisiología respiratoria y ventilación mecánica para UCIP y urgencias pediátricas. Funciona sin conexión.">
+  <meta name="theme-color" content="#0f5a8f">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="iconos/icon-32.png">
+  <link rel="apple-touch-icon" href="iconos/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="barra">
+    <div class="marca">
+      <img src="iconos/icon-32.png" alt="" width="28" height="28">
+      <div>
+        <strong>CalcResp</strong>
+        <span>UCIP · cálculos respiratorios</span>
+      </div>
+    </div>
+  </header>
+
+  <nav id="tabs" class="pestanas" aria-label="Secciones"></nav>
+
+  <main id="app" class="contenido"></main>
+
+  <footer class="pie-app">
+    <p><strong>Herramienta de apoyo.</strong> No sustituye el juicio clínico ni las guías institucionales. Verifica siempre las unidades y la fuente de cada fórmula.</p>
+    <p class="version">CalcResp UCIP · v1.0 · funciona sin conexión</p>
+  </footer>
+
+  <noscript>Esta aplicación necesita JavaScript para calcular.</noscript>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
