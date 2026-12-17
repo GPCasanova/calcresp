@@ -14,7 +14,7 @@ async function obtenerWorker() {
   if (cargando) return cargando;
 
   cargando = (async () => {
-    const modulo = await import('./vendor/tesseract/tesseract.esm.min.js');
+    const modulo = await import('./vendor/tesseract/tesseract.esm.min.js?v=8');
     const Tesseract = modulo.default || modulo;
     const base = baseUrl();
 

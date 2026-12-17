@@ -1,5 +1,5 @@
-const CACHE = 'calcresp-v7';
-const ARCHIVOS = [
+const CACHE = 'calcresp-v8';
+const NUCLEO = [
   './',
   './index.html',
   './styles.css',
@@ -16,6 +16,10 @@ const ARCHIVOS = [
   './iconos/icon-192.png',
   './iconos/icon-512.png',
   './iconos/icon-maskable-512.png',
+];
+// El motor OCR pesa ~6,8 MB. Se cachea como mejor esfuerzo: si falla una
+// descarga, la app y el resto del modo offline deben instalarse igualmente.
+const OCR = [
   './vendor/tesseract/tesseract.esm.min.js',
   './vendor/tesseract/worker.min.js',
   './vendor/tesseract/tesseract-core-simd-lstm.wasm.js',
@@ -24,7 +28,12 @@ const ARCHIVOS = [
 
 self.addEventListener('install', (evento) => {
   evento.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(ARCHIVOS)).then(() => self.skipWaiting())
+    caches.open(CACHE)
+      .then(async (cache) => {
+        await cache.addAll(NUCLEO);
+        await Promise.allSettled(OCR.map((archivo) => cache.add(archivo)));
+      })
+      .then(() => self.skipWaiting())
   );
 });
 
