@@ -16,7 +16,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from huggingface_hub import InferenceClient
 from pydantic import BaseModel, Field
 
-MODELO = os.environ.get("VISION_MODEL", "Qwen/Qwen2.5-VL-7B-Instruct")
+MODELO = os.environ.get("VISION_MODEL", "Qwen/Qwen3-VL-30B-A3B-Instruct")
 TOKEN = os.environ.get("HF_TOKEN")
 ORIGENES = [
     o.strip()
@@ -163,7 +163,7 @@ def analizar(entrada: Entrada, request: Request):
     ]
 
     try:
-        cliente = InferenceClient(model=MODELO, token=TOKEN)
+        cliente = InferenceClient(model=MODELO, api_key=TOKEN)
         respuesta = cliente.chat_completion(mensajes, max_tokens=700, temperature=0)
         contenido = respuesta.choices[0].message.content
         if isinstance(contenido, list):

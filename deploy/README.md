@@ -43,3 +43,25 @@ python3 -m http.server 8099 # revisar en el navegador
 
 - Los tokens se pasan por variable de entorno; el script no los guarda.
 - `dist/` es un artefacto de publicación: no se versiona.
+
+## Proxy de visión en la nube (opcional)
+
+La PWA usa OCR local por defecto. Para habilitar el botón opcional de visión:
+
+1. Crea un token en https://huggingface.co/settings/tokens con permiso
+   **Make calls to Inference Providers** y escritura/creación de Spaces.
+2. Despliega el proxy Docker de `servidor/`:
+
+   ```bash
+   cd ~/calcresp
+   HF_TOKEN=hf_... HF_USER=tu_usuario ./deploy/publicar_vision_hf.sh
+   ```
+
+   El script imprime el endpoint `https://<usuario>-<space>.hf.space` y
+   configura el secreto `HF_TOKEN` dentro del Space.
+3. Copia ese endpoint al meta de `index.html`:
+   ```html
+   <meta name="calcresp-vision-endpoint" content="https://<usuario>-<space>.hf.space">
+   ```
+4. Publica de nuevo en GitHub Pages. Aparecerá el botón **Analizar con visión en
+   la nube** tras el consentimiento explícito.
