@@ -28,7 +28,7 @@ ORIGENES = [
 ]
 
 CAMPOS_GASOMETRIA = [
-    "ph", "pao2", "paco2", "hco3", "be", "sao2", "spo2", "hb",
+    "ph", "pao2", "paco2", "hco3", "be", "sao2", "spo2", "hb", "hct",
     "na", "k", "cl", "ca", "lactato", "fio2",
 ]
 CAMPOS_MONITOR = [
@@ -46,7 +46,7 @@ esta forma exacta:
 
 Claves permitidas:
 - gasometria: ph, pao2 (mmHg), paco2 (mmHg), hco3 (mEq/L), be (mEq/L), sao2 (%),
-  spo2 (%), hb (g/dL), na (mEq/L), k (mEq/L), cl (mEq/L), ca (mmol/L),
+  spo2 (%), hb (g/dL), hct (%), na (mEq/L), k (mEq/L), cl (mEq/L), ca (mmol/L),
   lactato (mmol/L), fio2 (%).
 - monitor: fio2 (%), peep (cmH2O), pmedia (cmH2O), pplat (cmH2O), ppico (cmH2O),
   vt (ml), fr (rpm), flujo (L/min), etco2 (mmHg), spo2 (%).

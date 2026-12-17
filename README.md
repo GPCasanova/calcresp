@@ -36,7 +36,11 @@ Menú lateral → **Escanear gasometría o monitor**.
    nombre, historia clínica y cama antes de fotografiar.
 2. **OCR local** con Tesseract.js (WASM) en `vendor/tesseract/`: la imagen no sale del
    teléfono y funciona sin conexión una vez cacheado el motor (~6,8 MB, se precarga con
-   el service worker).
+   el service worker). Antes de leer se generan variantes de la imagen (gris con contraste
+   y binarización adaptativa, con inversión automática para pantallas oscuras) y se
+   prueban varios modos de segmentación (bloque, tabla, texto disperso); los resultados se
+   fusionan para recuperar parámetros que una sola pasada no detecta. Si aun así faltan
+   valores, el botón **Mejorar lectura con OCR profundo** prueba todas las variantes.
 3. **Visión en la nube (opcional)**: si se configura el proxy de `servidor/` en el meta
    `calcresp-vision-endpoint` de `index.html`, aparece el botón para enviar la imagen
    tras un consentimiento explícito. El proxy no guarda la imagen.
@@ -78,6 +82,7 @@ escaner.js            flujo de captura, confirmación y resultados del escáner
 parser.js             extracción/normalización de texto OCR (gasometría y monitor)
 motor.js              cálculos automáticos y sugerencias de datos faltantes
 ocr.js                Tesseract.js en worker (local)
+preprocesar.js        variantes de imagen para OCR (gris, binarización adaptativa, inversión)
 vision.js             cliente opcional del proxy de visión
 vendor/tesseract/     motor OCR y modelo inglés precacheados
 servidor/             Space FastAPI opcional para visión en la nube

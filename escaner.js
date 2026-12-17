@@ -1,10 +1,11 @@
 // Flujo de escaneo híbrido: foto → OCR local (o visión en nube con permiso)
 // → confirmación editable → cálculos automáticos y sugerencias de datos manuales.
-import { parsear, CAMPOS } from './parser.js';
-import { analizar, CAMPOS_POR_TIPO } from './motor.js';
-import { reconocer } from './ocr.js?v=10';
-import { analizarConVision, endpointVision, visionDisponible } from './vision.js';
-import { REFERENCIAS } from './referencias.js';
+import { parsear, CAMPOS, fusionarParses } from './parser.js?v=11';
+import { analizar, CAMPOS_POR_TIPO } from './motor.js?v=11';
+import { reconocer } from './ocr.js?v=11';
+import { analizarConVision, endpointVision, visionDisponible } from './vision.js?v=11';
+import { REFERENCIAS } from './referencias.js?v=11';
+import { canvasVariante } from './preprocesar.js?v=11';
 
 const refsPorId = new Map(REFERENCIAS.map((r) => [r.id, r]));
 const el = (tag, cls, texto) => {
@@ -70,6 +71,7 @@ export function montarEscaner(contenedor, { onAbrirCalculadora } = {}) {
   let tipoMostrado = 'gasometria';
   let origen = 'local';
   let ocupado = false;
+  let prefijoLectura = '';
   const extras = {};
 
   const raiz = el('section', 'escaner');
@@ -224,6 +226,15 @@ export function montarEscaner(contenedor, { onAbrirCalculadora } = {}) {
   bNube2.type = 'button';
   cajaNube2.appendChild(bNube2);
   paso2.appendChild(cajaNube2);
+
+  // Relectura local con todas las variantes de imagen y segmentación.
+  const cajaReintento = el('div', 'caja-nube');
+  cajaReintento.hidden = true;
+  const bProfundo = el('button', 'boton-secundario', 'Mejorar lectura con OCR profundo');
+  bProfundo.type = 'button';
+  const avisoReintento = el('p', 'nota', 'Prueba varias mejoras de imagen y modos de tabla. Tarda más y no sale del teléfono.');
+  cajaReintento.append(bProfundo, avisoReintento);
+  paso2.appendChild(cajaReintento);
   raiz.appendChild(paso2);
 
   // --------------------------------------------------------- paso 3: resultados
@@ -252,6 +263,8 @@ export function montarEscaner(contenedor, { onAbrirCalculadora } = {}) {
     const mostrar = disponible && Boolean(canvas) && !ocupado;
     cajaNube.hidden = !mostrar;
     cajaNube2.hidden = !(disponible && !ocupado && parsed);
+    const nCampos = Object.keys(parsed?.campos || {}).length;
+    cajaReintento.hidden = !(origen === 'local' && parsed && nCampos < 9 && !ocupado);
     if (disponible) {
       let host = 'servicio configurado';
       try { host = new URL(endpointVision()).host; } catch (e) { /* nada */ }
@@ -345,44 +358,117 @@ export function montarEscaner(contenedor, { onAbrirCalculadora } = {}) {
     else if (/loading language|traineddata/i.test(s)) t = 'Cargando modelo de texto…';
     else if (/recognizing/.test(s)) t = 'Leyendo texto…';
     else if (/loading image/i.test(s)) t = 'Preparando imagen…';
-    mostrarEstado(t, Number.isFinite(p) ? p : null);
+    mostrarEstado(prefijoLectura ? `${prefijoLectura} · ${t}` : t, Number.isFinite(p) ? p : null);
   }
 
-  async function leerConOcr() {
-    if (!canvas || ocupado) return;
+  // Canvas de mayor resolución que la vista previa para conservar el detalle
+  // de impresiones térmicas pequeñas. Se procesa después en varias variantes.
+  function crearCanvasOcr() {
+    if (!imagen) return null;
+    const anchoOriginal = imagen.naturalWidth || imagen.width;
+    const altoOriginal = imagen.naturalHeight || imagen.height;
+    const maxLado = 2200;
+    let escala = Math.min(1, maxLado / Math.max(anchoOriginal, altoOriginal));
+    if (Math.max(anchoOriginal, altoOriginal) * escala < 1300) {
+      escala = Math.min(2, 1400 / Math.max(anchoOriginal, altoOriginal));
+    }
+    const w = Math.max(1, Math.round(anchoOriginal * escala));
+    const h = Math.max(1, Math.round(altoOriginal * escala));
+    const girado = rotacion === 90 || rotacion === 270;
+    const lienzo = document.createElement('canvas');
+    lienzo.width = girado ? h : w;
+    lienzo.height = girado ? w : h;
+    const ctx = lienzo.getContext('2d', { willReadFrequently: true });
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, lienzo.width, lienzo.height);
+    ctx.translate(lienzo.width / 2, lienzo.height / 2);
+    ctx.rotate((rotacion * Math.PI) / 180);
+    ctx.drawImage(imagen, -w / 2, -h / 2, w, h);
+    return lienzo;
+  }
+
+  function variantesOcr(profundo) {
+    const base = [
+      { nombre: 'gris', modo: 'gris', psm: '6' },
+      { nombre: 'binarizada', modo: 'bw', psm: '6', C: 12 },
+      { nombre: 'binarizada tabla', modo: 'bw', psm: '11', C: 12 },
+      { nombre: 'gris tabla', modo: 'gris', psm: '11' },
+    ];
+    const extra = [
+      { nombre: 'binarizada suave', modo: 'bw', psm: '11', C: 6 },
+      { nombre: 'binarizada bloque', modo: 'bw', psm: '4', C: 10 },
+      { nombre: 'gris bloque', modo: 'gris', psm: '4' },
+    ];
+    return profundo ? [...base, ...extra] : base;
+  }
+
+  async function leerConOcr(profundo = false) {
+    if (!imagen || ocupado) return;
     ocupado = true;
     bLeer.disabled = true;
     bNube.disabled = true;
+    bNube2.disabled = true;
     bCalcular.disabled = true;
+    bProfundo.disabled = true;
     consentimiento.hidden = true;
     actualizarNube();
     try {
-      mostrarEstado('Cargando motor OCR…', 0);
-      const res = await reconocer(canvas, (m) => {
-        if (!destruido) traducirProgreso(m);
-      }, { psm: '6' });
-      if (destruido) return;
-      let mejor = parsear(res.texto);
-      let lectura = res;
+      const base = crearCanvasOcr();
+      if (!base) return;
+      const variantes = variantesOcr(profundo);
+      const lecturas = [];
+      let fusion = { tipo: 'gasometria', texto: '', campos: {} };
 
-      // Si el bloque uniforme no encuentra suficientes campos, reintenta en modo
-      // disperso/tabla (útil para impresiones con columnas y pantallas de monitor).
-      if (Object.keys(mejor.campos).length < 4) {
-        mostrarEstado('Reintentando lectura en modo tabla…', 0.15);
-        const resTabla = await reconocer(canvas, (m) => {
-          if (!destruido) traducirProgreso(m);
-        }, { psm: '11' });
+      for (let i = 0; i < variantes.length; i++) {
         if (destruido) return;
-        const parsedTabla = parsear(resTabla.texto);
-        if (Object.keys(parsedTabla.campos).length > Object.keys(mejor.campos).length) {
-          mejor = parsedTabla;
-          lectura = resTabla;
+        const v = variantes[i];
+        prefijoLectura = `Lectura ${i + 1}/${variantes.length} (${v.nombre})`;
+        mostrarEstado(`${prefijoLectura}…`, null);
+        if (profundo && i === 0) estadoOcr.scrollIntoView?.({ block: 'nearest' });
+        let variante = null;
+        let falloPasada = false;
+        try {
+          variante = canvasVariante(base, v.modo, { C: v.C });
+          const res = await reconocer(variante, (m) => {
+            if (!destruido) traducirProgreso(m);
+          }, { psm: v.psm });
+          if (destruido) return;
+          const parseada = parsear(res.texto);
+          lecturas.push({
+            tipo: parseada.tipo,
+            texto: parseada.texto,
+            campos: parseada.campos,
+            confianza: res.confianza,
+          });
+          fusion = fusionarParses(lecturas);
+          const n = Object.keys(fusion.campos).length;
+          // Parada temprana si ya hay suficientes parámetros; en modo profundo
+          // se recorren todas las variantes.
+          if (!profundo) {
+            if (i === 0 && n >= 10) break;
+            if (i >= 1 && n >= 9) break;
+            if (i >= 2 && n >= 7) break;
+          }
+        } catch (e) {
+          // Si una variante concreta falla (p. ej. memoria), conservamos lo leído.
+          if (!lecturas.length) throw e;
+          falloPasada = true;
+        } finally {
+          if (variante) {
+            variante.width = 0;
+            variante.height = 0;
+          }
         }
+        if (falloPasada) break;
       }
-      ocr = lectura;
-      parsed = mejor;
+      base.width = 0;
+      base.height = 0;
+
+      const confianzas = lecturas.map((l) => l.confianza).filter((c) => Number.isFinite(c));
+      const confianza = confianzas.length ? Math.max(...confianzas) : null;
+      ocr = { texto: fusion.texto, confianza };
+      parsed = fusion;
       origen = 'local';
-      // Si el usuario forzó un tipo, se respeta para la edición; si no, manda el parser.
       tipoMostrado = selectTipo.value === 'auto' ? parsed.tipo : selectTipo.value;
       mostrarConfirmacion();
     } catch (e) {
@@ -393,10 +479,13 @@ export function montarEscaner(contenedor, { onAbrirCalculadora } = {}) {
         cajaNube.hidden = !visionDisponible();
       }
     } finally {
+      prefijoLectura = '';
       ocupado = false;
       bLeer.disabled = false;
       bCalcular.disabled = false;
       bNube.disabled = false;
+      bNube2.disabled = false;
+      bProfundo.disabled = false;
       if (!destruido) actualizarNube();
     }
   }
@@ -498,7 +587,7 @@ export function montarEscaner(contenedor, { onAbrirCalculadora } = {}) {
     });
 
     if (nDetectados === 0) {
-      avisoCampos.textContent = 'No se detectaron valores. Puedes escribirlos a mano en los campos o probar con otra foto/visión en la nube.';
+      avisoCampos.textContent = 'No se detectaron valores. Puedes escribirlos a mano en los campos, probar con otra foto, pulsar Mejorar lectura con OCR profundo o usar la visión en la nube.';
     } else if (confBaja) {
       avisoCampos.textContent = 'La confianza del OCR es baja: revisa cada número antes de calcular. Los campos en ámbar están fuera del rango fisiológico esperado.';
     } else {
@@ -649,13 +738,15 @@ export function montarEscaner(contenedor, { onAbrirCalculadora } = {}) {
     consentimiento.hidden = true;
     cajaNube.hidden = true;
     cajaNube2.hidden = true;
+    cajaReintento.hidden = true;
     bNube.disabled = false;
     bCalcular.disabled = false;
     raiz.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
   }
 
   // ------------------------------------------------------------- eventos
-  bLeer.addEventListener('click', leerConOcr);
+  bLeer.addEventListener('click', () => leerConOcr(false));
+  bProfundo.addEventListener('click', () => leerConOcr(true));
   bCalcular.addEventListener('click', calcular);
   bVolver.addEventListener('click', () => {
     paso2.hidden = true;

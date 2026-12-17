@@ -1,4 +1,4 @@
-const CACHE = 'calcresp-v10';
+const CACHE = 'calcresp-v11';
 const NUCLEO = [
   './',
   './index.html',
@@ -11,6 +11,7 @@ const NUCLEO = [
   './motor.js',
   './ocr.js',
   './vision.js',
+  './preprocesar.js',
   './manifest.webmanifest',
   './iconos/icon-32.png',
   './iconos/icon-192.png',

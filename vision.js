@@ -2,7 +2,7 @@
 // El endpoint se configura en index.html:
 //   <meta name="calcresp-vision-endpoint" content="https://tu-space.hf.space">
 // Sin endpoint configurado la app funciona solo con OCR local.
-import { normalizarCampos } from './parser.js';
+import { normalizarCampos } from './parser.js?v=11';
 
 export function endpointVision() {
   if (typeof document === 'undefined') return '';
@@ -51,7 +51,7 @@ export async function analizarConVision(imagenDataUrl, tipo = 'auto') {
 
   const datos = await respuesta.json();
   const campos = normalizarCampos(datos.campos || {});
-  const nGas = ['ph', 'pao2', 'paco2', 'hco3', 'be', 'sao2', 'lactato', 'hb', 'na', 'k', 'cl', 'ca']
+  const nGas = ['ph', 'pao2', 'paco2', 'hco3', 'be', 'sao2', 'lactato', 'hb', 'hct', 'na', 'k', 'cl', 'ca']
     .filter((k) => campos[k]).length;
   const nMon = ['peep', 'pmedia', 'pplat', 'ppico', 'vt', 'fr', 'flujo', 'etco2']
     .filter((k) => campos[k]).length;

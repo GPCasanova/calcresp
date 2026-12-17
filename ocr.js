@@ -14,7 +14,7 @@ async function obtenerWorker() {
   if (cargando) return cargando;
 
   cargando = (async () => {
-    const modulo = await import('./vendor/tesseract/tesseract.esm.min.js?v=10');
+    const modulo = await import('./vendor/tesseract/tesseract.esm.min.js?v=11');
     const Tesseract = modulo.default || modulo;
     const base = baseUrl();
 
@@ -33,6 +33,7 @@ async function obtenerWorker() {
     await w.setParameters({
       tessedit_pageseg_mode: '6',
       preserve_interword_spaces: '1',
+      user_defined_dpi: '300',
     });
     worker = w;
     return w;
@@ -57,7 +58,11 @@ export async function reconocer(imagen, onProgreso, opciones = {}) {
   try {
     onProgreso?.({ status: 'cargando motor OCR', progress: 0 });
     const w = await obtenerWorker();
-    await w.setParameters({ tessedit_pageseg_mode: String(opciones.psm || '6') });
+    await w.setParameters({
+      tessedit_pageseg_mode: String(opciones.psm || '6'),
+      preserve_interword_spaces: '1',
+      user_defined_dpi: '300',
+    });
     const { data } = await w.recognize(imagen);
     return {
       texto: data?.text || '',
