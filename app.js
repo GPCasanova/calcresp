@@ -1,6 +1,6 @@
 import * as F from './formulas.js';
 import { REFERENCIAS, NOTAS_EVIDENCIA } from './referencias.js';
-import { montarEscaner } from './escaner.js?v=16';
+import { montarEscaner } from './escaner.js?v=17';
 
 /* ------------------------------------------------------------------ utilidades */
 
@@ -931,8 +931,37 @@ function iniciar() {
 }
 
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js').catch(() => {});
+  window.addEventListener('load', async () => {
+    try {
+      let teniaControlador = Boolean(navigator.serviceWorker.controller);
+      const registro = await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
+      let recargando = false;
+      const recargarSiActualiza = () => {
+        if (!teniaControlador) {
+          teniaControlador = true;
+          return;
+        }
+        if (recargando) return;
+        recargando = true;
+        location.reload();
+      };
+      // Cuando un service worker nuevo toma el control, recarga una sola vez
+      // para mostrar la versión publicada sin pedir al usuario que lo haga.
+      navigator.serviceWorker.addEventListener('controllerchange', recargarSiActualiza);
+
+      let ultimaComprobacion = 0;
+      const comprobarActualizacion = (forzar = false) => {
+        const ahora = Date.now();
+        if (!forzar && ahora - ultimaComprobacion < 60000) return;
+        ultimaComprobacion = ahora;
+        registro.update().catch(() => {});
+      };
+      comprobarActualizacion(true);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') comprobarActualizacion();
+      });
+      window.addEventListener('online', () => comprobarActualizacion());
+    } catch (e) { /* sin service worker */ }
   });
 }
 

@@ -37,6 +37,12 @@ test('PWA preparada para Android 17: edge-to-edge, safe-area y gesto de volver',
   assert.match(css, /env\(safe-area-inset-top\)/);
   assert.match(css, /env\(safe-area-inset-bottom\)/);
 
+  // El service worker debe saltar la caché HTTP al navegar y al actualizarse.
+  assert.match(sw, /fetch\(request, \{ cache: 'no-store' \}\)/);
+  assert.match(sw, /cache: 'reload'/);
+  assert.match(app, /updateViaCache: 'none'/);
+  assert.match(app, /controllerchange/);
+
   // El menú lateral usa el historial para que el gesto de volver lo cierre.
   assert.match(app, /history\.pushState\([\s\S]{0,120}calcrespDrawer/);
   assert.match(app, /addEventListener\('popstate'/);

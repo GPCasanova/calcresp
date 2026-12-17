@@ -1,18 +1,19 @@
-const CACHE = 'calcresp-v16';
+const CACHE = 'calcresp-v17';
+const V = '17';
 const NUCLEO = [
   './',
   './index.html',
-  './styles.css',
-  './app.js',
+  `./styles.css?v=${V}`,
+  `./app.js?v=${V}`,
   './formulas.js',
   './referencias.js',
-  './escaner.js',
-  './parser.js',
-  './motor.js',
-  './ocr.js',
-  './vision.js',
-  './preprocesar.js',
-  './manifest.webmanifest',
+  `./escaner.js?v=${V}`,
+  `./parser.js?v=${V}`,
+  `./motor.js?v=${V}`,
+  `./ocr.js?v=${V}`,
+  `./vision.js?v=${V}`,
+  `./preprocesar.js?v=${V}`,
+  `./manifest.webmanifest?v=${V}`,
   './iconos/icon-32.png',
   './iconos/icon-192.png',
   './iconos/icon-512.png',
@@ -28,12 +29,25 @@ const OCR = [
   './vendor/tesseract/lang/eng.traineddata.gz',
 ];
 
+const precachear = async (cache, archivos, estricto) => {
+  const tareas = archivos.map(async (archivo) => {
+    const url = new URL(archivo, self.location.href).href;
+    // reload evita que la caché HTTP del navegador guarde una versión antigua
+    // justo después de publicar una actualización.
+    const respuesta = await fetch(new Request(url, { cache: 'reload' }));
+    if (!respuesta.ok) throw new Error(`No se pudo cachear ${url} (${respuesta.status})`);
+    await cache.put(url, respuesta);
+  });
+  if (estricto) await Promise.all(tareas);
+  else await Promise.allSettled(tareas);
+};
+
 self.addEventListener('install', (evento) => {
   evento.waitUntil(
     caches.open(CACHE)
       .then(async (cache) => {
-        await cache.addAll(NUCLEO);
-        await Promise.allSettled(OCR.map((archivo) => cache.add(archivo)));
+        await precachear(cache, NUCLEO, true);
+        await precachear(cache, OCR, false);
       })
       .then(() => self.skipWaiting())
   );
@@ -54,16 +68,20 @@ self.addEventListener('fetch', (evento) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Navegación: red primero, caché como respaldo (así los cambios se ven al recargar).
+  // Navegación: red primero sin caché HTTP, caché como respaldo offline.
   if (request.mode === 'navigate') {
     evento.respondWith(
-      fetch(request)
+      fetch(request, { cache: 'no-store' })
         .then((respuesta) => {
-          const copia = respuesta.clone();
-          caches.open(CACHE).then((cache) => cache.put('./index.html', copia));
+          if (respuesta && respuesta.ok) {
+            const copia = respuesta.clone();
+            caches.open(CACHE)
+              .then((cache) => cache.put('./index.html', copia))
+              .catch(() => {});
+          }
           return respuesta;
         })
-        .catch(() => caches.match('./index.html').then((r) => r || caches.match('./')))
+        .catch(async () => (await caches.match('./index.html')) || caches.match('./') || Response.error())
     );
     return;
   }
@@ -75,7 +93,9 @@ self.addEventListener('fetch', (evento) => {
         .then((respuesta) => {
           if (respuesta && respuesta.ok) {
             const copia = respuesta.clone();
-            caches.open(CACHE).then((cache) => cache.put(request, copia));
+            caches.open(CACHE)
+              .then((cache) => cache.put(request, copia))
+              .catch(() => {});
           }
           return respuesta;
         })
