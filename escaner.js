@@ -2,7 +2,7 @@
 // → confirmación editable → cálculos automáticos y sugerencias de datos manuales.
 import { parsear, CAMPOS } from './parser.js';
 import { analizar, CAMPOS_POR_TIPO } from './motor.js';
-import { reconocer } from './ocr.js?v=9';
+import { reconocer } from './ocr.js?v=10';
 import { analizarConVision, endpointVision, visionDisponible } from './vision.js';
 import { REFERENCIAS } from './referencias.js';
 

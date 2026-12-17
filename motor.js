@@ -139,6 +139,6 @@ export function analizar(valores = {}, extras = {}) {
 
 // Lista de campos que la pantalla de confirmación debe mostrar para cada tipo.
 export const CAMPOS_POR_TIPO = {
-  gasometria: ['ph', 'pao2', 'paco2', 'hco3', 'be', 'sao2', 'hb', 'na', 'k', 'cl', 'ca', 'lactato', 'fio2'],
+  gasometria: ['ph', 'pao2', 'paco2', 'hco3', 'be', 'sao2', 'hb', 'hct', 'na', 'k', 'cl', 'ca', 'lactato', 'fio2'],
   monitor: ['fio2', 'peep', 'pmedia', 'pplat', 'ppico', 'vt', 'fr', 'flujo', 'etco2', 'spo2'],
 };

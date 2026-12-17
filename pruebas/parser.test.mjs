@@ -143,6 +143,33 @@ Fi02 | 35`);
   assert.equal(Object.keys(r.campos).length, 14);
 });
 
+test('extrae etiquetas con cargas Unicode, hematocrito y Ca2+', () => {
+  const r = parsear(`pH 7,40
+PaO₂ 90 mmHg
+PaCO₂ 40
+HCO₃⁻ 24
+SatO₂ 98 %
+Hct(c) 41
+Na⁺ 140
+K⁺ 4,2
+Cl⁻ 103
+Ca²⁺ 1,12
+Lactato 1,1
+FiO₂ 30`);
+  assert.equal(valor(r, 'ph'), 7.4);
+  assert.equal(valor(r, 'pao2'), 90);
+  assert.equal(valor(r, 'paco2'), 40);
+  assert.equal(valor(r, 'hco3'), 24);
+  assert.equal(valor(r, 'sao2'), 98);
+  assert.equal(valor(r, 'hct'), 41);
+  assert.equal(valor(r, 'na'), 140);
+  assert.equal(valor(r, 'k'), 4.2);
+  assert.equal(valor(r, 'cl'), 103);
+  assert.equal(valor(r, 'ca'), 1.12);
+  assert.equal(valor(r, 'lactato'), 1.1);
+  assert.equal(valor(r, 'fio2'), 30);
+});
+
 test('marca valores fuera de rango fisiológico como alerta', () => {
   const r = parsear('pH 9.2\nPEEP 80\nFiO2 250');
   assert.equal(r.campos.ph.alerta, 'fuera de rango');

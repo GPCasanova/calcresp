@@ -37,41 +37,43 @@ export function normalizarCampos(entrada = {}) {
 }
 
 // Separador tolerante: espacio, dos puntos, igual, barra de tabla o puntos.
-// Los alias admiten O mayúscula o 0 (Tesseract confunde PaO2 con Pa02, etc.).
+// Los alias admiten O como 0, subíndices (₂/₃) y cargas Unicode (⁺/⁻/²⁺).
 const SEP = String.raw`\s*[:=|.]*\s*`;
+const reg = (patron, flags = 'i') => new RegExp(patron, flags);
+const SUB2 = '(?:2|₂|,)?';
+const SUB3 = '(?:3|₃|,)?';
+const O2 = '[O0]';
 
 const REGLAS = {
-  ph: [/(?<![A-Za-z])pH\s*[:=|.]*\s*(\d(?:[.,]\d{1,3})?)/i],
-  sao2: [/(?<![A-Za-z])(?:Sa[O0]2|Sa[O0]\u2082|Sa[O0]₂|s[O0]2|Sat[O0]2|Sat[O0]₂)\s*[:=|.]*\s*(\d{1,3}(?:[.,]\d+)?)/i],
-  spo2: [/(?<![A-Za-z])(?:Sp[O0]2|Sp[O0]\u2082|Sp[O0]₂|SAT|Sat[O0]2|Sat[O0]₂)\s*[:=|.]*\s*(\d{1,3}(?:[.,]\d+)?)/i],
+  ph: [reg(`(?<![A-Za-z])pH${SEP}(\\d(?:[.,]\\d{1,3})?)`)],
+  sao2: [reg(`(?<![A-Za-z])(?:Sa${O2}${SUB2}|S${O2}${SUB2}|Sat${O2}${SUB2})${SEP}(\\d{1,3}(?:[.,]\\d+)?)`)],
+  spo2: [reg(`(?<![A-Za-z])(?:Sp${O2}${SUB2}|SAT|Sat${O2}${SUB2})${SEP}(\\d{1,3}(?:[.,]\\d+)?)`)],
   pao2: [
-    new RegExp(`(?<![A-Za-z])(?:Pa[O0]2|Pa[O0]\\u2082|Pa[O0]₂|p[O0]2|p[O0]\\u2082|P[O0]2)${SEP}(\\d{1,3}(?:[.,]\\d+)?)\\s*kPa`, 'i'),
-    new RegExp(`(?<![A-Za-z])(?:Pa[O0]2|Pa[O0]\\u2082|Pa[O0]₂|p[O0]2|p[O0]\\u2082|P[O0]2)${SEP}(\\d{1,3}(?:[.,]\\d+)?)`, 'i'),
+    reg(`(?<![A-Za-z])(?:Pa${O2}${SUB2}|P${O2}${SUB2})${SEP}(\\d{1,3}(?:[.,]\\d+)?)\\s*kPa`),
+    reg(`(?<![A-Za-z])(?:Pa${O2}${SUB2}|P${O2}${SUB2})${SEP}(\\d{1,3}(?:[.,]\\d+)?)`),
   ],
   paco2: [
-    new RegExp(`(?<![A-Za-z])(?:PaC[O0]2|PaC[O0]\\u2082|PaC[O0]₂|pC[O0]2|pC[O0]\\u2082|PC[O0]2)${SEP}(\\d{1,3}(?:[.,]\\d+)?)\\s*kPa`, 'i'),
-    new RegExp(`(?<![A-Za-z])(?:PaC[O0]2|PaC[O0]\\u2082|PaC[O0]₂|pC[O0]2|pC[O0]\\u2082|PC[O0]2)${SEP}(\\d{1,3}(?:[.,]\\d+)?)`, 'i'),
+    reg(`(?<![A-Za-z])(?:PaC${O2}${SUB2}|PC${O2}${SUB2})${SEP}(\\d{1,3}(?:[.,]\\d+)?)\\s*kPa`),
+    reg(`(?<![A-Za-z])(?:PaC${O2}${SUB2}|PC${O2}${SUB2})${SEP}(\\d{1,3}(?:[.,]\\d+)?)`),
   ],
-  hco3: [
-    new RegExp(`(?<![A-Za-z])(?:HC[O0]3|HC[O0]\\u2083|HC[O0]₃)[-\\u207b]?${SEP}(\\d{1,3}(?:[.,]\\d+)?)`, 'i'),
-    new RegExp(`(?<![A-Za-z])(?:cHC[O0]3|Bicarbonato|Bicarb)${SEP}(\\d{1,3}(?:[.,]\\d+)?)`, 'i'),
-  ],
-  be: [new RegExp(`(?<![A-Za-z])(?:BEecf|SBE|Base\\s*Excess|Exceso\\s*de\\s*base|D[eé]ficit\\s*de\\s*base|BE|BD|EB)${SEP}([-+]?\\d{1,2}(?:[.,]\\d+)?)`, 'i')],
-  hb: [new RegExp(`(?<![A-Za-z])(?:ctHb|tHb|Hemoglobina|Hgb|HGB|Hb)${SEP}(\\d{1,3}(?:[.,]\\d+)?)`, 'i')],
-  na: [new RegExp(`(?<![A-Za-z])Na\\+?${SEP}(\\d{2,3}(?:[.,]\\d+)?)`, 'i')],
-  k: [new RegExp(`(?<![A-Za-z])K\\+?${SEP}(\\d(?:[.,]\\d+)?)`, 'i')],
-  cl: [new RegExp(`(?<![A-Za-z])(?:Cl-?|Cloro|Chloride)${SEP}(\\d{2,3}(?:[.,]\\d+)?)`, 'i')],
-  ca: [new RegExp(`(?<![A-Za-z])(?:iCa|Ca\\+\\+|Ca\\+2|Ca2\\+|Ca|Calcio|Calcium)${SEP}(\\d(?:[.,]\\d+)?)`, 'i')],
-  lactato: [new RegExp(`(?<![A-Za-z])(?:Lactato|Lactate|LAC|Lac)${SEP}(\\d{1,2}(?:[.,]\\d+)?)`, 'i')],
-  fio2: [new RegExp(`(?<![A-Za-z])(?:Fi[O0]2|Fi[O0]\\u2082|Fi[O0]₂|FI[O0]2)${SEP}(\\d{1,3}(?:[.,]\\d+)?)`, 'i')],
-  peep: [new RegExp(`(?<![A-Za-z])PEEP${SEP}(\\d{1,2}(?:[.,]\\d+)?)`, 'i')],
-  pmedia: [new RegExp(`(?<![A-Za-z])(?:Pmedia|P\\.?\\s*media|Pmean|P\\.?\\s*mean|Pm|Presi[oó]n\\s*media)${SEP}(\\d{1,2}(?:[.,]\\d+)?)`, 'i')],
-  pplat: [new RegExp(`(?<![A-Za-z])(?:Pplat|P\\.?\\s*plat(?:eau)?|Pmeseta|P\\.?\\s*meseta|Pplateau|Presi[oó]n\\s*(?:meseta|plateau))${SEP}(\\d{1,2}(?:[.,]\\d+)?)`, 'i')],
-  ppico: [new RegExp(`(?<![A-Za-z])(?:Ppico|P\\.?\\s*pico|Ppeak|P\\.?\\s*peak|PIP|Presi[oó]n\\s*(?:pico|m[aá]xima|peak))${SEP}(\\d{1,2}(?:[.,]\\d+)?)`, 'i')],
-  vt: [new RegExp(`(?<![A-Za-z])(?:Vt|VT|VTE|VTi|V\\.?\\s*corr(?:iente)?|Vol\\.?\\s*corr(?:iente)?|Volumen\\s*corriente)${SEP}(\\d{1,4}(?:[.,]\\d+)?)`, 'i')],
-  fr: [new RegExp(`(?<![A-Za-z])(?:FR|RR|RPM|Resp(?:iratoria)?|Frecuencia\\s*respiratoria)${SEP}(\\d{1,2}(?:[.,]\\d+)?)`, 'i')],
-  flujo: [new RegExp(`(?<![A-Za-z])(?:Flujo\\s*insp(?:iratorio)?\\.?|Flujo|Flow|Fl)${SEP}(\\d{1,3}(?:[.,]\\d+)?)`, 'i')],
-  etco2: [new RegExp(`(?<![A-Za-z])(?:EtC[O0]2|EtC[O0]\\u2082|EtC[O0]₂|PetC[O0]2|ETC[O0]2|C[O0]2\\s*esp(?:irado)?)${SEP}(\\d{1,2}(?:[.,]\\d+)?)`, 'i')],
+  hco3: [reg(`(?<![A-Za-z])(?:c?HC${O2}${SUB3}[-⁻]?|Bicarbonato|Bicarb)${SEP}(\\d{1,3}(?:[.,]\\d+)?)`)],
+  be: [reg(`(?<![A-Za-z])(?:BEecf|SBE|Base\\s*Excess|Exceso\\s*de\\s*base|D[eé]ficit\\s*de\\s*base|BE|BD|EB)${SEP}([-+]?\\d{1,2}(?:[.,]\\d+)?)`)],
+  hb: [reg(`(?<![A-Za-z])(?:ctHb|tHb|Hemoglobina|Hgb|HGB|Hb)${SEP}(\\d{1,3}(?:[.,]\\d+)?)`)],
+  hct: [reg(`(?<![A-Za-z])(?:Hct(?:\\s*\\(c\\))?|Hematocrito|Hto)${SEP}(\\d{2,3}(?:[.,]\\d+)?)`)],
+  na: [reg(`(?<![A-Za-z])Na[+⁺]?${SEP}(\\d{2,3}(?:[.,]\\d+)?)`)],
+  k: [reg(`(?<![A-Za-z])K[+⁺]?${SEP}(\\d(?:[.,]\\d+)?)`)],
+  cl: [reg(`(?<![A-Za-z])(?:Cl[-⁻]?|Cloro|Chloride)${SEP}(\\d{2,3}(?:[.,]\\d+)?)`)],
+  ca: [reg(`(?<![A-Za-z])(?:iCa|Calcio|Calcium|Ca(?:2\\+|\\+\\+|²⁺|⁺⁺|\\+2)?)${SEP}(\\d(?:[.,]\\d+)?)`)],
+  lactato: [reg(`(?<![A-Za-z])(?:Lactato|Lactate|Lact|LAC)${SEP}(\\d{1,2}(?:[.,]\\d+)?)`)],
+  fio2: [reg(`(?<![A-Za-z])(?:Fi${O2}${SUB2}|F[I1l]${O2}${SUB2})${SEP}(\\d{1,3}(?:[.,]\\d+)?)`)],
+  peep: [reg(`(?<![A-Za-z])PEEP${SEP}(\\d{1,2}(?:[.,]\\d+)?)`)],
+  pmedia: [reg(`(?<![A-Za-z])(?:Pmedia|P\\.?\\s*media|Pmean|P\\.?\\s*mean|Pm|Presi[oó]n\\s*media)${SEP}(\\d{1,2}(?:[.,]\\d+)?)`)],
+  pplat: [reg(`(?<![A-Za-z])(?:Pplat|P\\.?\\s*plat(?:eau)?|Pmeseta|P\\.?\\s*meseta|Pplateau|Presi[oó]n\\s*(?:meseta|plateau))${SEP}(\\d{1,2}(?:[.,]\\d+)?)`)],
+  ppico: [reg(`(?<![A-Za-z])(?:Ppico|P\\.?\\s*pico|Ppeak|P\\.?\\s*peak|PIP|Presi[oó]n\\s*(?:pico|m[aá]xima|peak))${SEP}(\\d{1,2}(?:[.,]\\d+)?)`)],
+  vt: [reg(`(?<![A-Za-z])(?:Vt|VT|VTE|VTi|V\\.?\\s*corr(?:iente)?|Vol\\.?\\s*corr(?:iente)?|Volumen\\s*corriente)${SEP}(\\d{1,4}(?:[.,]\\d+)?)`)],
+  fr: [reg(`(?<![A-Za-z])(?:FR|RR|RPM|Resp(?:iratoria)?|Frecuencia\\s*respiratoria)${SEP}(\\d{1,2}(?:[.,]\\d+)?)`)],
+  flujo: [reg(`(?<![A-Za-z])(?:Flujo\\s*insp(?:iratorio)?\\.?|Flujo|Flow|Fl)${SEP}(\\d{1,3}(?:[.,]\\d+)?)`)],
+  etco2: [reg(`(?<![A-Za-z])(?:EtC${O2}${SUB2}|PetC${O2}${SUB2}|C${O2}${SUB2}\\s*esp(?:irado)?)${SEP}(\\d{1,2}(?:[.,]\\d+)?)`)],
 };
 
 // Rangos de plausibilidad fisiológica (valor minimo, maximo) y unidad mostrada.
@@ -84,6 +86,7 @@ export const CAMPOS = {
   sao2: { etiqueta: 'SaO₂', unidad: '%', min: 30, max: 100, gasometria: true },
   spo2: { etiqueta: 'SpO₂', unidad: '%', min: 30, max: 100, gasometria: true },
   hb: { etiqueta: 'Hemoglobina', unidad: 'g/dL', min: 3, max: 22, gasometria: true },
+  hct: { etiqueta: 'Hematocrito', unidad: '%', min: 10, max: 70, gasometria: true },
   na: { etiqueta: 'Na⁺', unidad: 'mEq/L', min: 110, max: 170, gasometria: true },
   k: { etiqueta: 'K⁺', unidad: 'mEq/L', min: 1.5, max: 9, gasometria: true },
   cl: { etiqueta: 'Cl⁻', unidad: 'mEq/L', min: 70, max: 140, gasometria: true },
