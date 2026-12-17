@@ -6,11 +6,12 @@ import {
   obtenerRecientes,
   obtenerUltimo,
   limpiarActividad,
-} from './almacenamiento.js?v=19';
+} from './almacenamiento.js?v=20';
 import {
   cargarNovedades,
   montarVistaPreviaNovedades,
-} from './novedades.js?v=19';
+} from './novedades.js?v=20';
+import { icono } from './iconos.js?v=20';
 
 const el = (tag, clase, texto) => {
   const n = document.createElement(tag);
@@ -97,57 +98,95 @@ function botonCalculadora(entrada, mostrar, { clase = 'chip-calculadora', texto 
   const b = el('button', clase);
   b.type = 'button';
   b.dataset.item = entrada.id;
-  const nombre = el('span', 'chip-calculadora-nombre', texto || entrada.nombre);
-  b.appendChild(nombre);
-  if (clase !== 'chip-calculadora') {
+  const nombre = texto || entrada.nombre;
+  if (clase === 'resultado-busqueda') {
+    const cuerpo = el('span', 'resultado-busqueda-texto');
+    cuerpo.appendChild(el('span', 'chip-calculadora-nombre', nombre));
+    cuerpo.appendChild(el('span', 'chip-calculadora-grupo', entrada.grupo));
+    b.append(cuerpo, icono('flecha', 'resultado-flecha'));
+  } else if (clase === 'chip-favorito') {
+    b.append(icono('estrella', 'chip-estrella'), el('span', 'chip-calculadora-nombre', nombre));
+  } else {
+    b.appendChild(el('span', 'chip-calculadora-nombre', nombre));
     b.appendChild(el('span', 'chip-calculadora-grupo', entrada.grupo));
   }
   b.addEventListener('click', () => mostrar(entrada.id));
   return b;
 }
 
-export function montarInicio(contenedor, { grupos, mostrar, version = '1.14' } = {}) {
+// Cabecera de bloque con icono y contador opcional.
+function cabeceraBloque(iconoNombre, titulo, cuenta) {
+  const cab = el('div', 'bloque-cabecera');
+  const fila = el('div', 'bloque-cabecera-titulo');
+  const caja = el('span', 'bloque-icono');
+  caja.appendChild(icono(iconoNombre));
+  fila.append(caja, el('h2', 'bloque-titulo', titulo));
+  if (cuenta > 0) fila.appendChild(el('span', 'bloque-cuenta', String(cuenta)));
+  cab.appendChild(fila);
+  return cab;
+}
+
+// Estado vacío compacto para Favoritos y Recientes.
+function estadoVacio(iconoNombre, titulo, detalle) {
+  const caja = el('div', 'estado-vacio');
+  const ico = el('span', 'estado-vacio-icono');
+  ico.appendChild(icono(iconoNombre));
+  const texto = el('div', 'estado-vacio-texto');
+  texto.append(el('p', 'estado-vacio-titulo', titulo), el('p', 'estado-vacio-detalle', detalle));
+  caja.append(ico, texto);
+  return caja;
+}
+
+export function montarInicio(contenedor, { grupos, mostrar, version = '1.15' } = {}) {
   const { porId, lista } = indiceCalculadoras(grupos);
   const raiz = el('section', 'inicio');
 
-  const hero = el('div', 'inicio-hero');
-  hero.appendChild(el('p', 'inicio-etiqueta', 'CalcResp UCIP'));
+  // ----- Cabecera principal con marca y buscador.
+  const hero = el('header', 'inicio-hero');
+  const heroTop = el('div', 'hero-top');
+  const marca = el('span', 'hero-marca');
+  const logo = el('span', 'hero-logo');
+  logo.appendChild(icono('actividad'));
+  marca.append(logo, el('span', 'hero-marca-texto', 'CalcResp UCIP'));
+  heroTop.append(marca, el('span', 'hero-version', `v${version}`));
+  hero.append(heroTop);
   hero.appendChild(el('h1', 'inicio-titulo', 'Inicio clínico'));
   hero.appendChild(el('p', 'inicio-subtitulo', 'Calcula, consulta y repasa fisiología respiratoria pediátrica.'));
 
-  const buscador = el('label', 'buscador');
-  const icono = el('span', 'buscador-icono', '🔍');
-  icono.setAttribute('aria-hidden', 'true');
-  buscador.appendChild(icono);
+  const buscador = el('div', 'buscador');
+  buscador.setAttribute('role', 'search');
+  buscador.appendChild(icono('buscar', 'buscador-icono'));
   const inputBuscar = el('input', 'buscador-input');
   inputBuscar.type = 'search';
   inputBuscar.id = 'buscador';
-  inputBuscar.placeholder = 'Buscar calculadora, fórmula o tema...';
+  inputBuscar.placeholder = 'Buscar calculadora, fórmula o tema';
   inputBuscar.autocomplete = 'off';
   inputBuscar.autocapitalize = 'off';
   inputBuscar.spellcheck = false;
+  inputBuscar.enterKeyHint = 'search';
   inputBuscar.setAttribute('aria-label', 'Buscar calculadora, fórmula o tema');
   buscador.appendChild(inputBuscar);
+  const bLimpiar = el('button', 'buscador-limpiar');
+  bLimpiar.type = 'button';
+  bLimpiar.hidden = true;
+  bLimpiar.setAttribute('aria-label', 'Borrar búsqueda');
+  bLimpiar.appendChild(icono('cerrar'));
+  buscador.appendChild(bLimpiar);
   hero.appendChild(buscador);
+  raiz.appendChild(hero);
 
   const resultados = el('div', 'buscador-resultados');
   resultados.hidden = true;
   resultados.setAttribute('aria-live', 'polite');
-  hero.appendChild(resultados);
-  raiz.appendChild(hero);
+  raiz.appendChild(resultados);
 
-  const estado = el('div', 'inicio-estado');
-  const estadoRed = el('span', 'estado-red');
-  const estadoVersion = el('span', 'estado-version', `v${version}`);
-  const bAjustes = el('button', 'enlace-boton', 'Ajustes y actualizaciones');
-  bAjustes.type = 'button';
-  bAjustes.dataset.accion = 'ajustes';
-  bAjustes.addEventListener('click', () => mostrar('ajustes'));
-  estado.append(estadoRed, estadoVersion, bAjustes);
-  raiz.appendChild(estado);
+  // ----- Buscador local: filtra por nombre, fórmula, grupo y palabras clave.
+  let indiceActivo = -1;
+  const botonesResultado = () => [...resultados.querySelectorAll('.resultado-busqueda')];
 
-  // Buscador local: filtra por nombre, fórmula, grupo y palabras clave.
   const buscar = (texto) => {
+    bLimpiar.hidden = inputBuscar.value.trim().length === 0;
+    indiceActivo = -1;
     const consulta = normalizar(texto).trim();
     if (!consulta) {
       resultados.hidden = true;
@@ -165,12 +204,18 @@ export function montarInicio(contenedor, { grupos, mostrar, version = '1.14' } =
       return terminos.every((t) => textoBuscable.includes(t));
     });
     resultados.replaceChildren();
+    const conteo = el('p', 'buscador-conteo');
     if (!encontrados.length) {
-      resultados.appendChild(el('p', 'buscador-vacio', 'Sin resultados. Prueba con otro término.'));
+      conteo.textContent = `Sin resultados para «${inputBuscar.value.trim()}»`;
+      resultados.append(
+        conteo,
+        el('p', 'buscador-vacio', 'Prueba con otro término, revisa la ortografía o explora el catálogo completo.')
+      );
     } else {
+      conteo.textContent = encontrados.length === 1 ? '1 calculadora' : `${encontrados.length} calculadoras`;
+      resultados.appendChild(conteo);
       encontrados.slice(0, 8).forEach((entrada) => {
-        const b = botonCalculadora(entrada, mostrar, { clase: 'resultado-busqueda' });
-        resultados.appendChild(b);
+        resultados.appendChild(botonCalculadora(entrada, mostrar, { clase: 'resultado-busqueda' }));
       });
       if (encontrados.length > 8) {
         resultados.appendChild(el('p', 'buscador-mas', `Y ${encontrados.length - 8} calculadoras más. Afina la búsqueda.`));
@@ -178,45 +223,105 @@ export function montarInicio(contenedor, { grupos, mostrar, version = '1.14' } =
     }
     resultados.hidden = false;
   };
+
+  const moverActivo = (paso) => {
+    const botones = botonesResultado();
+    if (!botones.length) return;
+    indiceActivo = indiceActivo < 0
+      ? (paso > 0 ? 0 : botones.length - 1)
+      : (indiceActivo + paso + botones.length) % botones.length;
+    botones.forEach((b, i) => b.classList.toggle('activo', i === indiceActivo));
+  };
+
   inputBuscar.addEventListener('input', () => buscar(inputBuscar.value));
   inputBuscar.addEventListener('keydown', (evento) => {
-    if (evento.key === 'Enter') {
-      const primero = resultados.querySelector('button[data-item]');
-      if (primero) {
+    if (evento.key === 'ArrowDown') {
+      evento.preventDefault();
+      moverActivo(1);
+    } else if (evento.key === 'ArrowUp') {
+      evento.preventDefault();
+      moverActivo(-1);
+    } else if (evento.key === 'Enter') {
+      const botones = botonesResultado();
+      const elegido = botones.find((b) => b.classList.contains('activo')) || botones[0];
+      if (elegido) {
         evento.preventDefault();
-        mostrar(primero.dataset.item);
+        mostrar(elegido.dataset.item);
       }
     } else if (evento.key === 'Escape') {
+      evento.preventDefault();
       inputBuscar.value = '';
       buscar('');
     }
   });
+  bLimpiar.addEventListener('click', () => {
+    inputBuscar.value = '';
+    buscar('');
+    if (typeof inputBuscar.focus === 'function') inputBuscar.focus();
+  });
 
-  // Acciones rápidas.
-  const acciones = el('div', 'acciones-rapidas');
-  const accion = (iconoTexto, texto, destino, clase = '') => {
+  // ----- Estado de conexión y acceso a Ajustes.
+  const estado = el('div', 'inicio-estado');
+  const estadoRed = el('span', 'estado-red');
+  const bAjustes = el('button', 'enlace-boton');
+  bAjustes.type = 'button';
+  bAjustes.dataset.accion = 'ajustes';
+  bAjustes.append(icono('ajustes', 'ico-enlace'), el('span', null, 'Ajustes'));
+  bAjustes.addEventListener('click', () => mostrar('ajustes'));
+  estado.append(estadoRed, bAjustes);
+  raiz.appendChild(estado);
+
+  // ----- Acciones rápidas.
+  const acciones = el('nav', 'acciones-rapidas');
+  acciones.setAttribute('aria-label', 'Acciones rápidas');
+  const accion = ({ icono: iconoNombre, titulo, detalle, destino, clase = '', principal = false }) => {
     const b = el('button', `accion-rapida ${clase}`.trim());
     b.type = 'button';
     b.dataset.item = destino;
-    b.appendChild(el('span', 'accion-rapida-icono', iconoTexto));
-    b.appendChild(el('span', 'accion-rapida-texto', texto));
-    b.addEventListener('click', () => mostrar(destino));
+    const cajaIcono = el('span', 'accion-rapida-icono');
+    cajaIcono.appendChild(icono(iconoNombre));
+    const texto = el('span', 'accion-rapida-texto');
+    texto.append(el('span', 'accion-rapida-titulo', titulo), el('span', 'accion-rapida-detalle', detalle));
+    b.append(cajaIcono, texto);
+    if (principal) {
+      const flecha = el('span', 'accion-rapida-flecha');
+      flecha.appendChild(icono('flecha'));
+      b.appendChild(flecha);
+    }
+    b.addEventListener('click', () => {
+      if (destino === 'menu') {
+        const abrir = document.getElementById('abrir');
+        if (abrir) abrir.click();
+      } else {
+        mostrar(destino);
+      }
+    });
     acciones.appendChild(b);
   };
-  accion('📷', 'Escanear', 'escaner');
-  accion('🧪', 'Gasometría', 'anion-gap');
-  accion('⚙️', 'Mecánica', 'dp');
-  accion('🚪', 'Destete', 'yang-tobin');
+  accion({
+    icono: 'escaner',
+    titulo: 'Escanear gasometría o monitor',
+    detalle: 'OCR local o cámara · abre el escáner',
+    destino: 'escaner',
+    clase: 'accion-principal',
+    principal: true,
+  });
+  accion({ icono: 'gasometria', titulo: 'Gasometría', detalle: 'AG, Δ/Δ y pH', destino: 'anion-gap', clase: 'tono-info' });
+  accion({ icono: 'mecanica', titulo: 'Mecánica', detalle: 'ΔP, Crs y potencia', destino: 'dp' });
+  accion({ icono: 'destete', titulo: 'Destete', detalle: 'RSBI, CROP y PImax', destino: 'yang-tobin', clase: 'tono-aviso' });
+  accion({ icono: 'catalogo', titulo: 'Catálogo', detalle: `${lista.length} calculadoras`, destino: 'menu', clase: 'tono-neutro' });
   raiz.appendChild(acciones);
 
-  // Favoritos locales.
-  const bloqueFavoritos = el('section', 'bloque-inicio');
-  const cabFav = el('div', 'bloque-cabecera');
-  cabFav.appendChild(el('h2', 'bloque-titulo', 'Favoritos'));
-  bloqueFavoritos.appendChild(cabFav);
+  // ----- Favoritos locales.
   const favoritos = obtenerFavoritos().filter((id) => porId.has(id));
+  const bloqueFavoritos = el('section', 'bloque-inicio');
+  bloqueFavoritos.appendChild(cabeceraBloque('estrella', 'Favoritos', favoritos.length));
   if (!favoritos.length) {
-    bloqueFavoritos.appendChild(el('p', 'nota', 'Toca la estrella ☆ en una calculadora para fijarla aquí. Se guarda solo en este dispositivo.'));
+    bloqueFavoritos.appendChild(estadoVacio(
+      'estrella',
+      'Sin favoritos todavía',
+      'Toca la estrella ☆ dentro de una calculadora para fijarla aquí. Se guarda solo en este dispositivo.'
+    ));
   } else {
     const listaFav = el('div', 'chips-inicio');
     favoritos.forEach((id) => {
@@ -226,18 +331,20 @@ export function montarInicio(contenedor, { grupos, mostrar, version = '1.14' } =
   }
   raiz.appendChild(bloqueFavoritos);
 
-  // Recientes locales.
+  // ----- Recientes locales.
   const bloqueRecientes = el('section', 'bloque-inicio');
-  const cabRec = el('div', 'bloque-cabecera');
-  cabRec.appendChild(el('h2', 'bloque-titulo', 'Recientes'));
-  bloqueRecientes.appendChild(cabRec);
   const idsRecientes = obtenerRecientes().map((r) => r.id).filter((id) => porId.has(id));
   if (!idsRecientes.length) {
     const ultimo = obtenerUltimo();
     if (porId.has(ultimo)) idsRecientes.push(ultimo);
   }
+  bloqueRecientes.appendChild(cabeceraBloque('reloj', 'Recientes', idsRecientes.length));
   if (!idsRecientes.length) {
-    bloqueRecientes.appendChild(el('p', 'nota', 'Aquí verás las últimas calculadoras que abras. No se guardan valores clínicos.'));
+    bloqueRecientes.appendChild(estadoVacio(
+      'reloj',
+      'Sin actividad reciente',
+      'Las calculadoras que abras aparecerán aquí. No se guardan valores clínicos ni resultados.'
+    ));
   } else {
     const listaRec = el('div', 'lista-recientes');
     idsRecientes.slice(0, 5).forEach((id, indice) => {
@@ -245,9 +352,18 @@ export function montarInicio(contenedor, { grupos, mostrar, version = '1.14' } =
       const b = el('button', 'reciente');
       b.type = 'button';
       b.dataset.item = id;
-      b.appendChild(el('span', 'reciente-numero', String(indice + 1).padStart(2, '0')));
-      b.appendChild(el('span', 'reciente-nombre', entrada.nombre));
-      b.appendChild(el('span', 'reciente-grupo', entrada.grupo));
+      const texto = el('span', 'reciente-texto');
+      texto.append(
+        el('span', 'reciente-nombre', entrada.nombre),
+        el('span', 'reciente-grupo', entrada.grupo)
+      );
+      const flecha = el('span', 'reciente-flecha');
+      flecha.appendChild(icono('flecha'));
+      b.append(
+        el('span', 'reciente-numero', String(indice + 1).padStart(2, '0')),
+        texto,
+        flecha
+      );
       b.addEventListener('click', () => mostrar(id));
       listaRec.appendChild(b);
     });
@@ -255,40 +371,53 @@ export function montarInicio(contenedor, { grupos, mostrar, version = '1.14' } =
   }
   raiz.appendChild(bloqueRecientes);
 
-  // Novedades curadas (se cargan aparte para no retrasar el Inicio).
+  // ----- Novedades curadas (se cargan aparte para no retrasar el Inicio).
   const bloqueNovedades = el('section', 'bloque-inicio');
   bloqueNovedades.id = 'inicio-novedades';
   raiz.appendChild(bloqueNovedades);
   montarVistaPreviaNovedades(bloqueNovedades, { mostrar, limite: 3 });
 
-  // Guías rápidas.
+  // ----- Guías rápidas.
   const bloqueGuias = el('section', 'bloque-inicio');
-  bloqueGuias.appendChild(el('div', 'bloque-titulo', 'Guías rápidas'));
+  bloqueGuias.appendChild(cabeceraBloque('guias', 'Guías rápidas'));
   const guias = el('div', 'guias-rapidas');
   [
-    ['SDRA pediátrico', 'io', 'PALICC-2: IO, ISO, P/F'],
+    ['SDRA pediátrico', 'io', 'PALICC-2 · IO, ISO, P/F'],
     ['Ventilación protectora', 'dp', 'ΔP, Vt y potencia'],
     ['Destete', 'yang-tobin', 'RSBI, CROP y PImax'],
     ['Ácido-base', 'anion-gap', 'AG, Δ/Δ y compensaciones'],
     ['Asma aguda', 'pram', 'PRAM y escalas'],
+    ['Crup y vía aérea', 'westley', 'Westley y tubo endotraqueal'],
   ].forEach(([titulo, destino, detalle]) => {
     const b = el('button', 'guia-rapida');
     b.type = 'button';
     b.dataset.item = destino;
-    b.appendChild(el('strong', null, titulo));
-    b.appendChild(el('span', null, detalle));
+    const flecha = el('span', 'guia-rapida-flecha');
+    flecha.appendChild(icono('flecha'));
+    b.append(
+      el('span', 'guia-rapida-titulo', titulo),
+      el('span', 'guia-rapida-detalle', detalle),
+      flecha
+    );
     b.addEventListener('click', () => mostrar(destino));
     guias.appendChild(b);
   });
   bloqueGuias.appendChild(guias);
   raiz.appendChild(bloqueGuias);
 
-  const pieInicio = el('p', 'inicio-pie', 'Datos y preferencias se guardan solo en este dispositivo. Sin cuentas ni telemetría.');
+  // ----- Pie de privacidad.
+  const pieInicio = el('p', 'inicio-pie');
+  const iconoPie = el('span', 'inicio-pie-icono');
+  iconoPie.appendChild(icono('escudo'));
+  pieInicio.append(
+    iconoPie,
+    el('span', null, 'Datos y preferencias se guardan solo en este dispositivo. Sin cuentas ni telemetría.')
+  );
   raiz.appendChild(pieInicio);
 
   const pintarRed = () => {
     const enLinea = typeof navigator === 'undefined' || navigator.onLine !== false;
-    estadoRed.textContent = enLinea ? '● En línea · funciona sin conexión' : '○ Sin conexión · copia offline';
+    estadoRed.textContent = enLinea ? 'En línea · funciona sin conexión' : 'Sin conexión · copia offline';
     estadoRed.classList.toggle('sin-conexion', !enLinea);
   };
   pintarRed();
@@ -302,7 +431,7 @@ export function montarInicio(contenedor, { grupos, mostrar, version = '1.14' } =
   };
 }
 
-export function montarAjustes(contenedor, { mostrar, version = '1.14', cache = 'calcresp-v19', total = 0 } = {}) {
+export function montarAjustes(contenedor, { mostrar, version = '1.15', cache = 'calcresp-v20', total = 0 } = {}) {
   const raiz = el('section', 'ajustes');
   const cab = el('div', 'ajustes-cabecera');
   const volver = el('button', 'enlace-boton', '← Volver a Inicio');

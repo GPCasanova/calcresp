@@ -45,12 +45,19 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
     // Al arrancar se muestra el Inicio clínico, sin tarjetas de calculadora.
     assert.ok(document.querySelector('.inicio'), 'el Inicio debe ser la pantalla por defecto');
     assert.equal(document.querySelectorAll('.tarjeta').length, 0);
+    assert.equal(document.querySelectorAll('.estado-vacio').length, 2, 'Favoritos y Recientes vacíos muestran su estado');
+    assert.ok(document.querySelector('.accion-rapida.accion-principal[data-item="escaner"]'), 'Escanear debe ser la acción principal');
+    assert.ok(document.querySelector('.guia-rapida[data-item="westley"]'), 'las guías rápidas deben incluir Crup');
 
     // El buscador filtra por nombre/tema y abre la calculadora elegida.
     const buscador = document.getElementById('buscador');
     assert.ok(buscador, 'el Inicio debe incluir buscador');
     buscador.value = 'asma';
     buscador.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+    assert.equal(document.querySelector('.buscador-limpiar').hidden, false, 'debe verse el botón para borrar la búsqueda');
+    assert.match(document.querySelector('.buscador-conteo').textContent, /1 calculadora/);
+    buscador.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    assert.ok(document.querySelector('.resultado-busqueda.activo[data-item="pram"]'), 'la flecha abajo debe resaltar el primer resultado');
     const resultado = document.querySelector('.resultado-busqueda[data-item="pram"]');
     assert.ok(resultado, 'el buscador debe encontrar PRAM con "asma"');
     resultado.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
@@ -63,6 +70,22 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
     document.querySelector('.menu-inicio').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
     assert.ok(document.querySelector('.chip-favorito[data-item="pram"]'), 'PRAM debe aparecer en Favoritos');
     assert.ok(document.querySelector('.reciente[data-item="pram"]'), 'PRAM debe aparecer en Recientes');
+    assert.equal(document.querySelectorAll('.estado-vacio').length, 0, 'con actividad no se muestran estados vacíos');
+
+    // Buscador sin resultados y botón de limpiar.
+    const buscadorInicio = document.getElementById('buscador');
+    buscadorInicio.value = 'zzzzsinresultados';
+    buscadorInicio.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+    assert.ok(document.querySelector('.buscador-vacio'), 'debe informar cuando no hay resultados');
+    document.querySelector('.buscador-limpiar').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+    assert.equal(buscadorInicio.value, '');
+    assert.ok(document.querySelector('.buscador-resultados').hidden, 'limpiar debe ocultar los resultados');
+
+    // La tarjeta Catálogo abre el menú lateral.
+    document.querySelector('.accion-rapida[data-item="menu"]').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+    assert.ok(document.getElementById('drawer').classList.contains('abierto'), 'Catálogo debe abrir el menú');
+    document.getElementById('overlay').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+    assert.ok(!document.getElementById('drawer').classList.contains('abierto'));
 
     // El drawer empieza cerrado y se abre con el botón.
     const drawer = document.getElementById('drawer');
@@ -107,7 +130,7 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
     // Novedades y Ajustes montan sus vistas sin necesitar red en la prueba.
     document.querySelector('.menu-ajustes').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
     assert.ok(document.querySelector('.ajustes'), 'debe montarse Ajustes');
-    assert.match(document.querySelector('.ajustes').textContent, /v1\.14/);
+    assert.match(document.querySelector('.ajustes').textContent, /v1\.15/);
     document.querySelector('.menu-inicio').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
     const verTodas = [...document.querySelectorAll('.enlace-boton')].find((b) => /Ver todas/.test(b.textContent));
     assert.ok(verTodas, 'Inicio debe enlazar a Novedades');

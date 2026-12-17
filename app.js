@@ -1,9 +1,9 @@
 import * as F from './formulas.js';
 import { REFERENCIAS, NOTAS_EVIDENCIA } from './referencias.js';
-import { montarEscaner } from './escaner.js?v=19';
-import { montarInicio, montarAjustes } from './inicio.js?v=19';
-import { montarNovedades } from './novedades.js?v=19';
-import { alternarFavorito, esFavorito, registrarReciente, guardarUltimo } from './almacenamiento.js?v=19';
+import { montarEscaner } from './escaner.js?v=20';
+import { montarInicio, montarAjustes } from './inicio.js?v=20';
+import { montarNovedades } from './novedades.js?v=20';
+import { alternarFavorito, esFavorito, registrarReciente, guardarUltimo } from './almacenamiento.js?v=20';
 
 /* ------------------------------------------------------------------ utilidades */
 
@@ -1153,14 +1153,14 @@ function iniciar() {
       tituloBarra('Inicio clínico');
       marcarActivo('inicio');
       document.title = 'Inicio · CalcResp UCIP';
-      limpiarVista = montarInicio(main, { grupos: GRUPOS, mostrar: (destino) => mostrar(destino), version: '1.14' });
+      limpiarVista = montarInicio(main, { grupos: GRUPOS, mostrar: (destino) => mostrar(destino), version: '1.15' });
     } else if (id === 'novedades') {
       montarNovedades(main, { mostrar });
       tituloBarra('Novedades bibliográficas');
       marcarActivo('novedades');
       document.title = 'Novedades · CalcResp UCIP';
     } else if (id === 'ajustes') {
-      montarAjustes(main, { mostrar, version: '1.14', cache: 'calcresp-v19', total: porId.size });
+      montarAjustes(main, { mostrar, version: '1.15', cache: 'calcresp-v20', total: porId.size });
       tituloBarra('Ajustes y actualizaciones');
       marcarActivo('ajustes');
       document.title = 'Ajustes · CalcResp UCIP';

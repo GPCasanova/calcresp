@@ -4,7 +4,7 @@
 //       <meta name="calcresp-vision-endpoint" content="https://tu-proxy">
 //  2. Gemini directo con la clave API del usuario (se guarda solo en el
 //     localStorage de este dispositivo; nunca en el repositorio).
-import { normalizarCampos } from './parser.js?v=19';
+import { normalizarCampos } from './parser.js?v=20';
 
 const CLAVE_GEMINI = 'calcresp-gemini-key';
 const MODELO_GEMINI = 'calcresp-gemini-model';

@@ -25,7 +25,7 @@ Cada cálculo muestra un chip de nivel de evidencia:
 
 ## Navegación
 
-- **Inicio clínico** es la pantalla por defecto: buscador por nombre, fórmula y tema, acciones rápidas (escanear, gasometría, mecánica, destete), favoritos, recientes, vista previa de novedades y guías.
+- **Inicio clínico** es la pantalla por defecto: cabecera de marca, buscador por nombre, fórmula y tema (con botón de limpiar, recorrido con flechas y Enter), acciones rápidas (escanear, gasometría, mecánica, destete y catálogo), favoritos, recientes, vista previa de novedades y guías rápidas. Los estados vacíos y los controles táctiles de 44-48 px se adaptan a claro/oscuro.
 - Menú lateral (☰) con las 7 secciones de calculadoras desplegables, acceso directo a cada calculadora, Escanear, Fuentes y Ajustes.
 - Se muestra una sola calculadora a la vez. La estrella ☆ de cada tarjeta guarda favoritos (hasta 6) y los recientes (hasta 8) en el dispositivo.
 - **Privacidad local**: en `localStorage` solo se guardan identificadores de calculadora, fechas de uso y preferencias. Nunca se guardan valores introducidos, resultados, datos clínicos ni datos de pacientes. Se pueden borrar desde **Ajustes y actualizaciones**.
@@ -111,6 +111,7 @@ index.html            shell de la app
 styles.css            estilos (claro/oscuro automático)
 app.js                registro de calculadoras, rutas y renderizado
 inicio.js             pantalla de Inicio clínico, buscador y Ajustes
+iconos.js             iconos SVG en línea de la interfaz (sin dependencias)
 almacenamiento.js     favoritos y recientes locales (solo identificadores)
 novedades.js          novedades curadas con caché offline
 formulas.js           funciones puras de cálculo (testeables)

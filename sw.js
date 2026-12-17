@@ -1,5 +1,5 @@
-const CACHE = 'calcresp-v19';
-const V = '19';
+const CACHE = 'calcresp-v20';
+const V = '20';
 const NUCLEO = [
   './',
   './index.html',
@@ -17,6 +17,7 @@ const NUCLEO = [
   `./almacenamiento.js?v=${V}`,
   `./novedades.js?v=${V}`,
   `./inicio.js?v=${V}`,
+  `./iconos.js?v=${V}`,
   './datos/novedades.json',
   './iconos/icon-32.png',
   './iconos/icon-192.png',

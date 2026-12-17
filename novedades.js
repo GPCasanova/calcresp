@@ -1,4 +1,5 @@
 // Novedades bibliográficas curadas por script y cacheadas para uso offline.
+import { icono } from './iconos.js?v=20';
 
 const URL_NOVEDADES = 'datos/novedades.json';
 const CLAVE_CACHE = 'calcresp.novedades.cache';
@@ -93,8 +94,15 @@ export function crearTarjetaNovedad(item, { compacta = false } = {}) {
 export function montarVistaPreviaNovedades(contenedor, { mostrar, limite = 3 } = {}) {
   contenedor.replaceChildren();
   const cabecera = crear('div', 'bloque-cabecera');
-  const titulo = crear('h2', 'bloque-titulo', 'Novedades bibliográficas');
-  cabecera.appendChild(titulo);
+  const textoCab = crear('div', 'bloque-cabecera-texto');
+  const fila = crear('div', 'bloque-cabecera-titulo');
+  const cajaIcono = crear('span', 'bloque-icono');
+  cajaIcono.appendChild(icono('libro'));
+  fila.append(cajaIcono, crear('h2', 'bloque-titulo', 'Novedades bibliográficas'));
+  const fecha = crear('span', 'novedad-fecha');
+  fecha.hidden = true;
+  textoCab.append(fila, fecha);
+  cabecera.appendChild(textoCab);
   const verTodas = crear('button', 'enlace-boton', 'Ver todas');
   verTodas.type = 'button';
   verTodas.addEventListener('click', () => mostrar('novedades'));
@@ -111,9 +119,8 @@ export function montarVistaPreviaNovedades(contenedor, { mostrar, limite = 3 } =
     estado.remove();
     const items = (datos.items || []).slice(0, limite);
     if (datos.actualizado) {
-      contenedor.querySelector('.bloque-cabecera').appendChild(
-        crear('span', 'novedad-fecha', `Actualizado ${fechaLegible(datos.actualizado)}`)
-      );
+      fecha.textContent = `Actualizado ${fechaLegible(datos.actualizado)}`;
+      fecha.hidden = false;
     }
     if (!items.length) {
       contenedor.appendChild(crear('p', 'nota', 'No hay novedades disponibles sin conexión. Se mostrarán cuando vuelvas a conectarte.'));
