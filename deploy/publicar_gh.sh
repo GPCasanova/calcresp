@@ -37,7 +37,9 @@ if git remote get-url origin >/dev/null 2>&1; then
 else
     git remote add origin "$REMOTE"
 fi
-git push -u origin HEAD:main
+# Nunca mostrar el token en la salida ni dejar la URL con credenciales en .git/config.
+git push -u origin HEAD:main 2>&1 | sed "s#${GH_TOKEN}#***#g"
+git remote set-url origin "https://github.com/$GH_USER/$REPO.git"
 
 echo "== Activando GitHub Pages (rama main, raíz)"
 CODIGO="$(curl -sS -o /dev/null -w '%{http_code}' \
