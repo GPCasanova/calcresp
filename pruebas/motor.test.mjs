@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { analizar, CAMPOS_POR_TIPO } from '../motor.js';
+import { analizar, CAMPOS_POR_TIPO, camposConfirmacion } from '../motor.js';
 import { REFERENCIAS } from '../referencias.js';
 
 const ids = (r) => r.resultados.map((x) => x.id);
@@ -37,6 +37,26 @@ test('gasometría + monitor dispara todos los cálculos disponibles', () => {
   assert.equal(porId(r, 'rsbi').valor, 80);
   assert.equal(porId(r, 'vdt').valor, 0.36);
   assert.deepEqual(r.faltantes, []);
+});
+
+test('la confirmación incluye también los campos escaneados de otro tipo', () => {
+  const gas = camposConfirmacion('gasometria', {
+    ph: 7.3, spo2: 94, peep: 6, pmedia: 15,
+  });
+  assert.deepEqual(gas.slice(0, CAMPOS_POR_TIPO.gasometria.length), CAMPOS_POR_TIPO.gasometria);
+  assert.ok(gas.includes('spo2'), 'SpO₂ escaneada en gasometría debe ser editable');
+  assert.ok(gas.includes('peep'));
+  assert.ok(gas.includes('pmedia'));
+
+  const monitor = camposConfirmacion('monitor', {
+    peep: 6, pao2: 70, paco2: 45, ph: 7.3,
+  });
+  assert.deepEqual(monitor.slice(0, CAMPOS_POR_TIPO.monitor.length), CAMPOS_POR_TIPO.monitor);
+  assert.ok(monitor.includes('pao2'), 'PaO₂ escaneada en monitor debe ser editable');
+  assert.ok(monitor.includes('paco2'));
+  assert.ok(monitor.includes('ph'));
+
+  assert.deepEqual(camposConfirmacion('desconocido', { ph: 7.3 }), CAMPOS_POR_TIPO.gasometria);
 });
 
 test('ácido-base contextual: alcalosis metabólica y sin hipercapnia no añade bicarbonato esperado', () => {

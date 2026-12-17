@@ -51,8 +51,11 @@ Menú lateral → **Escanear gasometría o monitor**.
    **Borrar clave** y no debe guardarse en teléfonos compartidos. También se puede
    configurar un proxy propio con el meta `calcresp-vision-endpoint` de `index.html`
    (ver `servidor/`); el proxy no guarda la imagen.
-4. **Confirmación obligatoria**: todos los campos del tipo detectado son editables, con
-   aviso en ámbar si el valor queda fuera de rango fisiológico o la confianza del OCR es baja.
+4. **Confirmación obligatoria**: todos los campos del tipo detectado son editables, y
+   también se muestran otros parámetros escaneados aunque sean del otro tipo (por
+   ejemplo, SpO₂ en una gasometría o PaO₂ en un monitor) para no perder valores antes
+   de calcular. Aviso en ámbar si el valor queda fuera de rango fisiológico o la
+   confianza del OCR es baja.
 5. **Cálculos automáticos**: según los datos presentes se ejecutan P/F, S/F, gradiente A-a,
    IO, ISO, Winter, anion gap, delta-delta, compensaciones, ΔP, Cst, Raw, potencia mecánica,
    Yang/Tobin, Vt/kg, ventilatory ratio y VD/Vt. Los datos que faltan (FiO₂, peso ideal,

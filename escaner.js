@@ -1,8 +1,8 @@
 // Flujo de escaneo híbrido: foto → OCR local (o visión en nube con permiso)
 // → confirmación editable → cálculos automáticos y sugerencias de datos manuales.
-import { parsear, CAMPOS, fusionarParses } from './parser.js?v=13';
-import { analizar, CAMPOS_POR_TIPO } from './motor.js?v=13';
-import { reconocer } from './ocr.js?v=13';
+import { parsear, CAMPOS, fusionarParses } from './parser.js?v=14';
+import { analizar, camposConfirmacion } from './motor.js?v=14';
+import { reconocer } from './ocr.js?v=14';
 import {
   analizarConVision,
   borrarClaveGemini,
@@ -13,9 +13,9 @@ import {
   leerModeloGemini,
   modoVision,
   visionDisponible,
-} from './vision.js?v=13';
-import { REFERENCIAS } from './referencias.js?v=13';
-import { canvasVariante } from './preprocesar.js?v=13';
+} from './vision.js?v=14';
+import { REFERENCIAS } from './referencias.js?v=14';
+import { canvasVariante } from './preprocesar.js?v=14';
 
 const refsPorId = new Map(REFERENCIAS.map((r) => [r.id, r]));
 const el = (tag, cls, texto) => {
@@ -645,7 +645,7 @@ export function montarEscaner(contenedor, { onAbrirCalculadora } = {}) {
     if (tipoMostrado === 'monitor') resumenOcr.appendChild(el('span', 'chip chip-fisiologico', 'Monitor'));
     else resumenOcr.appendChild(el('span', 'chip chip-fisiologico', 'Gasometría'));
 
-    const claves = CAMPOS_POR_TIPO[tipoMostrado] || CAMPOS_POR_TIPO.gasometria;
+    const claves = camposConfirmacion(tipoMostrado, parsed?.campos || {});
     claves.forEach((clave) => {
       const def = CAMPOS[clave];
       if (!def) return;

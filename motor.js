@@ -2,6 +2,7 @@
 // gasometría o de la pantalla del monitor, ejecuta todas las calculadoras que
 // tengan datos suficientes y sugiere qué falta para las demás.
 import * as F from './formulas.js';
+import { CAMPOS } from './parser.js?v=14';
 
 const tiene = (v, k) => v[k] !== undefined && v[k] !== null && v[k] !== '' && Number.isFinite(Number(v[k]));
 
@@ -142,3 +143,12 @@ export const CAMPOS_POR_TIPO = {
   gasometria: ['ph', 'pao2', 'paco2', 'hco3', 'be', 'sao2', 'hb', 'hct', 'na', 'k', 'cl', 'ca', 'lactato', 'fio2'],
   monitor: ['fio2', 'peep', 'pmedia', 'pplat', 'ppico', 'vt', 'fr', 'flujo', 'etco2', 'spo2'],
 };
+
+// Campos visibles en la confirmación: los habituales del tipo detectado más
+// cualquier otro parámetro escaneado (p. ej. SpO₂ en una gasometría o PaO₂ en
+// un monitor). Así ningún valor leído se pierde antes de calcular.
+export function camposConfirmacion(tipo, detectados = {}) {
+  const base = CAMPOS_POR_TIPO[tipo] || CAMPOS_POR_TIPO.gasometria;
+  const extra = Object.keys(detectados || {}).filter((clave) => CAMPOS[clave] && !base.includes(clave));
+  return [...base, ...extra];
+}
