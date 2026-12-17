@@ -657,7 +657,7 @@ function crearTarjeta(item) {
   art.appendChild(salida);
 
   art.appendChild(el('p', 'nota', item.nota || ''));
-  art.appendChild(bloqueFuentes(item.refs));
+  art.insertAdjacentHTML('beforeend', bloqueFuentes(item.refs));
 
   const limpiar = el('button', 'limpiar', 'Limpiar');
   limpiar.type = 'button';
