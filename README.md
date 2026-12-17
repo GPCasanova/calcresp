@@ -22,6 +22,12 @@ Cada cálculo muestra un chip de nivel de evidencia:
 - **Derivado de adultos**: umbrales de adultos, interpretar con cautela en niños.
 - **Sin validación pediátrica**: ecuación fisiológica o pendiente de cita.
 
+## Navegación
+
+- Menú lateral (☰) con las 7 secciones desplegables y acceso directo a cada calculadora.
+- Se muestra una sola calculadora a la vez; la última abierta se recuerda en el dispositivo.
+- Diseño de una columna, botones de 44–48 px y sin scroll horizontal (pensado para pantallas de ~360 px como Galaxy A16).
+
 ## Uso local
 
 ```bash

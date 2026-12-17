@@ -697,20 +697,15 @@ function crearTarjeta(item) {
   return art;
 }
 
-function renderGrupo(grupo, contenedor) {
-  const intro = {
-    oxigenacion: 'Índices de intercambio gaseoso. Los cortes de SDRA corresponden a PALICC-2.',
-    ventilacion: 'Ajuste de la ventilación para alcanzar una PaCO₂ y una PaO₂ objetivo.',
-    mecanica: 'Presiones, compliance y resistencia. La ΔP es el parámetro con mejor relación con el daño pulmonar.',
-    destete: 'Predicción de éxito de la ventilación espontánea.',
-    gasometria: 'Compensaciones y brechas. Interpreta siempre junto con el estado clínico.',
-    pediatria: 'Antropometría y material. La talla manda sobre la edad.',
-    escalas: 'Escalas de gravedad clínica. Orientativas, no sustituyen el juicio clínico.',
-  }[grupo.id] || '';
-
-  if (intro) contenedor.appendChild(el('p', 'intro', intro));
-  grupo.items.forEach((item) => contenedor.appendChild(crearTarjeta(item)));
-}
+const INTROS = {
+  oxigenacion: 'Índices de intercambio gaseoso. Los cortes de SDRA corresponden a PALICC-2.',
+  ventilacion: 'Ajuste de la ventilación para alcanzar una PaCO₂ y una PaO₂ objetivo.',
+  mecanica: 'Presiones, compliance y resistencia. La ΔP es el parámetro con mejor relación con el daño pulmonar.',
+  destete: 'Predicción de éxito de la ventilación espontánea.',
+  gasometria: 'Compensaciones y brechas. Interpreta siempre junto con el estado clínico.',
+  pediatria: 'Antropometría y material. La talla manda sobre la edad.',
+  escalas: 'Escalas de gravedad clínica. Orientativas, no sustituyen el juicio clínico.',
+};
 
 function renderFuentes(contenedor) {
   contenedor.appendChild(el('p', 'intro', 'Todas las citas se verificaron en PubMed. Cada cálculo de la app enlaza a su fuente.'));
@@ -743,36 +738,142 @@ function renderFuentes(contenedor) {
 /* ---------------------------------------------------------------------- shell */
 
 function iniciar() {
-  const nav = document.getElementById('tabs');
   const main = document.getElementById('app');
+  const menu = document.getElementById('menu');
+  const drawer = document.getElementById('drawer');
+  const overlay = document.getElementById('overlay');
+  const botonAbrir = document.getElementById('abrir');
+  const botonCerrar = document.getElementById('cerrar');
+  const subtitulo = document.getElementById('subtitulo');
 
-  const secciones = [...GRUPOS.map((g) => ({ id: g.id, titulo: g.titulo, icono: g.icono, grupo: g })), { id: 'fuentes', titulo: 'Fuentes', icono: '📚' }];
+  const porId = new Map();
+  GRUPOS.forEach((g) => g.items.forEach((it) => porId.set(it.id, { item: it, grupo: g })));
 
-  const mostrar = (id) => {
-    main.innerHTML = '';
-    const seccion = secciones.find((s) => s.id === id);
-    if (!seccion) return;
-    if (seccion.grupo) renderGrupo(seccion.grupo, main);
-    else renderFuentes(main);
-    nav.querySelectorAll('button').forEach((b) => b.classList.toggle('activo', b.dataset.id === id));
-    window.scrollTo({ top: 0, behavior: 'instant' });
-    if (location.hash !== `#${id}`) history.replaceState(null, '', `#${id}`);
+  const abrirDrawer = () => {
+    drawer.classList.add('abierto');
+    overlay.classList.add('abierto');
+    drawer.setAttribute('aria-hidden', 'false');
+    botonAbrir.setAttribute('aria-expanded', 'true');
+    document.body.classList.add('sin-scroll');
+  };
+  const cerrarDrawer = () => {
+    drawer.classList.remove('abierto');
+    overlay.classList.remove('abierto');
+    drawer.setAttribute('aria-hidden', 'true');
+    botonAbrir.setAttribute('aria-expanded', 'false');
+    document.body.classList.remove('sin-scroll');
   };
 
-  secciones.forEach((s) => {
-    const b = el('button', null, `<span class="ico">${s.icono}</span><span>${s.titulo}</span>`);
-    b.type = 'button';
-    b.dataset.id = s.id;
-    b.addEventListener('click', () => mostrar(s.id));
-    nav.appendChild(b);
+  botonAbrir.addEventListener('click', abrirDrawer);
+  botonCerrar.addEventListener('click', cerrarDrawer);
+  overlay.addEventListener('click', cerrarDrawer);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') cerrarDrawer();
   });
 
-  const inicial = location.hash.replace('#', '');
-  mostrar(secciones.some((s) => s.id === inicial) ? inicial : 'oxigenacion');
+  // Construye el menú lateral: secciones desplegables con sus calculadoras.
+  const seccionPorId = new Map();
+  GRUPOS.forEach((g) => {
+    const bloque = el('section', 'menu-grupo');
+    const cabecera = el('button', 'menu-seccion', `
+      <span class="ico">${g.icono}</span>
+      <span class="nombre">${g.titulo}</span>
+      <span class="cuenta">${g.items.length}</span>
+    `);
+    cabecera.type = 'button';
+    cabecera.dataset.grupo = g.id;
+    cabecera.setAttribute('aria-expanded', 'false');
+
+    const lista = el('div', 'menu-items');
+    lista.hidden = true;
+    g.items.forEach((it) => {
+      const b = el('button', 'menu-item', it.nombre);
+      b.type = 'button';
+      b.dataset.item = it.id;
+      b.addEventListener('click', () => mostrar(it.id));
+      lista.appendChild(b);
+    });
+
+    cabecera.addEventListener('click', () => {
+      const abierto = !lista.hidden;
+      lista.hidden = abierto;
+      cabecera.setAttribute('aria-expanded', String(!abierto));
+    });
+
+    bloque.appendChild(cabecera);
+    bloque.appendChild(lista);
+    menu.appendChild(bloque);
+    seccionPorId.set(g.id, { cabecera, lista });
+  });
+
+  const bloqueFuentes = el('section', 'menu-grupo menu-grupo-fuentes');
+  const bFuentes = el('button', 'menu-seccion', '<span class="ico">📚</span><span class="nombre">Fuentes</span><span class="cuenta">' + REFERENCIAS.length + '</span>');
+  bFuentes.type = 'button';
+  bFuentes.dataset.item = 'fuentes';
+  bFuentes.addEventListener('click', () => mostrar('fuentes'));
+  bloqueFuentes.appendChild(bFuentes);
+  menu.appendChild(bloqueFuentes);
+
+  const marcarActivo = (id, grupoId) => {
+    menu.querySelectorAll('.menu-item').forEach((b) => {
+      b.classList.toggle('activo', b.dataset.item === id);
+      if (b.dataset.item === id) b.setAttribute('aria-current', 'page');
+      else b.removeAttribute('aria-current');
+    });
+    bFuentes.classList.toggle('activo', id === 'fuentes');
+    if (grupoId) {
+      const sec = seccionPorId.get(grupoId);
+      if (sec) {
+        sec.lista.hidden = false;
+        sec.cabecera.setAttribute('aria-expanded', 'true');
+      }
+    }
+  };
+
+  const tituloBarra = (texto) => {
+    if (subtitulo) subtitulo.textContent = texto;
+  };
+
+  const mostrar = (id, { guardar = true } = {}) => {
+    main.innerHTML = '';
+    if (id === 'fuentes') {
+      renderFuentes(main);
+      tituloBarra('Fuentes bibliográficas');
+      marcarActivo('fuentes');
+      document.title = 'Fuentes · CalcResp UCIP';
+    } else {
+      const entrada = porId.get(id);
+      if (!entrada) return;
+      const { item, grupo } = entrada;
+      const intro = INTROS[grupo.id];
+      if (intro) main.appendChild(el('p', 'intro', intro));
+      main.appendChild(crearTarjeta(item));
+      tituloBarra(`${grupo.titulo} · ${item.nombre}`);
+      marcarActivo(id, grupo.id);
+      document.title = `${item.nombre} · CalcResp UCIP`;
+      if (guardar) {
+        try { localStorage.setItem('calcresp.ultimo', id); } catch (e) { /* sin almacenamiento */ }
+      }
+    }
+    cerrarDrawer();
+    window.scrollTo(0, 0);
+    if (location.hash !== `#/${id}`) history.replaceState(null, '', `#/${id}`);
+  };
+
+  const idDesdeHash = () => location.hash.replace(/^#\/?/, '');
+  const valido = (id) => id === 'fuentes' || porId.has(id);
+
+  const primerItem = GRUPOS[0].items[0].id;
+  let ultimo = primerItem;
+  try { ultimo = localStorage.getItem('calcresp.ultimo') || ultimo; } catch (e) { /* nada */ }
+
+  let inicial = idDesdeHash();
+  if (!valido(inicial)) inicial = valido(ultimo) ? ultimo : primerItem;
+  mostrar(inicial, { guardar: false });
 
   window.addEventListener('hashchange', () => {
-    const id = location.hash.replace('#', '');
-    if (secciones.some((s) => s.id === id)) mostrar(id);
+    const id = idDesdeHash();
+    if (valido(id)) mostrar(id);
   });
 }
 

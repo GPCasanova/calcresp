@@ -13,22 +13,43 @@
 </head>
 <body>
   <header class="barra">
+    <button id="abrir" class="icono-btn" type="button" aria-label="Abrir menú de calculadoras" aria-controls="drawer" aria-expanded="false">
+      <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+      </svg>
+    </button>
     <div class="marca">
       <img src="iconos/icon-32.png" alt="" width="28" height="28">
-      <div>
-        <strong>CalcResp</strong>
-        <span>UCIP · cálculos respiratorios</span>
+      <div class="marca-texto">
+        <strong>CalcResp UCIP</strong>
+        <span id="subtitulo">Cálculos respiratorios</span>
       </div>
     </div>
   </header>
 
-  <nav id="tabs" class="pestanas" aria-label="Secciones"></nav>
+  <div id="overlay" class="overlay" aria-hidden="true"></div>
+
+  <aside id="drawer" class="drawer" aria-hidden="true" aria-label="Calculadoras">
+    <div class="drawer-cabecera">
+      <div>
+        <strong>Calculadoras</strong>
+        <span>UCIP y urgencias pediátricas</span>
+      </div>
+      <button id="cerrar" class="icono-btn icono-btn-oscuro" type="button" aria-label="Cerrar menú">
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
+    <nav id="menu" class="menu"></nav>
+    <p class="drawer-pie">Herramienta de apoyo docente. Verifica siempre las unidades y la fuente.</p>
+  </aside>
 
   <main id="app" class="contenido"></main>
 
   <footer class="pie-app">
-    <p><strong>Herramienta de apoyo.</strong> No sustituye el juicio clínico ni las guías institucionales. Verifica siempre las unidades y la fuente de cada fórmula.</p>
-    <p class="version">CalcResp UCIP · v1.0 · funciona sin conexión</p>
+    <p><strong>Herramienta de apoyo.</strong> No sustituye el juicio clínico ni las guías institucionales.</p>
+    <p class="version">CalcResp UCIP · v1.1 · funciona sin conexión</p>
   </footer>
 
   <noscript>Esta aplicación necesita JavaScript para calcular.</noscript>

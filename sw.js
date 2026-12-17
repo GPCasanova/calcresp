@@ -1,4 +1,4 @@
-const CACHE = 'calcresp-v2';
+const CACHE = 'calcresp-v3';
 const ARCHIVOS = [
   './',
   './index.html',
