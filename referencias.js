@@ -169,7 +169,7 @@ export const REFERENCIAS = [
     pmid: '17989165',
     doi: '10.1378/chest.07-0935',
     nivel: 'adultos',
-    usada: [],
+    usada: ['fraccionEspacioMuerto'],
   },
   {
     id: 'ventilatory-ratio',
@@ -179,7 +179,7 @@ export const REFERENCIAS = [
     pmid: '30211618',
     doi: '10.1164/rccm.201804-0692OC',
     nivel: 'adultos',
-    usada: [],
+    usada: ['ventilatoryRatio'],
   },
   {
     id: 'tet-ninos',

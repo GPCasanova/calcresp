@@ -1,4 +1,4 @@
-const CACHE = 'calcresp-v5';
+const CACHE = 'calcresp-v6';
 const ARCHIVOS = [
   './',
   './index.html',
@@ -6,11 +6,20 @@ const ARCHIVOS = [
   './app.js',
   './formulas.js',
   './referencias.js',
+  './escaner.js',
+  './parser.js',
+  './motor.js',
+  './ocr.js',
+  './vision.js',
   './manifest.webmanifest',
   './iconos/icon-32.png',
   './iconos/icon-192.png',
   './iconos/icon-512.png',
   './iconos/icon-maskable-512.png',
+  './vendor/tesseract/tesseract.esm.min.js',
+  './vendor/tesseract/worker.min.js',
+  './vendor/tesseract/tesseract-core-simd-lstm.wasm.js',
+  './vendor/tesseract/lang/eng.traineddata.gz',
 ];
 
 self.addEventListener('install', (evento) => {

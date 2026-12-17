@@ -28,6 +28,29 @@ Cada cálculo muestra un chip de nivel de evidencia:
 - Se muestra una sola calculadora a la vez; la última abierta se recuerda en el dispositivo.
 - Diseño de una columna, botones de 44–48 px y sin scroll horizontal (pensado para pantallas de ~360 px como Galaxy A16).
 
+## Escaneo híbrido (gasometría y monitor)
+
+Menú lateral → **Escanear gasometría o monitor**.
+
+1. **Captura**: cámara o galería, giro de 90° y mejora de contraste. Aviso para tapar
+   nombre, historia clínica y cama antes de fotografiar.
+2. **OCR local** con Tesseract.js (WASM) en `vendor/tesseract/`: la imagen no sale del
+   teléfono y funciona sin conexión una vez cacheado el motor (~6,8 MB, se precarga con
+   el service worker).
+3. **Visión en la nube (opcional)**: si se configura el proxy de `servidor/` en el meta
+   `calcresp-vision-endpoint` de `index.html`, aparece el botón para enviar la imagen
+   tras un consentimiento explícito. El proxy no guarda la imagen.
+4. **Confirmación obligatoria**: todos los campos del tipo detectado son editables, con
+   aviso en ámbar si el valor queda fuera de rango fisiológico o la confianza del OCR es baja.
+5. **Cálculos automáticos**: según los datos presentes se ejecutan P/F, S/F, gradiente A-a,
+   IO, ISO, Winter, anion gap, delta-delta, compensaciones, ΔP, Cst, Raw, potencia mecánica,
+   Yang/Tobin, Vt/kg, ventilatory ratio y VD/Vt. Los datos que faltan (FiO₂, peso ideal,
+   edad, Pplat, flujo, etc.) se sugieren como campos manuales y recalculan al añadirlos.
+
+El parser (`parser.js`) y el motor (`motor.js`) son funciones puras con pruebas propias.
+Para activar la visión en la nube, despliega `servidor/` como Space de Hugging Face y
+rellena el meta indicado; ver `servidor/README.md`.
+
 ## Uso local
 
 ```bash
@@ -51,6 +74,13 @@ styles.css            estilos (claro/oscuro automático)
 app.js                registro de calculadoras y renderizado
 formulas.js           funciones puras de cálculo (testeables)
 referencias.js        bibliografía con PMID/DOI y nivel de evidencia
+escaner.js            flujo de captura, confirmación y resultados del escáner
+parser.js             extracción/normalización de texto OCR (gasometría y monitor)
+motor.js              cálculos automáticos y sugerencias de datos faltantes
+ocr.js                Tesseract.js en worker (local)
+vision.js             cliente opcional del proxy de visión
+vendor/tesseract/     motor OCR y modelo inglés precacheados
+servidor/             Space FastAPI opcional para visión en la nube
 manifest.webmanifest  metadatos PWA
 sw.js                 service worker (precache offline)
 iconos/               iconos tomados de PediaCrit

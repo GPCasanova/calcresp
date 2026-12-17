@@ -63,6 +63,23 @@ test('mecánica: compliance, driving pressure, resistencia, potencia', () => {
   cerca(F.potenciaMecanica({ vt: 300, fr: 24, ppico: 28, pplat: 22, peep: 8 }).valor, 14.82);
 });
 
+test('ventilatory ratio y espacio muerto', () => {
+  // Adulto 70 kg, VE 7 L/min, PaCO2 40 mmHg ≈ 5,33 kPa, VE predicha 7 L/min.
+  const vrNormal = F.ventilatoryRatio({ vt: 500, fr: 14, peso: 70, paco2: 40 });
+  cerca(vrNormal.valor, 1.05, 0.03);
+  assert.equal(vrNormal.nivel, 'ok');
+  const vrAlto = F.ventilatoryRatio({ vt: 300, fr: 24, peso: 30, paco2: 55 });
+  assert.ok(vrAlto.valor > 2);
+  assert.equal(vrAlto.nivel, 'severo');
+  assert.equal(F.ventilatoryRatio({ vt: 300, fr: 24, peso: 0, paco2: 55 }), null);
+
+  const normal = F.fraccionEspacioMuerto({ paco2: 40, etco2: 35 });
+  cerca(normal.valor, 0.13);
+  assert.equal(normal.nivel, 'ok');
+  assert.equal(F.fraccionEspacioMuerto({ paco2: 50, etco2: 20 }).nivel, 'severo');
+  assert.equal(F.fraccionEspacioMuerto({ paco2: 40, etco2: 45 }), null);
+});
+
 test('destete: Yang/Tobin y presiones máximas', () => {
   assert.equal(F.indiceYangTobin({ fr: 28, vt: 300 }).valor, 93);
   assert.equal(F.indiceYangTobin({ fr: 40, vt: 0.3 }).valor, 133);

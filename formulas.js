@@ -204,6 +204,33 @@ export function potenciaMecanica({ vt, fr, ppico, pplat, peep }) {
   return res(mp, 'J/min', 'Potencia mecánica (fórmula simplificada de Gattinoni)', nivel);
 }
 
+export function ventilatoryRatio({ vt, fr, peso, paco2 }) {
+  const v = num(vt);
+  const r = num(fr);
+  const p = num(peso);
+  const c = num(paco2);
+  if ([v, r, p, c].some((x) => x === null) || p <= 0) return null;
+  const ve = (v / 1000) * r;
+  const vepred = 0.1 * p;
+  const paco2Kpa = c / 7.50062;
+  const vr = r2(div(ve * paco2Kpa, vepred * 5.08));
+  if (vr === null) return null;
+  if (vr < 1.5) return res(vr, '', 'Eficiencia ventilatoria conservada (< 1,5)', 'ok');
+  if (vr < 2) return res(vr, '', 'Ventilatory ratio elevado (1,5–2)', 'moderado');
+  return res(vr, '', 'Ventilatory ratio muy elevado (≥ 2): peor pronóstico', 'severo');
+}
+
+export function fraccionEspacioMuerto({ paco2, etco2 }) {
+  const p = num(paco2);
+  const e = num(etco2);
+  if (p === null || e === null || p <= 0 || e < 0 || e > p) return null;
+  const v = r2((p - e) / p);
+  if (v < 0.3) return res(v, '', 'Espacio muerto normal (< 0,30)', 'ok');
+  if (v < 0.5) return res(v, '', 'Espacio muerto aumentado (0,30–0,50)', 'moderado');
+  if (v < 0.6) return res(v, '', 'Espacio muerto elevado (0,50–0,60)', 'moderado');
+  return res(v, '', 'Espacio muerto muy elevado (≥ 0,60): mal pronóstico', 'severo');
+}
+
 // -------------------------------------------------------------------- Destete
 
 export function indiceYangTobin({ fr, vt }) {

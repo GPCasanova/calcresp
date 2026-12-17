@@ -55,6 +55,15 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
       assert.equal(document.querySelectorAll('.tarjeta').length, 1, `debe haber 1 tarjeta para ${b.dataset.item}`);
     }
 
+    // La entrada del escáner abre la vista de escaneo (sin tarjetas de calculadora)
+    const bEscaner = document.querySelector('.menu-escaner');
+    assert.ok(bEscaner, 'debe existir la entrada Escanear en el menú');
+    bEscaner.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+    assert.equal(document.querySelectorAll('.tarjeta').length, 0);
+    assert.ok(document.querySelector('.escaner'), 'debe montarse la vista de escaneo');
+    assert.ok(document.querySelector('.escaner input[type="file"]'));
+    assert.equal(document.querySelectorAll('.escaner .campos input').length, 0, 'sin imagen no hay campos todavía');
+
     // Fuentes no pinta tarjetas
     document.querySelector('.menu-grupo-fuentes .menu-seccion').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
     assert.equal(document.querySelectorAll('.tarjeta').length, 0);

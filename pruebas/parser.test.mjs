@@ -1,0 +1,138 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { parsear, normalizarCampos, limpiarTexto } from '../parser.js';
+
+const GASOMETRIA = `GASOMETRIA ARTERIAL
+pH 7.28
+PaO2 65 mmHg
+PaCO2 55 mmHg
+HCO3- 24 mEq/L
+BE -3
+SaO2 91 %
+Hb 12.5 g/dL
+Na 138
+K 4.2
+Cl 102
+Ca 1.12
+Lactato 2.1
+FiO2 40`;
+
+const MONITOR = `Monitor ventilador
+FiO2 40 %
+PEEP 8
+Pmedia 15
+Pplat 22
+Ppico 28
+Vt 300
+FR 24
+Flujo 30
+EtCO2 35
+SpO2 94`;
+
+const valor = (res, k) => res.campos[k]?.valor;
+
+test('detecta y extrae una gasometría arterial completa', () => {
+  const r = parsear(GASOMETRIA);
+  assert.equal(r.tipo, 'gasometria');
+  assert.equal(valor(r, 'ph'), 7.28);
+  assert.equal(valor(r, 'pao2'), 65);
+  assert.equal(valor(r, 'paco2'), 55);
+  assert.equal(valor(r, 'hco3'), 24);
+  assert.equal(valor(r, 'be'), -3);
+  assert.equal(valor(r, 'sao2'), 91);
+  assert.equal(valor(r, 'hb'), 12.5);
+  assert.equal(valor(r, 'na'), 138);
+  assert.equal(valor(r, 'k'), 4.2);
+  assert.equal(valor(r, 'cl'), 102);
+  assert.equal(valor(r, 'ca'), 1.12);
+  assert.equal(valor(r, 'lactato'), 2.1);
+  assert.equal(valor(r, 'fio2'), 40);
+  assert.equal(Object.keys(r.campos).length, 13);
+});
+
+test('detecta y extrae una pantalla de monitor', () => {
+  const r = parsear(MONITOR);
+  assert.equal(r.tipo, 'monitor');
+  assert.equal(valor(r, 'fio2'), 40);
+  assert.equal(valor(r, 'peep'), 8);
+  assert.equal(valor(r, 'pmedia'), 15);
+  assert.equal(valor(r, 'pplat'), 22);
+  assert.equal(valor(r, 'ppico'), 28);
+  assert.equal(valor(r, 'vt'), 300);
+  assert.equal(valor(r, 'fr'), 24);
+  assert.equal(valor(r, 'flujo'), 30);
+  assert.equal(valor(r, 'etco2'), 35);
+  assert.equal(valor(r, 'spo2'), 94);
+});
+
+test('normaliza unidades y errores típicos de OCR', () => {
+  const r = parsear(`pH 7,2
+PaO2 8,0 kPa
+PaCO2 4l
+SaO2 9S
+FiO2 0.4
+PEEP l2
+Ppico 3O
+Pplat 22
+VT 0.3 L
+RR 24
+Flow 0.5 L/s
+EtCO2 30`);
+  assert.equal(valor(r, 'ph'), 7.2);
+  assert.ok(Math.abs(valor(r, 'pao2') - 60) <= 1, `PaO2 en kPa: ${valor(r, 'pao2')}`);
+  assert.equal(valor(r, 'paco2'), 41);
+  assert.equal(valor(r, 'sao2'), 95);
+  assert.equal(valor(r, 'fio2'), 40);
+  assert.equal(valor(r, 'peep'), 12);
+  assert.equal(valor(r, 'ppico'), 30);
+  assert.equal(valor(r, 'vt'), 300);
+  assert.equal(valor(r, 'fr'), 24);
+  assert.equal(valor(r, 'flujo'), 30);
+  assert.equal(valor(r, 'etco2'), 30);
+});
+
+test('acepta etiquetas en español y hemoglobina en g/L', () => {
+  const r = parsear(`Presión meseta 22
+Presión pico 28
+Presión media 15
+Volumen corriente 300
+Frecuencia respiratoria 24
+Flujo inspiratorio 30
+CO2 espirado 35
+Hb 125`);
+  assert.equal(valor(r, 'pplat'), 22);
+  assert.equal(valor(r, 'ppico'), 28);
+  assert.equal(valor(r, 'pmedia'), 15);
+  assert.equal(valor(r, 'vt'), 300);
+  assert.equal(valor(r, 'fr'), 24);
+  assert.equal(valor(r, 'flujo'), 30);
+  assert.equal(valor(r, 'etco2'), 35);
+  assert.equal(valor(r, 'hb'), 12.5);
+});
+
+test('marca valores fuera de rango fisiológico como alerta', () => {
+  const r = parsear('pH 9.2\nPEEP 80\nFiO2 250');
+  assert.equal(r.campos.ph.alerta, 'fuera de rango');
+  assert.equal(r.campos.peep.alerta, 'fuera de rango');
+  assert.equal(r.campos.fio2.alerta, 'fuera de rango');
+});
+
+test('texto sin parámetros no inventa campos', () => {
+  const r = parsear('Informe sin datos clínicos\nPaciente de ejemplo');
+  assert.deepEqual(r.campos, {});
+});
+
+test('limpiarTexto y normalizarCampos para respuestas de visión', () => {
+  assert.equal(limpiarTexto('PEEP l2'), 'PEEP 12');
+  const campos = normalizarCampos({
+    ph: '7,28', pao2: '65 mmHg', fio2: '0.4', vt: '300 ml',
+    desconocido: 123, hco3: '', na: 'abc',
+  });
+  assert.equal(campos.ph.valor, 7.28);
+  assert.equal(campos.pao2.valor, 65);
+  assert.equal(campos.fio2.valor, 40);
+  assert.equal(campos.vt.valor, 300);
+  assert.equal(campos.desconocido, undefined);
+  assert.equal(campos.hco3, undefined);
+  assert.equal(campos.na, undefined);
+});

@@ -1,5 +1,6 @@
 import * as F from './formulas.js';
 import { REFERENCIAS, NOTAS_EVIDENCIA } from './referencias.js';
+import { montarEscaner } from './escaner.js';
 
 /* ------------------------------------------------------------------ utilidades */
 
@@ -771,6 +772,19 @@ function iniciar() {
     if (e.key === 'Escape') cerrarDrawer();
   });
 
+  // Acceso directo al escáner (OCR local + visión opcional en la nube).
+  const bloqueEscaner = el('section', 'menu-grupo menu-grupo-escaner');
+  const bEscaner = el('button', 'menu-escaner', `
+    <span class="ico">📷</span>
+    <span class="nombre">Escanear gasometría o monitor</span>
+    <span class="cuenta">IA</span>
+  `);
+  bEscaner.type = 'button';
+  bEscaner.dataset.item = 'escaner';
+  bEscaner.addEventListener('click', () => mostrar('escaner'));
+  bloqueEscaner.appendChild(bEscaner);
+  menu.appendChild(bloqueEscaner);
+
   // Construye el menú lateral: secciones desplegables con sus calculadoras.
   const seccionPorId = new Map();
   GRUPOS.forEach((g) => {
@@ -820,6 +834,9 @@ function iniciar() {
       if (b.dataset.item === id) b.setAttribute('aria-current', 'page');
       else b.removeAttribute('aria-current');
     });
+    bEscaner.classList.toggle('activo', id === 'escaner');
+    if (id === 'escaner') bEscaner.setAttribute('aria-current', 'page');
+    else bEscaner.removeAttribute('aria-current');
     bFuentes.classList.toggle('activo', id === 'fuentes');
     if (grupoId) {
       const sec = seccionPorId.get(grupoId);
@@ -834,9 +851,20 @@ function iniciar() {
     if (subtitulo) subtitulo.textContent = texto;
   };
 
+  let limpiarVista = null;
+
   const mostrar = (id, { guardar = true } = {}) => {
+    if (typeof limpiarVista === 'function') {
+      limpiarVista();
+      limpiarVista = null;
+    }
     main.innerHTML = '';
-    if (id === 'fuentes') {
+    if (id === 'escaner') {
+      tituloBarra('Escanear gasometría o monitor');
+      marcarActivo('escaner');
+      document.title = 'Escanear · CalcResp UCIP';
+      limpiarVista = montarEscaner(main, { onAbrirCalculadora: (destino) => mostrar(destino) });
+    } else if (id === 'fuentes') {
       renderFuentes(main);
       tituloBarra('Fuentes bibliográficas');
       marcarActivo('fuentes');
@@ -861,7 +889,7 @@ function iniciar() {
   };
 
   const idDesdeHash = () => location.hash.replace(/^#\/?/, '');
-  const valido = (id) => id === 'fuentes' || porId.has(id);
+  const valido = (id) => id === 'fuentes' || id === 'escaner' || porId.has(id);
 
   const primerItem = GRUPOS[0].items[0].id;
   let ultimo = primerItem;
