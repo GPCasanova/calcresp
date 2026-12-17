@@ -561,8 +561,8 @@ const GRUPOS = [
           }),
         ],
         fn: (v) => F.westley(v),
-        refs: [],
-        nota: 'Pendiente de cita verificada en la app: confirmar contra la publicación original antes de usarla como criterio formal.',
+        refs: ['westley-uso'],
+        nota: 'Escala de uso extendido en crup. La publicación original (Westley, 1978) no está indexada de forma recuperable en PubMed; la cita enlazada es una revisión de 2025 que emplea y describe la escala. Confirmar los cortes contra la fuente original.',
       },
       {
         id: 'silverman',

@@ -212,6 +212,16 @@ export const REFERENCIAS = [
     usada: ['pesoApls'],
   },
   {
+    id: 'westley-uso',
+    tema: 'Uso clínico del Westley Croup Score',
+    cita: 'Clinical advances in racemic epinephrine for pediatric croup: a mini-review of evidence and practice.',
+    revista: 'Front Pediatr. 2025',
+    pmid: '40625385',
+    doi: '10.3389/fped.2025.1616521',
+    nivel: 'pediatrico',
+    usada: ['westley'],
+  },
+  {
     id: 'tal-modificada',
     tema: 'Escala de Tal modificada para bronquiolitis',
     cita: 'Modified Tal Score: Validated score for prediction of bronchiolitis severity.',

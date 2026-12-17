@@ -53,9 +53,15 @@ pruebas/              tests con node:test
 
 ## Publicación e instalación en Android
 
-1. Publicar la carpeta en un hosting HTTPS (GitHub Pages, Hugging Face, Vercel).
-2. Abrir la URL con Chrome en el teléfono.
-3. Menú → **Instalar aplicación**.
+Ver `deploy/README.md`. En resumen:
+
+```bash
+HF_TOKEN=hf_... HF_USER=tu_usuario ./deploy/publicar_hf.sh   # Hugging Face
+# o
+GH_TOKEN=ghp_... GH_USER=tu_usuario ./deploy/publicar_gh.sh  # GitHub Pages
+```
+
+Después, abrir la URL en Chrome del teléfono → menú → **Instalar aplicación**.
 
 La app queda en el cajón de aplicaciones y arranca sin conexión.
 
