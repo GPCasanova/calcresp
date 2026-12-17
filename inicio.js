@@ -6,11 +6,11 @@ import {
   obtenerRecientes,
   obtenerUltimo,
   limpiarActividad,
-} from './almacenamiento.js?v=18';
+} from './almacenamiento.js?v=19';
 import {
   cargarNovedades,
   montarVistaPreviaNovedades,
-} from './novedades.js?v=18';
+} from './novedades.js?v=19';
 
 const el = (tag, clase, texto) => {
   const n = document.createElement(tag);
@@ -106,7 +106,7 @@ function botonCalculadora(entrada, mostrar, { clase = 'chip-calculadora', texto 
   return b;
 }
 
-export function montarInicio(contenedor, { grupos, mostrar, version = '1.13' } = {}) {
+export function montarInicio(contenedor, { grupos, mostrar, version = '1.14' } = {}) {
   const { porId, lista } = indiceCalculadoras(grupos);
   const raiz = el('section', 'inicio');
 
@@ -302,7 +302,7 @@ export function montarInicio(contenedor, { grupos, mostrar, version = '1.13' } =
   };
 }
 
-export function montarAjustes(contenedor, { mostrar, version = '1.13', cache = 'calcresp-v18', total = 0 } = {}) {
+export function montarAjustes(contenedor, { mostrar, version = '1.14', cache = 'calcresp-v19', total = 0 } = {}) {
   const raiz = el('section', 'ajustes');
   const cab = el('div', 'ajustes-cabecera');
   const volver = el('button', 'enlace-boton', '← Volver a Inicio');

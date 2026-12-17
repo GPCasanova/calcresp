@@ -30,7 +30,7 @@ BASE = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/"
 def pedir(url: str, params: dict) -> dict:
     peticion = urllib.request.Request(
         url + "?" + urllib.parse.urlencode(params),
-        headers={"User-Agent": "CalcResp-UCIP/1.13 (curacion de novedades)"},
+        headers={"User-Agent": "CalcResp-UCIP/1.14 (curacion de novedades)"},
     )
     with urllib.request.urlopen(peticion, timeout=30) as respuesta:
         return json.load(respuesta)

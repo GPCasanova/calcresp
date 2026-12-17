@@ -32,6 +32,10 @@ test('PWA preparada para Android 17: edge-to-edge, safe-area y gesto de volver',
 
   // Safe-area en los cuatro bordes y sin rebote de pull-to-refresh.
   assert.match(css, /overscroll-behavior-y:\s*none/);
+  // El body no debe convertirse en contenedor de scroll: en Chrome Android
+  // eso bloquea el desplazamiento vertical de la página.
+  assert.match(css, /overflow-x:\s*clip/);
+  assert.doesNotMatch(css.slice(css.indexOf('html, body'), css.indexOf('html {')), /overscroll-behavior-y/);
   assert.match(css, /env\(safe-area-inset-left\)/);
   assert.match(css, /env\(safe-area-inset-right\)/);
   assert.match(css, /env\(safe-area-inset-top\)/);
@@ -50,9 +54,9 @@ test('PWA preparada para Android 17: edge-to-edge, safe-area y gesto de volver',
 
   // Inicio por defecto, versión y precache de los módulos nuevos.
   assert.match(manifest.start_url, /#\/inicio$/);
-  assert.match(html, /v1\.13/);
-  assert.match(sw, /const CACHE = 'calcresp-v18'/);
-  assert.match(sw, /const V = '18'/);
+  assert.match(html, /v1\.14/);
+  assert.match(sw, /const CACHE = 'calcresp-v19'/);
+  assert.match(sw, /const V = '19'/);
   for (const archivo of ['./inicio.js', './novedades.js', './almacenamiento.js', './datos/novedades.json']) {
     assert.ok(sw.includes(archivo), `falta ${archivo} en el precache del service worker`);
   }

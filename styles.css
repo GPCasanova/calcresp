@@ -53,8 +53,11 @@ html, body {
   padding: 0;
   max-width: 100%;
   min-height: 100%;
+  /* `clip` evita crear un contenedor de scroll en el body (a diferencia de
+     `hidden`). Con `hidden`, Chrome Android puede convertir el body en un
+     scroller sin altura propia y bloquear el desplazamiento vertical. */
   overflow-x: hidden;
-  overscroll-behavior-y: none;
+  overflow-x: clip;
   background: var(--fondo);
   color: var(--texto);
   font-family: "Roboto", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -66,6 +69,7 @@ html, body {
 
 html {
   scroll-padding-top: calc(var(--alto-barra) + env(safe-area-inset-top) + 12px);
+  overscroll-behavior-y: none;
 }
 
 body { min-height: 100dvh; }

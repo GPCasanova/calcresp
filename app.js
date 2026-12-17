@@ -1,9 +1,9 @@
 import * as F from './formulas.js';
 import { REFERENCIAS, NOTAS_EVIDENCIA } from './referencias.js';
-import { montarEscaner } from './escaner.js?v=18';
-import { montarInicio, montarAjustes } from './inicio.js?v=18';
-import { montarNovedades } from './novedades.js?v=18';
-import { alternarFavorito, esFavorito, registrarReciente, guardarUltimo } from './almacenamiento.js?v=18';
+import { montarEscaner } from './escaner.js?v=19';
+import { montarInicio, montarAjustes } from './inicio.js?v=19';
+import { montarNovedades } from './novedades.js?v=19';
+import { alternarFavorito, esFavorito, registrarReciente, guardarUltimo } from './almacenamiento.js?v=19';
 
 /* ------------------------------------------------------------------ utilidades */
 
@@ -983,6 +983,8 @@ function iniciar() {
   const botonAbrir = document.getElementById('abrir');
   const botonCerrar = document.getElementById('cerrar');
   const subtitulo = document.getElementById('subtitulo');
+  // Nunca arrancar con el bloqueo de scroll de una sesión anterior.
+  document.body.classList.remove('sin-scroll');
 
   const porId = new Map();
   GRUPOS.forEach((g) => g.items.forEach((it) => porId.set(it.id, { item: it, grupo: g })));
@@ -1005,12 +1007,12 @@ function iniciar() {
     }
   };
   const cerrarDrawer = ({ desdeHistorial = false, conservarEntrada = false } = {}) => {
+    document.body.classList.remove('sin-scroll');
     if (!drawer.classList.contains('abierto') && !drawerEnHistorial) return;
     drawer.classList.remove('abierto');
     overlay.classList.remove('abierto');
     drawer.setAttribute('aria-hidden', 'true');
     botonAbrir.setAttribute('aria-expanded', 'false');
-    document.body.classList.remove('sin-scroll');
     if (drawerEnHistorial) {
       drawerEnHistorial = false;
       if (!desdeHistorial && !conservarEntrada) {
@@ -1151,14 +1153,14 @@ function iniciar() {
       tituloBarra('Inicio clínico');
       marcarActivo('inicio');
       document.title = 'Inicio · CalcResp UCIP';
-      limpiarVista = montarInicio(main, { grupos: GRUPOS, mostrar: (destino) => mostrar(destino), version: '1.13' });
+      limpiarVista = montarInicio(main, { grupos: GRUPOS, mostrar: (destino) => mostrar(destino), version: '1.14' });
     } else if (id === 'novedades') {
       montarNovedades(main, { mostrar });
       tituloBarra('Novedades bibliográficas');
       marcarActivo('novedades');
       document.title = 'Novedades · CalcResp UCIP';
     } else if (id === 'ajustes') {
-      montarAjustes(main, { mostrar, version: '1.13', cache: 'calcresp-v18', total: porId.size });
+      montarAjustes(main, { mostrar, version: '1.14', cache: 'calcresp-v19', total: porId.size });
       tituloBarra('Ajustes y actualizaciones');
       marcarActivo('ajustes');
       document.title = 'Ajustes · CalcResp UCIP';

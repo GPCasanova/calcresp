@@ -69,8 +69,10 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
     assert.ok(!drawer.classList.contains('abierto'));
     document.getElementById('abrir').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
     assert.ok(drawer.classList.contains('abierto'));
+    assert.ok(document.body.classList.contains('sin-scroll'));
     document.getElementById('overlay').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
     assert.ok(!drawer.classList.contains('abierto'));
+    assert.ok(!document.body.classList.contains('sin-scroll'), 'el cierre del menú debe devolver el scroll');
 
     // Cada calculadora se muestra sola: recorre las 47 y comprueba que hay 1 tarjeta.
     for (const b of items) {
@@ -105,7 +107,7 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
     // Novedades y Ajustes montan sus vistas sin necesitar red en la prueba.
     document.querySelector('.menu-ajustes').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
     assert.ok(document.querySelector('.ajustes'), 'debe montarse Ajustes');
-    assert.match(document.querySelector('.ajustes').textContent, /v1\.13/);
+    assert.match(document.querySelector('.ajustes').textContent, /v1\.14/);
     document.querySelector('.menu-inicio').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
     const verTodas = [...document.querySelectorAll('.enlace-boton')].find((b) => /Ver todas/.test(b.textContent));
     assert.ok(verTodas, 'Inicio debe enlazar a Novedades');
