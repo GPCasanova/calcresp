@@ -1,8 +1,8 @@
 // Flujo de escaneo híbrido: foto → OCR local (o visión en nube con permiso)
 // → confirmación editable → cálculos automáticos y sugerencias de datos manuales.
-import { parsear, CAMPOS, fusionarParses } from './parser.js?v=15';
-import { analizar, camposConfirmacion } from './motor.js?v=15';
-import { reconocer } from './ocr.js?v=15';
+import { parsear, CAMPOS, fusionarParses } from './parser.js?v=16';
+import { analizar, camposConfirmacion } from './motor.js?v=16';
+import { reconocer } from './ocr.js?v=16';
 import {
   analizarConVision,
   borrarClaveGemini,
@@ -13,9 +13,9 @@ import {
   leerModeloGemini,
   modoVision,
   visionDisponible,
-} from './vision.js?v=15';
-import { REFERENCIAS } from './referencias.js?v=15';
-import { canvasVariante } from './preprocesar.js?v=15';
+} from './vision.js?v=16';
+import { REFERENCIAS } from './referencias.js?v=16';
+import { canvasVariante } from './preprocesar.js?v=16';
 
 const refsPorId = new Map(REFERENCIAS.map((r) => [r.id, r]));
 const el = (tag, cls, texto) => {
@@ -657,6 +657,8 @@ export function montarEscaner(contenedor, { onAbrirCalculadora } = {}) {
       input.type = 'text';
       input.inputMode = 'decimal';
       input.autocomplete = 'off';
+      input.autocapitalize = 'off';
+      input.spellcheck = false;
       input.dataset.campo = clave;
       if (detectado) input.value = String(detectado.valor).replace('.', ',');
       label.appendChild(input);
@@ -763,6 +765,8 @@ export function montarEscaner(contenedor, { onAbrirCalculadora } = {}) {
         input.type = 'text';
         input.inputMode = 'decimal';
         input.autocomplete = 'off';
+        input.autocapitalize = 'off';
+        input.spellcheck = false;
         input.name = f.clave;
         input.placeholder = 'Introduce un valor';
         label.appendChild(input);

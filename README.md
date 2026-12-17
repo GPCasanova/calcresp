@@ -26,7 +26,8 @@ Cada cálculo muestra un chip de nivel de evidencia:
 
 - Menú lateral (☰) con las 7 secciones desplegables y acceso directo a cada calculadora.
 - Se muestra una sola calculadora a la vez; la última abierta se recuerda en el dispositivo.
-- Diseño de una columna, botones de 44–48 px y sin scroll horizontal (pensado para pantallas de ~360 px como Galaxy A16).
+- Diseño de una columna, botones de 48 px y sin scroll horizontal (pensado para pantallas de ~360 px como Galaxy A16).
+- Optimizada para Android 17: edge-to-edge con `safe-area` en los cuatro bordes, teclado que redimensiona el contenido, gesto de volver que cierra el menú lateral, icono temático monocromo y accesos directos de Android (Escanear y Fuentes).
 
 ## Escaneo híbrido (gasometría y monitor)
 

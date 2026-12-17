@@ -1,6 +1,6 @@
 /* CalcResp UCIP — sistema visual Material 3 (tonal, claro/oscuro automático).
-   Compatible con Android 16 / Chrome reciente: light-dark(), color-mix(),
-   safe-area y controles táctiles de 44-48 px. */
+   Optimizado para Android 17 / Chrome reciente: edge-to-edge con safe-area,
+   light-dark(), color-mix(), gesto de volver y controles táctiles de 44-48 px. */
 
 :root {
   color-scheme: light dark;
@@ -52,7 +52,9 @@ html, body {
   margin: 0;
   padding: 0;
   max-width: 100%;
+  min-height: 100%;
   overflow-x: hidden;
+  overscroll-behavior-y: none;
   background: var(--fondo);
   color: var(--texto);
   font-family: "Roboto", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -61,6 +63,12 @@ html, body {
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
 }
+
+html {
+  scroll-padding-top: calc(var(--alto-barra) + env(safe-area-inset-top) + 12px);
+}
+
+body { min-height: 100dvh; }
 
 body.sin-scroll { overflow: hidden; }
 
@@ -74,7 +82,7 @@ body.sin-scroll { overflow: hidden; }
   align-items: center;
   gap: 4px;
   min-height: calc(var(--alto-barra) + env(safe-area-inset-top));
-  padding: calc(8px + env(safe-area-inset-top)) 12px 8px 4px;
+  padding: calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 8px calc(4px + env(safe-area-inset-left));
   background: var(--barra-fondo);
   color: var(--barra-texto);
   border-bottom: 1px solid var(--barra-borde);
@@ -143,7 +151,9 @@ body.sin-scroll { overflow: hidden; }
   transform: translateX(-105%);
   transition: transform 0.24s cubic-bezier(0.2, 0, 0, 1);
   padding-top: env(safe-area-inset-top);
+  padding-right: env(safe-area-inset-right);
   padding-bottom: env(safe-area-inset-bottom);
+  padding-left: env(safe-area-inset-left);
 }
 .drawer.abierto { transform: translateX(0); }
 
@@ -205,7 +215,7 @@ body.sin-scroll { overflow: hidden; }
 .menu-item {
   display: block;
   width: 100%;
-  min-height: 44px;
+  min-height: 48px;
   padding: 10px 14px 10px 36px;
   border: 0;
   border-radius: 14px;
@@ -248,7 +258,7 @@ body.sin-scroll { overflow: hidden; }
 .contenido {
   max-width: 560px;
   margin: 0 auto;
-  padding: 16px 14px 32px;
+  padding: 16px calc(14px + env(safe-area-inset-right)) 32px calc(14px + env(safe-area-inset-left));
 }
 
 .intro {
@@ -385,7 +395,7 @@ body.sin-scroll { overflow: hidden; }
   cursor: pointer;
   color: var(--marca);
   font-weight: 700;
-  min-height: 36px;
+  min-height: 44px;
   display: flex;
   align-items: center;
   border-radius: 10px;
@@ -400,7 +410,7 @@ body.sin-scroll { overflow: hidden; }
 
 .limpiar {
   margin-top: 14px;
-  min-height: 44px;
+  min-height: 48px;
   border: 1px solid var(--borde);
   background: transparent;
   color: var(--suave);
@@ -434,7 +444,7 @@ body.sin-scroll { overflow: hidden; }
 .pie-app {
   max-width: 560px;
   margin: 0 auto;
-  padding: 0 16px calc(24px + env(safe-area-inset-bottom));
+  padding: 0 calc(16px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
   color: var(--suave);
   font-size: 0.76rem;
   text-align: center;
@@ -552,11 +562,12 @@ body.sin-scroll { overflow: hidden; }
 
 .vista-previa { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
 .controles-imagen { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.controles-imagen .boton-secundario { min-height: 42px; padding: 8px 14px; font-size: 0.82rem; }
+.controles-imagen .boton-secundario { min-height: 44px; padding: 8px 14px; font-size: 0.82rem; }
 .interruptor {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-height: 44px;
   color: var(--suave);
   font-size: 0.82rem;
   font-weight: 600;
@@ -594,7 +605,7 @@ body.sin-scroll { overflow: hidden; }
   cursor: pointer;
   color: var(--marca);
   font-weight: 700;
-  min-height: 36px;
+  min-height: 44px;
   display: flex;
   align-items: center;
   border-radius: 10px;
@@ -616,7 +627,7 @@ body.sin-scroll { overflow: hidden; }
 
 .resumen-ocr { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 .texto-ocr { margin: 8px 0 4px; font-size: 0.82rem; }
-.texto-ocr summary { cursor: pointer; color: var(--marca); font-weight: 700; min-height: 36px; display: flex; align-items: center; }
+.texto-ocr summary { cursor: pointer; color: var(--marca); font-weight: 700; min-height: 44px; display: flex; align-items: center; }
 .texto-ocr pre {
   margin: 4px 0 0;
   padding: 10px;
@@ -702,8 +713,9 @@ body.sin-scroll { overflow: hidden; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 44px;
+  height: 44px;
+  margin: -8px -4px -8px 0;
   border: 0;
   border-radius: 999px;
   background: transparent;

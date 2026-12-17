@@ -1,6 +1,6 @@
 import * as F from './formulas.js';
 import { REFERENCIAS, NOTAS_EVIDENCIA } from './referencias.js';
-import { montarEscaner } from './escaner.js?v=15';
+import { montarEscaner } from './escaner.js?v=16';
 
 /* ------------------------------------------------------------------ utilidades */
 
@@ -644,6 +644,8 @@ function crearTarjeta(item) {
       input.type = 'text';
       input.inputMode = 'decimal';
       input.autocomplete = 'off';
+      input.autocapitalize = 'off';
+      input.spellcheck = false;
       if (c.ph) input.placeholder = c.ph;
     }
     input.dataset.k = c.k;
@@ -750,26 +752,49 @@ function iniciar() {
   const porId = new Map();
   GRUPOS.forEach((g) => g.items.forEach((it) => porId.set(it.id, { item: it, grupo: g })));
 
+  let drawerEnHistorial = false;
   const abrirDrawer = () => {
+    if (drawer.classList.contains('abierto')) return;
     drawer.classList.add('abierto');
     overlay.classList.add('abierto');
     drawer.setAttribute('aria-hidden', 'false');
     botonAbrir.setAttribute('aria-expanded', 'true');
     document.body.classList.add('sin-scroll');
+    // Entrada propia en el historial para que el gesto de volver de Android
+    // (predictive back) cierre el menú en vez de salir de la app.
+    try {
+      history.pushState({ ...(history.state || {}), calcrespDrawer: true }, '', location.href);
+      drawerEnHistorial = true;
+    } catch (e) {
+      drawerEnHistorial = false;
+    }
   };
-  const cerrarDrawer = () => {
+  const cerrarDrawer = ({ desdeHistorial = false, conservarEntrada = false } = {}) => {
+    if (!drawer.classList.contains('abierto') && !drawerEnHistorial) return;
     drawer.classList.remove('abierto');
     overlay.classList.remove('abierto');
     drawer.setAttribute('aria-hidden', 'true');
     botonAbrir.setAttribute('aria-expanded', 'false');
     document.body.classList.remove('sin-scroll');
+    if (drawerEnHistorial) {
+      drawerEnHistorial = false;
+      if (!desdeHistorial && !conservarEntrada) {
+        try { history.back(); } catch (e) { /* sin historial */ }
+      }
+    }
   };
 
   botonAbrir.addEventListener('click', abrirDrawer);
-  botonCerrar.addEventListener('click', cerrarDrawer);
-  overlay.addEventListener('click', cerrarDrawer);
+  botonCerrar.addEventListener('click', () => cerrarDrawer());
+  overlay.addEventListener('click', () => cerrarDrawer());
+  window.addEventListener('popstate', () => {
+    if (drawerEnHistorial || drawer.classList.contains('abierto')) {
+      drawerEnHistorial = false;
+      cerrarDrawer({ desdeHistorial: true });
+    }
+  });
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') cerrarDrawer();
+    if (e.key === 'Escape' && drawer.classList.contains('abierto')) cerrarDrawer();
   });
 
   // Acceso directo al escáner (OCR local + visión opcional en la nube).
@@ -883,7 +908,7 @@ function iniciar() {
         try { localStorage.setItem('calcresp.ultimo', id); } catch (e) { /* sin almacenamiento */ }
       }
     }
-    cerrarDrawer();
+    cerrarDrawer({ conservarEntrada: true });
     window.scrollTo(0, 0);
     if (location.hash !== `#/${id}`) history.replaceState(null, '', `#/${id}`);
   };

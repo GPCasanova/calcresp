@@ -1,4 +1,4 @@
-const CACHE = 'calcresp-v15';
+const CACHE = 'calcresp-v16';
 const NUCLEO = [
   './',
   './index.html',
@@ -17,6 +17,7 @@ const NUCLEO = [
   './iconos/icon-192.png',
   './iconos/icon-512.png',
   './iconos/icon-maskable-512.png',
+  './iconos/icon-mono-512.png',
 ];
 // El motor OCR pesa ~6,8 MB. Se cachea como mejor esfuerzo: si falla una
 // descarga, la app y el resto del modo offline deben instalarse igualmente.

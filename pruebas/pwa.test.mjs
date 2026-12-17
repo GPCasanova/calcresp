@@ -1,0 +1,44 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
+const leer = (rel) => readFileSync(join(raiz, rel), 'utf8');
+
+test('PWA preparada para Android 17: edge-to-edge, safe-area y gesto de volver', () => {
+  const html = leer('index.html');
+  const css = leer('styles.css');
+  const app = leer('app.js');
+  const sw = leer('sw.js');
+  const manifest = JSON.parse(leer('manifest.webmanifest'));
+
+  // Viewport edge-to-edge y teclado que redimensiona el contenido.
+  assert.match(html, /viewport-fit=cover/);
+  assert.match(html, /interactive-widget=resizes-content/);
+  assert.match(html, /mobile-web-app-capable/);
+
+  // Manifest instalable con icono temático y accesos directos de Android.
+  assert.equal(manifest.id, './');
+  assert.ok(manifest.display_override.includes('standalone'));
+  assert.ok(manifest.shortcuts.some((s) => s.url.endsWith('#/escaner')));
+  const mono = manifest.icons.find((i) => i.purpose === 'monochrome');
+  assert.ok(mono, 'falta el icono monocromo para iconos temáticos de Android');
+  for (const icono of manifest.icons) {
+    assert.ok(existsSync(join(raiz, icono.src)), `no existe ${icono.src}`);
+  }
+  assert.match(sw, /iconos\/icon-mono-512\.png/);
+
+  // Safe-area en los cuatro bordes y sin rebote de pull-to-refresh.
+  assert.match(css, /overscroll-behavior-y:\s*none/);
+  assert.match(css, /env\(safe-area-inset-left\)/);
+  assert.match(css, /env\(safe-area-inset-right\)/);
+  assert.match(css, /env\(safe-area-inset-top\)/);
+  assert.match(css, /env\(safe-area-inset-bottom\)/);
+
+  // El menú lateral usa el historial para que el gesto de volver lo cierre.
+  assert.match(app, /history\.pushState\([\s\S]{0,120}calcrespDrawer/);
+  assert.match(app, /addEventListener\('popstate'/);
+  assert.match(app, /cerrarDrawer\(\{ conservarEntrada: true \}\)/);
+});
