@@ -46,7 +46,8 @@ Menú lateral → **Escanear gasometría o monitor**.
    ([Google AI Studio](https://aistudio.google.com/apikey)) y guardarla solo en el
    `localStorage` de ese navegador; la clave nunca se incluye en la app ni en el
    repositorio. Tras hacer una foto aparece el botón para enviar la imagen directamente
-   a Google Gemini, siempre con consentimiento explícito. La clave se puede borrar con
+   a Google Gemini, siempre con consentimiento explícito. Si un modelo está saturado,
+   la app prueba automáticamente los modelos alternativos. La clave se puede borrar con
    **Borrar clave** y no debe guardarse en teléfonos compartidos. También se puede
    configurar un proxy propio con el meta `calcresp-vision-endpoint` de `index.html`
    (ver `servidor/`); el proxy no guarda la imagen.

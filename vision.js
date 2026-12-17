@@ -4,12 +4,12 @@
 //       <meta name="calcresp-vision-endpoint" content="https://tu-proxy">
 //  2. Gemini directo con la clave API del usuario (se guarda solo en el
 //     localStorage de este dispositivo; nunca en el repositorio).
-import { normalizarCampos } from './parser.js?v=12';
+import { normalizarCampos } from './parser.js?v=13';
 
 const CLAVE_GEMINI = 'calcresp-gemini-key';
 const MODELO_GEMINI = 'calcresp-gemini-model';
 export const MODELO_GEMINI_POR_DEFECTO = 'gemini-3.8-flash';
-const MODELOS_RESPALDO = ['gemini-3.8-flash', 'gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.0-flash'];
+const MODELOS_RESPALDO = ['gemini-3.8-flash', 'gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'];
 
 function almacen() {
   try {
@@ -241,18 +241,23 @@ export async function analizarConVision(imagenDataUrl, tipo = 'auto') {
     } catch (e) {
       ultimoError = e;
       const mensaje = String(e?.message || '');
-      const esModelo = e?.status === 404 || /modelo?.*(no encontrado|not found|not supported|not available|does not exist)/i.test(mensaje);
+      const saturado = e?.status === 503 || /high demand|overloaded|try again later|temporarily|capacity/i.test(mensaje);
+      const esModelo = e?.status === 404 || saturado || /modelo?.*(no encontrado|not found|not supported|not available|does not exist)/i.test(mensaje);
       if ([400, 401, 403].includes(e?.status) && /api key|api_key|api key not valid|permission_denied/i.test(mensaje)) {
         throw new Error('La clave API de Gemini no es válida. Revísala o genera una nueva en Google AI Studio.');
       }
       if (e?.status === 403 && /referer|origin|referrer|blocked/i.test(mensaje)) {
         throw new Error('Google bloqueó la petición desde este navegador. Revisa las restricciones de la clave en Google AI Studio.');
       }
-      if (e?.status === 429) {
+      if (e?.status === 429 && !saturado) {
         throw new Error('Gemini ha alcanzado el límite o la cuota de tu clave. Espera unos minutos o revisa tu plan.');
       }
       if (!esModelo) throw e;
     }
   }
-  throw new Error(`Ningún modelo de Gemini está disponible con esta clave (${ultimoError?.message || 'error'}).`);
+  const motivo = String(ultimoError?.message || 'error');
+  if (ultimoError?.status === 503 || /high demand|overloaded|try again later|temporarily|capacity/i.test(motivo)) {
+    throw new Error('Gemini está saturado en este momento. Espera un minuto y vuelve a intentarlo; mientras tanto puedes usar el OCR local o corregir los campos a mano.');
+  }
+  throw new Error(`Ningún modelo de Gemini está disponible con esta clave (${motivo}).`);
 }

@@ -146,6 +146,41 @@ test('consulta Gemini probando modelos alternativos si el primero no existe', as
   assert.equal(leerModeloGemini(), 'gemini-flash-latest');
 });
 
+test('reintenta con otro modelo cuando Gemini está saturado por alta demanda', async () => {
+  guardarClaveGemini('clave-de-prueba');
+  const llamadas = [];
+  globalThis.fetch = async (url) => {
+    llamadas.push(String(url));
+    if (String(url).includes(MODELO_GEMINI_POR_DEFECTO)) {
+      return respuesta(429, {
+        error: {
+          message: 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.',
+          status: 'RESOURCE_EXHAUSTED',
+        },
+      });
+    }
+    return respuesta(200, {
+      candidates: [{ content: { parts: [{ text: '{"tipo":"gasometria","campos":{"ph":7.35}}' }] } }],
+    });
+  };
+
+  const resultado = await analizarConVision('data:image/jpeg;base64,QUJD', 'auto');
+  assert.equal(resultado.campos.ph.valor, 7.35);
+  assert.equal(llamadas.length, 2);
+  assert.equal(leerModeloGemini(), 'gemini-flash-latest');
+});
+
+test('avisa de saturación si todos los modelos de respaldo fallan', async () => {
+  guardarClaveGemini('clave-de-prueba');
+  globalThis.fetch = async () => respuesta(503, {
+    error: { message: 'This model is currently experiencing high demand.', status: 'UNAVAILABLE' },
+  });
+  await assert.rejects(
+    () => analizarConVision('data:image/jpeg;base64,QUJD'),
+    /Gemini está saturado/,
+  );
+});
+
 test('informa de clave inválida, cuota agotada o ausencia de clave', async () => {
   await assert.rejects(
     () => analizarConVision('data:image/jpeg;base64,QUJD'),

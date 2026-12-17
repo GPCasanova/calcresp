@@ -35,7 +35,7 @@ URL: `https://<usuario>.github.io/calcresp/`.
 ## Comprobar antes de publicar
 
 ```bash
-node --test pruebas/        # 47 pruebas
+node --test pruebas/        # 49 pruebas
 python3 -m http.server 8099 # revisar en el navegador
 ```
 
