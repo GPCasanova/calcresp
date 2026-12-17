@@ -110,6 +110,39 @@ Hb 125`);
   assert.equal(valor(r, 'hb'), 12.5);
 });
 
+test('tolera O leída como 0 y tablas con barras (gasometría real de Tesseract)', () => {
+  const r = parsear(`pH | 7,31
+Pa02 | 78 | mmHg
+PaC02 | 42 | mmHg
+HC03 | 21,5 | mEq/L
+BE | -4,2
+Sa02 | 95,1 | %
+Sp02 | 96
+Hb | 13,1
+Na | 139
+K | 4,1
+Cl | 104
+Ca | 1,15
+Lactato | 1,8
+Fi02 | 35`);
+  assert.equal(r.tipo, 'gasometria');
+  assert.equal(valor(r, 'ph'), 7.31);
+  assert.equal(valor(r, 'pao2'), 78);
+  assert.equal(valor(r, 'paco2'), 42);
+  assert.equal(valor(r, 'hco3'), 21.5);
+  assert.equal(valor(r, 'be'), -4.2);
+  assert.equal(valor(r, 'sao2'), 95.1);
+  assert.equal(valor(r, 'spo2'), 96);
+  assert.equal(valor(r, 'hb'), 13.1);
+  assert.equal(valor(r, 'na'), 139);
+  assert.equal(valor(r, 'k'), 4.1);
+  assert.equal(valor(r, 'cl'), 104);
+  assert.equal(valor(r, 'ca'), 1.15);
+  assert.equal(valor(r, 'lactato'), 1.8);
+  assert.equal(valor(r, 'fio2'), 35);
+  assert.equal(Object.keys(r.campos).length, 14);
+});
+
 test('marca valores fuera de rango fisiológico como alerta', () => {
   const r = parsear('pH 9.2\nPEEP 80\nFiO2 250');
   assert.equal(r.campos.ph.alerta, 'fuera de rango');

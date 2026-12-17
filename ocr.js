@@ -14,7 +14,7 @@ async function obtenerWorker() {
   if (cargando) return cargando;
 
   cargando = (async () => {
-    const modulo = await import('./vendor/tesseract/tesseract.esm.min.js?v=8');
+    const modulo = await import('./vendor/tesseract/tesseract.esm.min.js?v=9');
     const Tesseract = modulo.default || modulo;
     const base = baseUrl();
 
@@ -48,14 +48,16 @@ async function obtenerWorker() {
 }
 
 // imagen: File, Blob, dataURL, HTMLCanvasElement o ImageBitmap aceptado por Tesseract.
+// opciones.psm: modo de segmentación (6 bloque uniforme, 11 texto disperso/tablas).
 // Devuelve { texto, confianza } donde confianza es 0–100 (o null).
-export async function reconocer(imagen, onProgreso) {
+export async function reconocer(imagen, onProgreso, opciones = {}) {
   progresoActual = (m) => {
     if (typeof onProgreso === 'function') onProgreso(m);
   };
   try {
     onProgreso?.({ status: 'cargando motor OCR', progress: 0 });
     const w = await obtenerWorker();
+    await w.setParameters({ tessedit_pageseg_mode: String(opciones.psm || '6') });
     const { data } = await w.recognize(imagen);
     return {
       texto: data?.text || '',

@@ -2,7 +2,7 @@
 // → confirmación editable → cálculos automáticos y sugerencias de datos manuales.
 import { parsear, CAMPOS } from './parser.js';
 import { analizar, CAMPOS_POR_TIPO } from './motor.js';
-import { reconocer } from './ocr.js?v=8';
+import { reconocer } from './ocr.js?v=9';
 import { analizarConVision, endpointVision, visionDisponible } from './vision.js';
 import { REFERENCIAS } from './referencias.js';
 
@@ -360,10 +360,27 @@ export function montarEscaner(contenedor, { onAbrirCalculadora } = {}) {
       mostrarEstado('Cargando motor OCR…', 0);
       const res = await reconocer(canvas, (m) => {
         if (!destruido) traducirProgreso(m);
-      });
+      }, { psm: '6' });
       if (destruido) return;
-      ocr = res;
-      parsed = parsear(res.texto);
+      let mejor = parsear(res.texto);
+      let lectura = res;
+
+      // Si el bloque uniforme no encuentra suficientes campos, reintenta en modo
+      // disperso/tabla (útil para impresiones con columnas y pantallas de monitor).
+      if (Object.keys(mejor.campos).length < 4) {
+        mostrarEstado('Reintentando lectura en modo tabla…', 0.15);
+        const resTabla = await reconocer(canvas, (m) => {
+          if (!destruido) traducirProgreso(m);
+        }, { psm: '11' });
+        if (destruido) return;
+        const parsedTabla = parsear(resTabla.texto);
+        if (Object.keys(parsedTabla.campos).length > Object.keys(mejor.campos).length) {
+          mejor = parsedTabla;
+          lectura = resTabla;
+        }
+      }
+      ocr = lectura;
+      parsed = mejor;
       origen = 'local';
       // Si el usuario forzó un tipo, se respeta para la edición; si no, manda el parser.
       tipoMostrado = selectTipo.value === 'auto' ? parsed.tipo : selectTipo.value;
@@ -438,6 +455,7 @@ export function montarEscaner(contenedor, { onAbrirCalculadora } = {}) {
     preTexto.textContent = ocr?.texto || '(sin texto)';
 
     const nDetectados = Object.keys(parsed?.campos || {}).length;
+    detallesTexto.open = nDetectados < 4;
     const conf = ocr?.confianza;
     const confBaja = conf !== null && conf !== undefined && conf < 70;
     const chip = el('span', `chip ${nDetectados === 0 ? 'chip-sin-validar' : confBaja ? 'chip-adultos' : 'chip-pediatrico'}`,
