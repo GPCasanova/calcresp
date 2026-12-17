@@ -1,4 +1,4 @@
-const CACHE = 'calcresp-v4';
+const CACHE = 'calcresp-v5';
 const ARCHIVOS = [
   './',
   './index.html',
@@ -21,25 +21,46 @@ self.addEventListener('install', (evento) => {
 
 self.addEventListener('activate', (evento) => {
   evento.waitUntil(
-    caches.keys().then((claves) =>
-      Promise.all(claves.filter((k) => k !== CACHE).map((k) => caches.delete(k)))
-    ).then(() => self.clients.claim())
+    caches.keys()
+      .then((claves) => Promise.all(claves.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
   );
 });
 
 self.addEventListener('fetch', (evento) => {
   const { request } = evento;
   if (request.method !== 'GET') return;
+
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+
+  // Navegación: red primero, caché como respaldo (así los cambios se ven al recargar).
+  if (request.mode === 'navigate') {
+    evento.respondWith(
+      fetch(request)
+        .then((respuesta) => {
+          const copia = respuesta.clone();
+          caches.open(CACHE).then((cache) => cache.put('./index.html', copia));
+          return respuesta;
+        })
+        .catch(() => caches.match('./index.html').then((r) => r || caches.match('./')))
+    );
+    return;
+  }
+
+  // Recursos: sirve la copia y actualízala en segundo plano.
   evento.respondWith(
     caches.match(request).then((guardado) => {
-      if (guardado) return guardado;
-      return fetch(request).then((respuesta) => {
-        if (respuesta && respuesta.ok && new URL(request.url).origin === self.location.origin) {
-          const copia = respuesta.clone();
-          caches.open(CACHE).then((cache) => cache.put(request, copia));
-        }
-        return respuesta;
-      }).catch(() => caches.match('./index.html'));
+      const red = fetch(request)
+        .then((respuesta) => {
+          if (respuesta && respuesta.ok) {
+            const copia = respuesta.clone();
+            caches.open(CACHE).then((cache) => cache.put(request, copia));
+          }
+          return respuesta;
+        })
+        .catch(() => guardado);
+      return guardado || red;
     })
   );
 });
