@@ -41,9 +41,15 @@ Menú lateral → **Escanear gasometría o monitor**.
    prueban varios modos de segmentación (bloque, tabla, texto disperso); los resultados se
    fusionan para recuperar parámetros que una sola pasada no detecta. Si aun así faltan
    valores, el botón **Mejorar lectura con OCR profundo** prueba todas las variantes.
-3. **Visión en la nube (opcional)**: si se configura el proxy de `servidor/` en el meta
-   `calcresp-vision-endpoint` de `index.html`, aparece el botón para enviar la imagen
-   tras un consentimiento explícito. El proxy no guarda la imagen.
+3. **Visión en la nube (opcional)**: desactivada por defecto. En el paso 1 se puede
+   abrir **Visión en la nube con Gemini (opcional)**, pegar una clave API de Gemini
+   ([Google AI Studio](https://aistudio.google.com/apikey)) y guardarla solo en el
+   `localStorage` de ese navegador; la clave nunca se incluye en la app ni en el
+   repositorio. Tras hacer una foto aparece el botón para enviar la imagen directamente
+   a Google Gemini, siempre con consentimiento explícito. La clave se puede borrar con
+   **Borrar clave** y no debe guardarse en teléfonos compartidos. También se puede
+   configurar un proxy propio con el meta `calcresp-vision-endpoint` de `index.html`
+   (ver `servidor/`); el proxy no guarda la imagen.
 4. **Confirmación obligatoria**: todos los campos del tipo detectado son editables, con
    aviso en ámbar si el valor queda fuera de rango fisiológico o la confianza del OCR es baja.
 5. **Cálculos automáticos**: según los datos presentes se ejecutan P/F, S/F, gradiente A-a,
@@ -52,8 +58,9 @@ Menú lateral → **Escanear gasometría o monitor**.
    edad, Pplat, flujo, etc.) se sugieren como campos manuales y recalculan al añadirlos.
 
 El parser (`parser.js`) y el motor (`motor.js`) son funciones puras con pruebas propias.
-Para activar la visión en la nube, despliega `servidor/` como Space de Hugging Face y
-rellena el meta indicado; ver `servidor/README.md`.
+La visión con Gemini no necesita servidor ni despliegue adicional. Como alternativa,
+`servidor/` contiene un proxy FastAPI (Space Docker de Hugging Face, que actualmente
+puede requerir plan PRO); ver `servidor/README.md`.
 
 ## Uso local
 
@@ -83,7 +90,7 @@ parser.js             extracción/normalización de texto OCR (gasometría y mon
 motor.js              cálculos automáticos y sugerencias de datos faltantes
 ocr.js                Tesseract.js en worker (local)
 preprocesar.js        variantes de imagen para OCR (gris, binarización adaptativa, inversión)
-vision.js             cliente opcional del proxy de visión
+vision.js             cliente opcional de visión (Gemini con clave local o proxy)
 vendor/tesseract/     motor OCR y modelo inglés precacheados
 servidor/             Space FastAPI opcional para visión en la nube
 manifest.webmanifest  metadatos PWA

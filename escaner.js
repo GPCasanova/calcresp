@@ -1,11 +1,21 @@
 // Flujo de escaneo híbrido: foto → OCR local (o visión en nube con permiso)
 // → confirmación editable → cálculos automáticos y sugerencias de datos manuales.
-import { parsear, CAMPOS, fusionarParses } from './parser.js?v=11';
-import { analizar, CAMPOS_POR_TIPO } from './motor.js?v=11';
-import { reconocer } from './ocr.js?v=11';
-import { analizarConVision, endpointVision, visionDisponible } from './vision.js?v=11';
-import { REFERENCIAS } from './referencias.js?v=11';
-import { canvasVariante } from './preprocesar.js?v=11';
+import { parsear, CAMPOS, fusionarParses } from './parser.js?v=12';
+import { analizar, CAMPOS_POR_TIPO } from './motor.js?v=12';
+import { reconocer } from './ocr.js?v=12';
+import {
+  analizarConVision,
+  borrarClaveGemini,
+  endpointVision,
+  guardarClaveGemini,
+  imagenParaNube,
+  leerClaveGemini,
+  leerModeloGemini,
+  modoVision,
+  visionDisponible,
+} from './vision.js?v=12';
+import { REFERENCIAS } from './referencias.js?v=12';
+import { canvasVariante } from './preprocesar.js?v=12';
 
 const refsPorId = new Map(REFERENCIAS.map((r) => [r.id, r]));
 const el = (tag, cls, texto) => {
@@ -177,6 +187,50 @@ export function montarEscaner(contenedor, { onAbrirCalculadora } = {}) {
   cajaNube.append(bNube, avisoNube);
   paso1.appendChild(cajaNube);
 
+  // Configuración de Gemini: la clave se guarda solo en este navegador.
+  const configVision = el('details', 'caja-nube config-vision');
+  configVision.hidden = Boolean(endpointVision());
+  const sumConfigVision = el('summary', 'config-vision-titulo', 'Visión en la nube con Gemini (opcional)');
+  configVision.appendChild(sumConfigVision);
+  configVision.appendChild(el('p', 'nota',
+    'Opcional: guarda tu clave API de Gemini solo en este dispositivo para enviar una imagen a Google cuando el OCR local no baste. ' +
+    'La clave no se incluye en la app ni se sube a GitHub. No la guardes en un teléfono compartido.'));
+  const enlaceClave = el('p', 'nota');
+  enlaceClave.append('Puedes obtener o revisar tu clave en ');
+  const aClave = document.createElement('a');
+  aClave.href = 'https://aistudio.google.com/apikey';
+  aClave.target = '_blank';
+  aClave.rel = 'noopener';
+  aClave.textContent = 'Google AI Studio';
+  enlaceClave.append(aClave, '.');
+  configVision.appendChild(enlaceClave);
+
+  const campoClave = el('label', 'campo');
+  campoClave.appendChild(el('span', 'etiqueta', 'Clave API de Gemini'));
+  const inputClave = document.createElement('input');
+  inputClave.type = 'password';
+  inputClave.id = 'clave-gemini';
+  inputClave.placeholder = 'Pega tu clave API';
+  inputClave.autocomplete = 'off';
+  inputClave.spellcheck = false;
+  inputClave.setAttribute('autocapitalize', 'off');
+  inputClave.setAttribute('autocorrect', 'off');
+  campoClave.appendChild(inputClave);
+  configVision.appendChild(campoClave);
+
+  const estadoClave = el('p', 'nota', '');
+  configVision.appendChild(estadoClave);
+  const accionesClave = el('div', 'escaner-acciones');
+  const bGuardarClave = el('button', 'boton-secundario', 'Guardar en este dispositivo');
+  bGuardarClave.type = 'button';
+  bGuardarClave.id = 'guardar-clave-gemini';
+  const bBorrarClave = el('button', 'boton-secundario', 'Borrar clave');
+  bBorrarClave.type = 'button';
+  bBorrarClave.id = 'borrar-clave-gemini';
+  accionesClave.append(bGuardarClave, bBorrarClave);
+  configVision.appendChild(accionesClave);
+  paso1.appendChild(configVision);
+
   // Consentimiento para enviar la imagen al proxy de visión.
   const consentimiento = el('div', 'consentimiento');
   consentimiento.hidden = true;
@@ -258,20 +312,47 @@ export function montarEscaner(contenedor, { onAbrirCalculadora } = {}) {
 
   // ------------------------------------------------------------------ lógica
 
+  function actualizarConfigVision(mensaje = '') {
+    if (configVision.hidden) return;
+    const clave = leerClaveGemini();
+    const activa = modoVision() === 'gemini';
+    sumConfigVision.textContent = activa
+      ? 'Visión en la nube con Gemini activada'
+      : 'Visión en la nube con Gemini (opcional)';
+    if (mensaje) {
+      estadoClave.textContent = mensaje;
+    } else if (clave) {
+      estadoClave.textContent = `Clave guardada en este navegador. Modelo: ${leerModeloGemini()}. Las imágenes solo se envían si aceptas el consentimiento.`;
+    } else {
+      estadoClave.textContent = 'Sin clave guardada. El OCR local sigue siendo la opción por defecto y funciona sin conexión.';
+    }
+    bBorrarClave.disabled = !clave;
+  }
+
   function actualizarNube() {
     const disponible = visionDisponible();
+    const modo = modoVision();
     const mostrar = disponible && Boolean(canvas) && !ocupado;
     cajaNube.hidden = !mostrar;
     cajaNube2.hidden = !(disponible && !ocupado && parsed);
     const nCampos = Object.keys(parsed?.campos || {}).length;
     cajaReintento.hidden = !(origen === 'local' && parsed && nCampos < 9 && !ocupado);
-    if (disponible) {
+    if (modo === 'proxy') {
       let host = 'servicio configurado';
       try { host = new URL(endpointVision()).host; } catch (e) { /* nada */ }
+      bNube.textContent = 'Analizar con visión en la nube';
+      bNube2.textContent = '¿No se lee bien? Probar visión en la nube';
       avisoNube.textContent = `Opcional: envía la imagen a ${host} si el OCR local no basta. Solo se envía tras tu autorización.`;
+    } else if (modo === 'gemini') {
+      bNube.textContent = 'Analizar con visión en la nube (Gemini)';
+      bNube2.textContent = '¿No se lee bien? Probar visión en la nube (Gemini)';
+      avisoNube.textContent = 'Opcional: envía la imagen directamente a Google Gemini si el OCR local no basta. La clave se queda en este dispositivo y solo se envía tras tu autorización.';
     } else {
-      avisoNube.textContent = 'Visión en la nube no configurada en esta instalación.';
+      bNube.textContent = 'Analizar con visión en la nube';
+      bNube2.textContent = '¿No se lee bien? Probar visión en la nube';
+      avisoNube.textContent = 'Visión en la nube no configurada. Añade tu clave de Gemini arriba si quieres activarla.';
     }
+    actualizarConfigVision();
   }
 
   function liberarImagen() {
@@ -492,11 +573,19 @@ export function montarEscaner(contenedor, { onAbrirCalculadora } = {}) {
 
   function solicitarNube() {
     if (!canvas || !visionDisponible()) return;
-    let host = 'el servicio configurado';
-    try { host = new URL(endpointVision()).host; } catch (e) { /* nada */ }
-    txtConsentimiento.textContent =
-      `Se enviará la imagen (sin recortar datos identificativos si no los tapaste) a ${host} para extraer los valores. ` +
-      'El proxy no almacena la imagen. Solo se envía si aceptas; el OCR local seguirá disponible sin conexión.';
+    if (modoVision() === 'gemini') {
+      txtConsentimiento.textContent =
+        'Se enviará la imagen (sin recortar datos identificativos si no los tapaste) directamente a Google Gemini ' +
+        '(generativelanguage.googleapis.com) usando la clave guardada en este dispositivo, para extraer los valores. ' +
+        'Google procesa la imagen según sus condiciones; CalcResp no la envía a ningún otro servidor. ' +
+        'Solo se envía si aceptas; el OCR local seguirá disponible sin conexión.';
+    } else {
+      let host = 'el servicio configurado';
+      try { host = new URL(endpointVision()).host; } catch (e) { /* nada */ }
+      txtConsentimiento.textContent =
+        `Se enviará la imagen (sin recortar datos identificativos si no los tapaste) a ${host} para extraer los valores. ` +
+        'El proxy no almacena la imagen. Solo se envía si aceptas; el OCR local seguirá disponible sin conexión.';
+    }
     consentimiento.hidden = false;
     consentimiento.scrollIntoView?.({ block: 'nearest' });
   }
@@ -509,8 +598,9 @@ export function montarEscaner(contenedor, { onAbrirCalculadora } = {}) {
     bNube.disabled = true;
     bNube2.disabled = true;
     try {
-      mostrarEstado('Enviando imagen al servicio de visión…', null);
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+      const destino = modoVision() === 'gemini' ? 'Google Gemini' : 'el servicio de visión';
+      mostrarEstado(`Enviando imagen a ${destino}…`, null);
+      const dataUrl = await imagenParaNube(canvas.toDataURL('image/jpeg', 0.85), 1600, 0.85);
       const res = await analizarConVision(dataUrl, selectTipo.value);
       if (destruido) return;
       ocr = { texto: res.texto || '', confianza: null };
@@ -759,6 +849,22 @@ export function montarEscaner(contenedor, { onAbrirCalculadora } = {}) {
   bNube2.addEventListener('click', solicitarNube);
   bCancelarNube.addEventListener('click', () => { consentimiento.hidden = true; });
   bAceptarNube.addEventListener('click', enviarNube);
+  bGuardarClave.addEventListener('click', () => {
+    const clave = inputClave.value.trim();
+    if (!clave) {
+      actualizarConfigVision('Pega una clave API de Gemini antes de guardar.');
+      inputClave.focus();
+      return;
+    }
+    guardarClaveGemini(clave);
+    inputClave.value = '';
+    actualizarNube();
+  });
+  bBorrarClave.addEventListener('click', () => {
+    borrarClaveGemini();
+    inputClave.value = '';
+    actualizarNube();
+  });
 
   actualizarNube();
 

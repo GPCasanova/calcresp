@@ -590,6 +590,21 @@ body.sin-scroll { overflow: hidden; }
   border-radius: 14px;
 }
 .caja-nube .nota { margin: 0; }
+.caja-nube summary {
+  cursor: pointer;
+  color: var(--marca);
+  font-weight: 700;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  border-radius: 10px;
+}
+.caja-nube[open] summary { margin-bottom: 2px; }
+.config-vision { display: block; }
+.config-vision > .nota { margin-top: 8px; }
+.config-vision .campo { margin: 8px 0; }
+.config-vision .escaner-acciones { margin-top: 10px; }
+.config-vision a { color: var(--marca); font-weight: 700; }
 .consentimiento {
   margin-top: 10px;
   padding: 12px;

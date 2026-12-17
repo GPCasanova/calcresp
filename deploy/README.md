@@ -35,7 +35,7 @@ URL: `https://<usuario>.github.io/calcresp/`.
 ## Comprobar antes de publicar
 
 ```bash
-node --test pruebas/        # 14 pruebas
+node --test pruebas/        # 47 pruebas
 python3 -m http.server 8099 # revisar en el navegador
 ```
 
@@ -44,9 +44,18 @@ python3 -m http.server 8099 # revisar en el navegador
 - Los tokens se pasan por variable de entorno; el script no los guarda.
 - `dist/` es un artefacto de publicación: no se versiona.
 
-## Proxy de visión en la nube (opcional)
+## Visión en la nube (opcional)
 
-La PWA usa OCR local por defecto. Para habilitar el botón opcional de visión:
+La PWA usa OCR local por defecto. **No hace falta desplegar nada para usar Gemini**:
+en la app, paso 1 del escáner → **Visión en la nube con Gemini (opcional)**, pega tu
+clave API de [Google AI Studio](https://aistudio.google.com/apikey) y pulsa
+**Guardar en este dispositivo**. La clave queda solo en el `localStorage` del
+navegador y la imagen se envía a Google únicamente tras aceptar el consentimiento.
+No subas la clave al repositorio ni la guardes en un teléfono compartido.
+
+### Proxy propio con Hugging Face (alternativa)
+
+Si prefieres usar un proxy propio en lugar de Gemini:
 
 1. Crea un token en https://huggingface.co/settings/tokens con permiso
    **Make calls to Inference Providers** y escritura/creación de Spaces.

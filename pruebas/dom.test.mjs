@@ -24,6 +24,7 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
   Object.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });
   globalThis.location = dom.window.location;
   globalThis.history = dom.window.history;
+  Object.defineProperty(globalThis, 'localStorage', { value: dom.window.localStorage, configurable: true });
   dom.window.scrollTo = () => {};
 
   const errores = [];
@@ -63,6 +64,21 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
     assert.ok(document.querySelector('.escaner'), 'debe montarse la vista de escaneo');
     assert.ok(document.querySelector('.escaner input[type="file"]'));
     assert.equal(document.querySelectorAll('.escaner .campos input').length, 0, 'sin imagen no hay campos todavía');
+
+    // Configuración local de Gemini: guardar y borrar la clave sin exponerla.
+    const configVision = document.querySelector('.config-vision');
+    assert.ok(configVision && !configVision.hidden, 'debe verse la configuración de Gemini');
+    const inputClave = configVision.querySelector('#clave-gemini');
+    assert.ok(inputClave && inputClave.type === 'password');
+    inputClave.value = 'clave-dom-de-prueba';
+    configVision.querySelector('#guardar-clave-gemini').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+    assert.equal(localStorage.getItem('calcresp-gemini-key'), 'clave-dom-de-prueba');
+    assert.equal(inputClave.value, '');
+    assert.match(configVision.querySelector('summary').textContent, /activada/);
+    assert.match(configVision.textContent, /Clave guardada en este navegador/);
+    configVision.querySelector('#borrar-clave-gemini').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+    assert.equal(localStorage.getItem('calcresp-gemini-key'), null);
+    assert.match(configVision.querySelector('summary').textContent, /opcional/);
 
     // Fuentes no pinta tarjetas
     document.querySelector('.menu-grupo-fuentes .menu-seccion').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));

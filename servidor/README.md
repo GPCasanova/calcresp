@@ -14,6 +14,10 @@ Space Docker mínimo de Hugging Face que actúa de intermediario entre la PWA y 
 modelo de visión mediante los Inference Providers de Hugging Face. La imagen solo
 se reenvía al proveedor del modelo; el proxy no la guarda ni escribe logs con ella.
 
+> **Nota:** Hugging Face puede exigir el plan PRO para alojar Spaces Docker. Si no
+> puedes desplegarlo, usa la visión con Gemini directamente desde la PWA: solo
+> necesitas tu clave API y no hay que configurar este proxy.
+
 ## Requisitos
 
 - Cuenta de Hugging Face.
