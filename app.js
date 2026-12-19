@@ -1,11 +1,11 @@
 import * as F from './formulas.js';
 import { REFERENCIAS, NOTAS_EVIDENCIA } from './referencias.js';
-import { montarEscaner } from './escaner.js?v=23';
-import { montarInicio, montarAjustes } from './inicio.js?v=23';
-import { montarNovedades } from './novedades.js?v=23';
-import { alternarFavorito, esFavorito, registrarReciente, guardarUltimo } from './almacenamiento.js?v=23';
-import { decidirGesto, debeCancelarPorVertical } from './gestos.js?v=23';
-import { TABLAS_REFERENCIA } from './valores.js?v=23';
+import { montarEscaner } from './escaner.js?v=24';
+import { montarInicio, montarAjustes } from './inicio.js?v=24';
+import { montarNovedades } from './novedades.js?v=24';
+import { alternarFavorito, esFavorito, registrarReciente, guardarUltimo } from './almacenamiento.js?v=24';
+import { decidirGesto, debeCancelarPorVertical } from './gestos.js?v=24';
+import { TABLAS_REFERENCIA } from './valores.js?v=24';
 
 /* ------------------------------------------------------------------ utilidades */
 
@@ -256,6 +256,44 @@ const GRUPOS = [
         refs: ['avdsf-yehya', 'espacio-muerto'],
         nota: 'Requiere capnografía y gasometría simultáneas. Valores más altos se asociaron a mortalidad en SDRA pediátrico. No es fiable si el paciente no está intubado o si hay rebreathing.',
       },
+      {
+        id: 'hfov',
+        nombre: 'VAFO: frecuencia inicial orientativa',
+        formula: '≤ 12 kg 10 Hz · 13–20 kg 8 Hz · 21–30 kg 6–7 Hz · > 30 kg 5 Hz · % inspiratorio 33 %',
+        campos: [campoNum({ k: 'peso', label: 'Peso', unidad: 'kg', ph: '12' })],
+        fn: (v) => F.hfovInicial(v),
+        refs: ['hfov-open-lung'],
+        nota: 'Tabla orientativa del PDF para el inicio de la ventilación de alta frecuencia oscilatoria. La estrategia debe individualizarse según la fisiología, el reclutamiento y la PaCO₂; el bias flow mínimo es 20 L/min (20–30 hasta 20 kg y 30–40 entre 20–50 kg).',
+      },
+      {
+        id: 'tiempos-ventilatorios',
+        nombre: 'Tiempos ventilatorios (CR, Ti, Te e I:E)',
+        formula: 'CR = 60 / FR · Ti = CR / divisor I:E · Te = CR − Ti',
+        campos: [
+          campoNum({ k: 'fr', label: 'Frecuencia respiratoria', unidad: 'rpm', ph: '24' }),
+          campoSel({
+            k: 'relacion',
+            label: 'Relación I:E',
+            opciones: [
+              { v: '1:2', l: '1:2' },
+              { v: '1:2.5', l: '1:2,5' },
+              { v: '1:3', l: '1:3' },
+            ],
+          }),
+          campoSel({
+            k: 'grupo',
+            label: 'Grupo de edad',
+            opciones: [
+              { v: 'neonato', l: 'Neonato' },
+              { v: 'pediatrico', l: 'Pediátrico' },
+              { v: 'adulto', l: 'Adulto' },
+            ],
+          }),
+        ],
+        fn: (v) => F.tiemposVentatorios(v),
+        refs: ['tiempos-ventilacion-pediatrica', 'tiempos-inspiratorios-neonato'],
+        nota: 'El tiempo inspiratorio orientativo del PDF es 0,2–0,8 s en neonatos, 0,6–1,2 s en pediatría y 0,8–1,6 s en adultos. Ajusta a la enfermedad, la mecánica y la sedación; el resultado es un cálculo geométrico, no una orden de programación.',
+      },
     ],
   },
   {
@@ -392,6 +430,20 @@ const GRUPOS = [
         fn: (v) => F.presionTranspulmonar(v),
         refs: ['ptp-esofagica'],
         nota: 'Requiere balón esofágico correctamente inflado; Pes representa la presión pleural. En el mismo momento mide la distensión real del pulmón.',
+      },
+      {
+        id: 'paw',
+        nombre: 'Presión media de vía aérea (Paw)',
+        formula: 'Paw = (Ti × PIP + Te × PEEP) / (Ti + Te)',
+        campos: [
+          campoNum({ k: 'ti', label: 'Tiempo inspiratorio', unidad: 's', ph: '0,8' }),
+          campoNum({ k: 'te', label: 'Tiempo espiratorio', unidad: 's', ph: '1,6' }),
+          campoNum({ k: 'pip', label: 'Presión inspiratoria pico (PIP)', unidad: 'cmH₂O', ph: '24' }),
+          campoNum({ k: 'peep', label: 'PEEP', unidad: 'cmH₂O', ph: '6' }),
+        ],
+        fn: (v) => F.presionMediaViaAerea(v),
+        refs: ['paw-teoria'],
+        nota: 'Aproximación a la presión media de vía aérea a partir de una onda rectangular idealizada. La Paw que muestra el ventilador suele ser más fiable para el IO/ISO. Si cambias la FR o el I:E, recalcula Ti y Te antes de usarla.',
       },
     ],
   },
@@ -773,6 +825,121 @@ const GRUPOS = [
         refs: ['calcio-payne', 'calcio-christensen'],
         nota: 'Fórmula derivada en adultos; en niños y situaciones críticas es preferible medir el calcio ionizado. El resultado se muestra también en mmol/L.',
       },
+      {
+        id: 'volumen-sanguineo',
+        nombre: 'Volumen sanguíneo estimado',
+        formula: 'Volumen = peso × mL/kg según grupo de edad',
+        campos: [
+          campoNum({ k: 'peso', label: 'Peso', unidad: 'kg', ph: '18' }),
+          campoSel({
+            k: 'grupo',
+            label: 'Grupo de edad',
+            opciones: [
+              { v: 'prematuro', l: 'Prematuro · 90 mL/kg (PDF 90–105)' },
+              { v: 'termino', l: 'RN a término · 85 mL/kg (revisión 80–90)' },
+              { v: 'lactante', l: '> 1 mes · 75 mL/kg' },
+              { v: 'mayor1', l: '> 1 año · 70 mL/kg (PDF 65–75)' },
+            ],
+          }),
+        ],
+        fn: (v) => F.volumenSanguineo(v),
+        refs: ['volumen-sanguineo-pediatrico', 'volumen-sanguineo-componentes'],
+        nota: 'Estimación orientativa para valorar pérdidas o volumen circulante; no es una indicación de transfusión. Se usa 90 mL/kg en prematuros (PDF 90–105), 85 en el RN a término (revisión 80–90), 75 entre 1 mes y 1 año y 70 en > 1 año (PDF 65–75; revisión > 2 años 70).',
+      },
+      {
+        id: 'equipo-reanimacion',
+        nombre: 'Equipamiento de reanimación por peso',
+        formula: 'Grupos estilo Broselow: Gris 3–5 · Rosa 6–7 · Rojo 8–9 · Morado 10–11 · Amarillo 12–14 · Blanco 15–18 · Azul 19–23 · Naranja 24–29 · Verde 30–36 kg',
+        tipo: 'equipo',
+        refs: ['broselow-equipo', 'broselow-peso'],
+        nota: 'Tabla de suministros adaptada del PDF de Fórmulas de utilidad en pediatría, con grupos de peso estilo Broselow. Verifica la disponibilidad y los tamaños concretos con el material y el protocolo de tu servicio. Si el peso queda fuera de 3–36 kg se muestra el grupo más cercano y se avisa; no sustituye el cálculo de dosis ni la valoración clínica.',
+      },
+      {
+        id: 'fena',
+        nombre: 'Excreción fraccional de sodio (FeNa)',
+        formula: 'FeNa = (Na urinario × Cr sérica) / (Na sérica × Cr urinaria) × 100',
+        campos: [
+          campoNum({ k: 'naU', label: 'Sodio urinario', unidad: 'mEq/L', ph: '40' }),
+          campoNum({ k: 'naS', label: 'Sodio sérico', unidad: 'mEq/L', ph: '140' }),
+          campoNum({ k: 'crU', label: 'Creatinina urinaria', unidad: 'mg/dL', ph: '80' }),
+          campoNum({ k: 'crS', label: 'Creatinina sérica', unidad: 'mg/dL', ph: '0,8' }),
+        ],
+        fn: (v) => F.fena(v),
+        refs: ['fena-pediatrica', 'fena-interpretacion'],
+        nota: 'FeNa < 1 % sugiere avidez renal de sodio (prerrenal o hipovolemia); ≥ 1 % orienta a pérdida renal o lesión tubular. Los diuréticos, las nefropatías pierde-sal y los neonatos (valores basales más altos) reducen su valor discriminativo. En el PDF la razón aparece invertida: la fórmula usada es la estándar.',
+      },
+      {
+        id: 'fek',
+        nombre: 'Excreción fraccional de potasio (FEK)',
+        formula: 'FEK = (K urinario × Cr sérica) / (K sérica × Cr urinaria) × 100',
+        campos: [
+          campoNum({ k: 'kU', label: 'Potasio urinario', unidad: 'mEq/L', ph: '40' }),
+          campoNum({ k: 'kS', label: 'Potasio sérico', unidad: 'mEq/L', ph: '4' }),
+          campoNum({ k: 'crU', label: 'Creatinina urinaria', unidad: 'mg/dL', ph: '80' }),
+          campoNum({ k: 'crS', label: 'Creatinina sérica', unidad: 'mg/dL', ph: '0,8' }),
+        ],
+        fn: (v) => F.fek(v),
+        refs: ['fek-adultos', 'fek-sepsis'],
+        nota: 'Los intervalos de referencia (4–16 % en sujetos sanos) provienen de adultos; no hay un corte pediátrico específico validado. En hipopotasemia, valores > 16 % orientan a pérdida renal de potasio y < 4 % a causa extrarrenal. Interpreta con el potasio sérico, la función renal y los fármacos.',
+      },
+      {
+        id: 'efp',
+        nombre: 'Excreción fraccional de fósforo (EFP)',
+        formula: 'EFP = (P urinario × Cr sérica) / (P sérico × Cr urinaria) × 100',
+        campos: [
+          campoNum({ k: 'pU', label: 'Fósforo urinario', unidad: 'mg/dL', ph: '40' }),
+          campoNum({ k: 'pS', label: 'Fósforo sérico', unidad: 'mg/dL', ph: '4,5' }),
+          campoNum({ k: 'crU', label: 'Creatinina urinaria', unidad: 'mg/dL', ph: '80' }),
+          campoNum({ k: 'crS', label: 'Creatinina sérica', unidad: 'mg/dL', ph: '0,8' }),
+        ],
+        fn: (v) => F.excrecionFraccionalFosforo(v),
+        refs: ['efp-tubular', 'efp-urato-fosfato'],
+        nota: 'Resultado orientativo: no existe un punto de corte pediátrico único para la EFP. Interpreta con la fosfatemia, la PTH, la vitamina D, la función renal y, si está disponible, el TmP/GFR. El PDF no aporta umbrales para este cálculo.',
+      },
+      {
+        id: 'upcr',
+        nombre: 'Índice proteinuria/creatinuria (UPCR)',
+        formula: 'UPCR = proteína urinaria (mg/dL) / creatinina urinaria (mg/dL)',
+        campos: [
+          campoNum({ k: 'proteinuria', label: 'Proteína urinaria', unidad: 'mg/dL', ph: '100' }),
+          campoNum({ k: 'creatinina', label: 'Creatinina urinaria', unidad: 'mg/dL', ph: '50' }),
+        ],
+        fn: (v) => F.indiceProteinuriaCreatinuria(v),
+        refs: ['upcr-pediatrico', 'nefrotico-ipna'],
+        nota: 'Usa preferentemente la primera orina de la mañana. En muestra aislada, ≤ 0,2 mg/mg se considera normal y ≥ 2 mg/mg rango nefrótico (equivalente a > 40 mg/m²/h). Los valores intermedios requieren confirmación con proteinuria de 24 h; interpreta según la edad y el método.',
+      },
+      {
+        id: 'proteinuria-superficie',
+        nombre: 'Proteinuria por superficie corporal',
+        formula: 'Proteinuria = proteína de 24 h (mg) / (SC (m²) × horas)',
+        campos: [
+          campoNum({ k: 'proteinas', label: 'Proteinuria de 24 h', unidad: 'mg', ph: '800' }),
+          campoNum({ k: 'superficie', label: 'Superficie corporal', unidad: 'm²', ph: '0,8' }),
+          campoNum({ k: 'horas', label: 'Horas de recolección', unidad: 'h', ph: '24' }),
+        ],
+        fn: (v) => F.proteinuriaSuperficie(v),
+        refs: ['nefrotico-ipna', 'upcr-pediatrico'],
+        nota: 'Normal < 4 mg/m²/h; ≥ 40 mg/m²/h corresponde a rango nefrótico. En recolecciones parciales se asume que la muestra representa el periodo recolectado: verifica el volumen, la duración y la adherencia a la recolección.',
+      },
+      {
+        id: 'capacidad-vesical',
+        nombre: 'Capacidad vesical esperada',
+        formula: '≥ 1 año: (edad en años + 2) × 30 mL · < 1 año: 2,5 × edad en meses + 38 mL',
+        campos: [
+          campoNum({ k: 'edad', label: 'Edad', unidad: 'años o meses', ph: '6' }),
+          campoSel({
+            k: 'unidad',
+            label: 'Unidad de la edad',
+            opciones: [
+              { v: 'anios', l: 'Años' },
+              { v: 'meses', l: 'Meses' },
+            ],
+          }),
+        ],
+        fn: (v) => F.capacidadVesical(v),
+        refs: ['capacidad-vesical-koff', 'capacidad-vesical-holmdahl'],
+        nota: 'Koff (1983): (edad en años + 2) × 30 mL para ≥ 1 año. Holmdahl (1996), citado por Guerra 2018: 2,5 × edad en meses + 38 mL para < 1 año. El PDF escribe "Mayor 1 año = Edad × 2 × 30" (errata: usar la fórmula de Koff). Es una capacidad esperada, no un volumen de llenado seguro para cistografía.',
+      },
     ],
   },
   {
@@ -820,6 +987,46 @@ const GRUPOS = [
         fn: (v) => F.sipa(v),
         refs: ['sipa-acker', 'sipa-revision'],
         nota: 'Umbrales derivados en trauma pediátrico de 4–16 años; no está validado por debajo de 4 años. Es un signo precoz de shock: no sustituye la valoración clínica ni la presión arterial seriada.',
+      },
+      {
+        id: 'pam',
+        nombre: 'Presión arterial media (PAM)',
+        formula: 'PAM = (PAS + 2 × PAD) / 3 = PAD + (PAS − PAD) / 3',
+        campos: [
+          campoNum({ k: 'sistolica', label: 'Presión arterial sistólica', unidad: 'mmHg', ph: '110' }),
+          campoNum({ k: 'diastolica', label: 'Presión arterial diastólica', unidad: 'mmHg', ph: '60' }),
+        ],
+        fn: (v) => F.presionArterialMedia(v),
+        refs: ['pam-pediatrica'],
+        nota: 'Estimación clásica de la PAM a partir de la presión auscultatoria. En el paciente crítico, la PAM medida de forma invasiva o por oscilometría puede diferir; usa la tendencia, la técnica y el contexto clínico.',
+      },
+      {
+        id: 'ppc',
+        nombre: 'Presión de perfusión cerebral (PPC)',
+        formula: 'PPC = PAM − PIC · PAM = (PAS + 2 × PAD) / 3',
+        campos: [
+          campoNum({ k: 'sistolica', label: 'Presión arterial sistólica', unidad: 'mmHg', ph: '110' }),
+          campoNum({ k: 'diastolica', label: 'Presión arterial diastólica', unidad: 'mmHg', ph: '60' }),
+          campoSel({
+            k: 'grupo',
+            label: 'Grupo de edad',
+            opciones: [
+              { v: 'prematuro', l: 'Neonato pretérmino · objetivo ≥ 30' },
+              { v: 'termino', l: 'Neonato a término · objetivo ≥ 40' },
+              { v: 'lactante', l: '< 1 año · objetivo ≥ 40' },
+              { v: '1-2', l: '1–2 años · objetivo ≥ 45' },
+              { v: '3-4', l: '3–4 años · objetivo ≥ 50' },
+              { v: '5-6', l: '5–6 años · objetivo ≥ 55' },
+              { v: '7-10', l: '7–10 años · objetivo ≥ 60' },
+              { v: '11-15', l: '11–15 años · objetivo ≥ 65' },
+              { v: 'mayor15', l: '> 15 años / adulto · objetivo ≥ 70' },
+            ],
+          }),
+          campoNum({ k: 'pic', label: 'PIC medida (opcional)', unidad: 'mmHg', ph: '15' }),
+        ],
+        fn: (v) => F.presionPerfusionCerebral(v),
+        refs: ['ppc-consenso-2019', 'ppc-tce-edad'],
+        nota: 'Si no se registra PIC se asume el umbral de la edad: 15 mmHg en lactantes, 18 en < 8 años y 20 en > 8 años o adultos. La tabla del PDF propone objetivos de PPC por edad; la evidencia pediátrica de TCE grave propone otros umbrales (40/30 mmHg en 0–5 años, 50/35 en 6–11 y 60/50 en ≥ 12) y recomienda individualizar. La PPC no sustituye la monitorización ni el protocolo de neuroprotección.',
       },
     ],
   },
@@ -1182,6 +1389,127 @@ const GRUPOS = [
       },
     ],
   },
+  {
+    id: 'quemaduras',
+    titulo: 'Quemaduras',
+    icono: '🔥',
+    items: [
+      {
+        id: 'parkland',
+        nombre: 'Parkland pediátrico (reposición de líquidos)',
+        formula: 'Día 1: 3 mL/kg/% SCQ · ½ en 8 h + ½ en 16 h · Día 2: 2,25 mL/kg/% SCQ · más Holliday-Segar',
+        campos: [
+          campoNum({ k: 'peso', label: 'Peso', unidad: 'kg', ph: '18' }),
+          campoNum({ k: 'scq', label: 'Superficie quemada (SCQ)', unidad: '%', ph: '25' }),
+          campoNum({ k: 'edad', label: 'Edad', unidad: 'años', ph: '4' }),
+        ],
+        fn: (v) => F.parklandPediatrico(v),
+        refs: ['parkland-pediatrico', 'quemaduras-fluidos-ninos'],
+        nota: 'Inicia la restitución solo si hay < 2 años con > 15 % SCQ o ≥ 2 años con > 20 % SCQ; si no, usa solo Holliday-Segar. El PDF limita la SCQ al 50 %, no administra KCl en las primeras 24 h y propone diuresis de 1–1,5 mL/kg/h en < 30 kg y 0,5–1 mL/kg/h en > 30 kg. Cuenta el tiempo desde el accidente y ajusta según diuresis y hemodinámica; no sustituye el protocolo del centro de quemados.',
+      },
+      {
+        id: 'lund-browder',
+        nombre: 'Superficie quemada (Lund-Browder)',
+        formula: 'SCQ (%) = Σ (porcentaje de la región según edad × fracción afectada)',
+        tipo: 'lund',
+        refs: ['lund-browder-tc', 'lund-browder-comparacion'],
+        nota: 'Se usan los valores literales de la tabla del PDF. La suma por columnas de edad es 100 / 100 / 101 / 99 / 100 %, por lo que en 5–9 y 10–15 años el total puede desviarse ±1 %; no normalices sin una decisión clínica explícita. La estimación no sustituye la revisión tras desbridamiento ni la regla de la palma para quemaduras pequeñas.',
+      },
+    ],
+  },
+  {
+    id: 'nutricion',
+    titulo: 'Nutrición y diabetes',
+    icono: '🍎',
+    items: [
+      {
+        id: 'geb',
+        nombre: 'Gasto energético basal (Schofield)',
+        formula: '0–3: 59,51×P − 30,33 (M) · 58,31×P − 31,07 (F) · 3–10: 22,706×P + 504,3 (M) · 20,315×P + 485,9 (F) · 10–18: 13,384×P + 692,6 (M) · 17,686×P + 658,2 (F)',
+        campos: [
+          campoSel({
+            k: 'sexo',
+            label: 'Sexo',
+            opciones: [
+              { v: 'M', l: 'Masculino' },
+              { v: 'F', l: 'Femenino' },
+            ],
+          }),
+          campoNum({ k: 'edad', label: 'Edad', unidad: 'años', ph: '8' }),
+          campoNum({ k: 'peso', label: 'Peso', unidad: 'kg', ph: '25' }),
+        ],
+        fn: (v) => F.gastoEnergeticoBasal(v),
+        refs: ['schofield-revision', 'schofield-original'],
+        nota: 'Ecuaciones de Schofield para estimar el GEB entre 0 y 18 años con los coeficientes de la revisión sistemática pediátrica. El PDF redondea algunos valores (58,29/−31,05; 20,3/+486; 17,7/+659; 59,48; 22,7/+505; 13,4/+693); se usan los de la revisión. Es una estimación, no una prescripción: ajusta por estado clínico, actividad y objetivos nutricionales.',
+      },
+      {
+        id: 'npt',
+        nombre: 'Distribución orientativa de nutrición parenteral',
+        formula: 'CHO 55 % (3,4 kcal/g) · proteínas 15 % (4 kcal/g) · lípidos 30 % (9,5 kcal/g) · N = proteínas/6,25 · RCN = kcal no proteicas/g N · RCP = kcal no proteicas/g proteína',
+        campos: [
+          campoNum({ k: 'calorias', label: 'Energía total prescrita', unidad: 'kcal/día', ph: '1000' }),
+          campoNum({ k: 'peso', label: 'Peso (opcional)', unidad: 'kg', ph: '20' }),
+        ],
+        fn: (v) => F.distribucionNpt(v),
+        refs: ['npt-guias', 'npt-energia', 'npt-aminoacidos', 'npt-lipidos', 'npt-carbohidratos'],
+        nota: 'Herramienta orientativa de distribución, no una prescripción. Los rangos de macronutrientes y las relaciones RCN/RCP deben individualizarse según edad, patología, tolerancia y las guías ESPGHAN/ESPEN/ESPR/CSPEN. Verifica osmolaridad, vía, electrolitos y volumen antes de prescribir. El ejemplo usa 55 % CHO, 15 % proteínas y 30 % lípidos.',
+      },
+      {
+        id: 'rgi',
+        nombre: 'Razón glucosa/insulina (RGI)',
+        formula: 'RGI = 450 / dosis total diaria de insulina (UI/día)',
+        campos: [campoNum({ k: 'dosisTotal', label: 'Dosis total diaria de insulina', unidad: 'UI/día', ph: '39' })],
+        fn: (v) => F.rgi(v),
+        refs: ['dm-conteo-hc', 'dm-ratio-insulina', 'dm-ispad-insulina'],
+        nota: 'Regla orientativa: 1 UI de insulina rápida cubre los gramos de hidratos de carbono que indica el RGI. La dosis total diaria debe individualizarse (prepúber 0,5–1,0; púber ≈ 1,0; pospúber 1,2–1,5 UI/kg/día según el PDF). Verifica con el equipo de diabetes y la pauta real; no modifiques insulina sin supervisión.',
+      },
+      {
+        id: 'factor-correccion',
+        nombre: 'Factor de corrección de insulina (FC)',
+        formula: 'FC = 1800 / dosis total diaria · 1500 si resistencia a la insulina',
+        campos: [
+          campoNum({ k: 'dosisTotal', label: 'Dosis total diaria de insulina', unidad: 'UI/día', ph: '39' }),
+          campoSel({
+            k: 'resistencia',
+            label: 'Resistencia a la insulina',
+            opciones: [
+              { v: '0', l: 'No · usar 1800' },
+              { v: '1', l: 'Sí · usar 1500' },
+            ],
+          }),
+        ],
+        fn: (v) => F.factorCorreccion(v),
+        refs: ['dm-ispad-insulina', 'dm-ratio-insulina'],
+        nota: 'Estimación orientativa de cuánto desciende la glucemia con 1 UI de insulina rápida. La resistencia y la sensibilidad individual modifican el factor; valida con el equipo de diabetes y ajusta por las tendencias de glucosa. No la uses para decisiones automáticas ni en urgencias sin protocolo.',
+      },
+      {
+        id: 'bolo-prandial',
+        nombre: 'Bolo prandial de insulina',
+        formula: 'Bolo prandial = gramos de hidratos de carbono / RGI',
+        campos: [
+          campoNum({ k: 'gramosHc', label: 'Hidratos de carbono de la comida', unidad: 'g', ph: '45' }),
+          campoNum({ k: 'rgi', label: 'RGI', unidad: 'g/UI', ph: '11,5' }),
+        ],
+        fn: (v) => F.boloInsulinaPrandial(v),
+        refs: ['dm-conteo-hc', 'dm-ratio-insulina'],
+        nota: 'Redondea el bolo según la pauta, el tipo de insulina y el dispositivo. Cuenta los hidratos de carbono con precisión y considera la glucemia preprandial, el ejercicio y la tendencia de la monitorización continua; no sustituye el plan individual de insulina.',
+      },
+      {
+        id: 'bolo-corrector',
+        nombre: 'Bolo corrector de insulina',
+        formula: 'Corrector = (glucemia actual − glucemia meta) / factor de corrección · sumar al bolo prandial si corresponde',
+        campos: [
+          campoNum({ k: 'glucosaActual', label: 'Glucemia actual', unidad: 'mg/dL', ph: '187' }),
+          campoNum({ k: 'glucosaMeta', label: 'Glucemia meta', unidad: 'mg/dL', ph: '120' }),
+          campoNum({ k: 'factorCorreccion', label: 'Factor de corrección', unidad: 'mg/dL por UI', ph: '48,7' }),
+          campoNum({ k: 'boloPrandial', label: 'Bolo prandial (opcional)', unidad: 'UI', ph: '3,6' }),
+        ],
+        fn: (v) => F.boloInsulinaCorrector(v),
+        refs: ['dm-ispad-insulina', 'dm-conteo-hc'],
+        nota: 'Metas orientativas del PDF: lactantes 180–200 mg/dL, preescolares 100–180 y escolares/adolescentes 80–120 mg/dL (individualizar). Si la glucemia está en meta o por debajo no se añade corrector con esta regla; ante hipoglucemia, trata según protocolo. Redondea y valida con el equipo de diabetes.',
+      },
+    ],
+  },
 ];
 
 /* ----------------------------------------------------------------- renderizado */
@@ -1215,6 +1543,220 @@ function bloqueFuentes(ids) {
   return `<details class="fuentes"><summary>Fuentes (${ids.length})</summary><ul>${lista}</ul></details>`;
 }
 
+function montarEquipo(art, item) {
+  const campos = el('div', 'campos equipo-campos');
+  const etiquetaPeso = el('label', 'campo');
+  etiquetaPeso.appendChild(el('span', 'etiqueta', 'Peso <em>(kg)</em>'));
+  const entradaPeso = el('input');
+  entradaPeso.type = 'text';
+  entradaPeso.inputMode = 'decimal';
+  entradaPeso.autocomplete = 'off';
+  entradaPeso.autocapitalize = 'off';
+  entradaPeso.spellcheck = false;
+  entradaPeso.placeholder = '18';
+  entradaPeso.dataset.k = 'peso';
+  etiquetaPeso.appendChild(entradaPeso);
+  campos.appendChild(etiquetaPeso);
+
+  const selector = el('div', 'equipo-colores');
+  selector.setAttribute('role', 'group');
+  selector.setAttribute('aria-label', 'Grupo de equipamiento por color');
+  const botones = F.EQUIPO_REANIMACION.map((grupo) => {
+    const b = el('button', 'equipo-color');
+    b.type = 'button';
+    b.dataset.grupo = grupo.id;
+    b.style.setProperty('--color-grupo', grupo.colorHex);
+    b.innerHTML = `<span class="equipo-punto" aria-hidden="true"></span><span>${grupo.color}</span><small>${grupo.peso}</small>`;
+    b.addEventListener('click', () => {
+      entradaPeso.value = '';
+      pintar(grupo, { fuera: false });
+    });
+    selector.appendChild(b);
+    return { grupo, b };
+  });
+  campos.appendChild(selector);
+  art.appendChild(campos);
+
+  const salida = el('div', 'resultado info');
+  salida.dataset.resultado = '';
+  art.appendChild(salida);
+
+  const contenedorTabla = el('div', 'equipo-tabla');
+  art.appendChild(contenedorTabla);
+
+  const comunes = el('details', 'equipo-comun');
+  comunes.appendChild(el('summary', null, 'Fórmulas y notas comunes'));
+  const listaComun = el('ul', 'equipo-comun-lista');
+  [
+    ['Tubo endotraqueal (TET)', F.EQUIPO_COMUN.tet],
+    ['Profundidad de inserción', F.EQUIPO_COMUN.profundidad],
+    ['Agujas intraóseas', F.EQUIPO_COMUN.agujasIo],
+    ['Grosor de catéter', F.EQUIPO_COMUN.grosorCateter],
+  ].forEach(([titulo, texto]) => {
+    const li = el('li');
+    li.appendChild(el('strong', null, titulo));
+    li.appendChild(el('span', null, texto));
+    listaComun.appendChild(li);
+  });
+  comunes.appendChild(listaComun);
+  art.appendChild(comunes);
+
+  const extras = el('div', 'equipo-extras');
+  F.EQUIPO_ADICIONAL.forEach((tablaDatos) => {
+    const detalle = el('details', 'equipo-extra');
+    detalle.appendChild(el('summary', null, tablaDatos.titulo));
+    const scroll = el('div', 'tabla-scroll');
+    const tabla = el('table');
+    const thead = el('thead');
+    const filaCab = el('tr');
+    tablaDatos.columnas.forEach((columna) => {
+      const th = el('th', null, columna);
+      th.scope = 'col';
+      filaCab.appendChild(th);
+    });
+    thead.appendChild(filaCab);
+    tabla.appendChild(thead);
+    const tbody = el('tbody');
+    tablaDatos.filas.forEach((fila) => {
+      const tr = el('tr');
+      fila.forEach((celda) => tr.appendChild(el('td', null, celda)));
+      tbody.appendChild(tr);
+    });
+    tabla.appendChild(tbody);
+    scroll.appendChild(tabla);
+    detalle.appendChild(scroll);
+    extras.appendChild(detalle);
+  });
+  art.appendChild(extras);
+
+  const filasEquipo = (grupo) => [
+    ['Color y grupo', `${grupo.color} · ${grupo.grupo}`],
+    ['Peso aproximado', grupo.peso],
+    ['Mascarilla facial', grupo.mascarilla],
+    ['Bolsa de reanimación', grupo.bolsa],
+    ['Máscara de O₂ (NRH)', grupo.nrh],
+    ['Sonda de aspiración (F)', grupo.aspiracion],
+    ['Manguito de presión arterial', grupo.manguito],
+    ['Catéter IV (G)', grupo.iv],
+    ['Aguja intraósea (G)', grupo.ioGauge],
+    ['Sonda nasogástrica (F)', grupo.sng],
+    ['Sonda urinaria (F)', grupo.sondaUrinaria],
+    ['Tubo torácico (F)', grupo.tuboToracico],
+    ['Catéter venoso central (Fr)', grupo.cvc],
+  ];
+
+  let actual = F.EQUIPO_REANIMACION[0];
+  const pintar = (grupo, { fuera = false } = {}) => {
+    actual = grupo;
+    botones.forEach(({ grupo: g, b }) => {
+      const activo = g.id === grupo.id;
+      b.classList.toggle('activo', activo);
+      b.setAttribute('aria-pressed', String(activo));
+    });
+    salida.className = `resultado ${fuera ? 'alerta' : 'info'}`;
+    salida.innerHTML = `<span class="valor">${grupo.color} <em>${grupo.peso}</em></span><span class="texto">${grupo.grupo}${fuera ? ' · peso fuera de la tabla: se muestra el grupo más cercano' : ''}</span>`;
+    contenedorTabla.innerHTML = '';
+    const tabla = el('table', 'tabla-equipo');
+    const tbody = el('tbody');
+    filasEquipo(grupo).forEach(([parametro, valor]) => {
+      const tr = el('tr');
+      tr.appendChild(el('th', null, parametro));
+      tr.lastChild.scope = 'row';
+      tr.appendChild(el('td', null, valor));
+      tbody.appendChild(tr);
+    });
+    tabla.appendChild(tbody);
+    contenedorTabla.appendChild(tabla);
+  };
+
+  entradaPeso.addEventListener('input', () => {
+    if (String(entradaPeso.value).trim() === '') return;
+    const resultado = F.grupoEquipoReanimacion(entradaPeso.value);
+    if (resultado) pintar(resultado.grupo, { fuera: resultado.fuera });
+  });
+
+  pintar(actual);
+  return () => {
+    entradaPeso.value = '';
+    pintar(F.EQUIPO_REANIMACION[0], { fuera: false });
+  };
+}
+
+function montarLund(art, item) {
+  const campos = el('div', 'campos');
+  const etiquetaEdad = el('label', 'campo');
+  etiquetaEdad.appendChild(el('span', 'etiqueta', 'Grupo de edad'));
+  const selectEdad = el('select');
+  selectEdad.dataset.k = 'edad';
+  F.LUND_EDADES.forEach((edad) => {
+    const opcion = el('option', null, edad.label);
+    opcion.value = edad.id;
+    selectEdad.appendChild(opcion);
+  });
+  etiquetaEdad.appendChild(selectEdad);
+  campos.appendChild(etiquetaEdad);
+  art.appendChild(campos);
+
+  const grid = el('div', 'lund-regiones');
+  const entradas = new Map();
+  F.LUND_REGIONES.forEach((region) => {
+    const fila = el('label', 'lund-region');
+    const maximo = Math.max(...region.valores);
+    fila.appendChild(el('span', 'lund-region-nombre', `${region.nombre} <em>(${maximo} % máx.)</em>`));
+    const entrada = el('input');
+    entrada.type = 'text';
+    entrada.inputMode = 'decimal';
+    entrada.autocomplete = 'off';
+    entrada.autocapitalize = 'off';
+    entrada.spellcheck = false;
+    entrada.placeholder = '0';
+    entrada.dataset.region = region.id;
+    fila.appendChild(entrada);
+    grid.appendChild(fila);
+    entradas.set(region.id, entrada);
+  });
+  art.appendChild(grid);
+
+  const salida = el('div', 'resultado vacio');
+  salida.dataset.resultado = '';
+  salida.innerHTML = '<span class="valor">—</span><span class="texto">Introduce el porcentaje afectado de cada región</span>';
+  art.appendChild(salida);
+
+  const actualizar = () => {
+    const regiones = {};
+    let alguno = false;
+    entradas.forEach((entrada, id) => {
+      const valor = String(entrada.value).trim();
+      if (valor !== '') {
+        regiones[id] = valor;
+        alguno = true;
+      }
+    });
+    if (!alguno) {
+      salida.className = 'resultado vacio';
+      salida.innerHTML = '<span class="valor">—</span><span class="texto">Introduce el porcentaje afectado de cada región</span>';
+      return;
+    }
+    const resultado = F.lundBrowder({ edad: selectEdad.value, regiones });
+    if (!resultado) {
+      salida.className = 'resultado vacio';
+      salida.innerHTML = '<span class="valor">—</span><span class="texto">Revisa los porcentajes (0–100)</span>';
+      return;
+    }
+    salida.className = 'resultado info';
+    salida.innerHTML = `<span class="valor">${resultado.valor.toLocaleString('es-ES')} <em>% SCQ</em></span><span class="texto">${resultado.texto}</span>`;
+  };
+
+  grid.addEventListener('input', actualizar);
+  selectEdad.addEventListener('change', actualizar);
+  actualizar();
+  return () => {
+    entradas.forEach((entrada) => { entrada.value = ''; });
+    selectEdad.selectedIndex = 0;
+    actualizar();
+  };
+}
+
 function crearTarjeta(item) {
   const art = el('article', 'tarjeta');
   const primeraRef = refsPorId.get(item.refs?.[0]);
@@ -1245,6 +1787,17 @@ function crearTarjeta(item) {
   cabecera.insertAdjacentHTML('beforeend', chipNivel(nivel));
   art.appendChild(cabecera);
   art.appendChild(el('code', 'formula', item.formula));
+
+  if (item.tipo === 'equipo' || item.tipo === 'lund') {
+    const limpiarExtra = item.tipo === 'equipo' ? montarEquipo(art, item) : montarLund(art, item);
+    art.appendChild(el('p', 'nota', item.nota || ''));
+    art.insertAdjacentHTML('beforeend', bloqueFuentes(item.refs));
+    const limpiar = el('button', 'limpiar', 'Limpiar');
+    limpiar.type = 'button';
+    limpiar.addEventListener('click', limpiarExtra);
+    art.appendChild(limpiar);
+    return art;
+  }
 
   const campos = el('div', 'campos');
   item.campos.forEach((c) => {
@@ -1371,9 +1924,11 @@ const INTROS = {
   mecanica: 'Presiones, compliance y resistencia. La ΔP es el parámetro con mejor relación con el daño pulmonar.',
   destete: 'Predicción de éxito de la ventilación espontánea.',
   gasometria: 'Compensaciones y brechas. Interpreta siempre junto con el estado clínico.',
-  pediatria: 'Antropometría, material, función renal y líquidos. La talla manda sobre la edad.',
-  cardiovascular: 'Soporte hemodinámico, intervalo QT y shock index ajustado por edad.',
+  pediatria: 'Antropometría, material, función renal, líquidos y volumen sanguíneo. La talla manda sobre la edad.',
+  cardiovascular: 'Soporte hemodinámico, PAM/PPC, intervalo QT y shock index ajustado por edad.',
   escalas: 'Escalas de gravedad clínica. Orientativas, no sustituyen el juicio clínico.',
+  quemaduras: 'Superficie quemada y reposición de líquidos en pediatría. La extensión y la edad cambian la conducta.',
+  nutricion: 'Gasto energético, distribución de nutrición parenteral y ratios orientativos de insulina. Son herramientas de apoyo, no prescripciones.',
 };
 
 function renderFuentes(contenedor) {
@@ -1628,14 +2183,14 @@ function iniciar() {
       tituloBarra('Inicio clínico');
       marcarActivo('inicio');
       document.title = 'Inicio · CalcResp UCIP';
-      limpiarVista = montarInicio(main, { grupos: GRUPOS, mostrar: (destino) => mostrar(destino), version: '1.18' });
+      limpiarVista = montarInicio(main, { grupos: GRUPOS, mostrar: (destino) => mostrar(destino), version: '1.19' });
     } else if (id === 'novedades') {
       montarNovedades(main, { mostrar });
       tituloBarra('Novedades bibliográficas');
       marcarActivo('novedades');
       document.title = 'Novedades · CalcResp UCIP';
     } else if (id === 'ajustes') {
-      montarAjustes(main, { mostrar, version: '1.18', cache: 'calcresp-v23', total: porId.size });
+      montarAjustes(main, { mostrar, version: '1.19', cache: 'calcresp-v24', total: porId.size });
       tituloBarra('Ajustes y actualizaciones');
       marcarActivo('ajustes');
       document.title = 'Ajustes · CalcResp UCIP';

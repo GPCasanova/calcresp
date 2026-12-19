@@ -222,3 +222,128 @@ test('nuevas escalas y fórmulas pediátricas', () => {
   assert.equal(F.wat1({ heces: 1, vomitos: 1, fiebre: 0, sudoracion: 0, agitacion: 0, sobresalto: 0, temblor: 0, descoordinado: 0, tono: 0, sudorObs: 0, recuperacion: 2 }).nivel, 'moderado');
   assert.equal(F.bradenQ({ movilidad: 1, actividad: 1, sensorial: 1, humedad: 1, friccion: 1, nutricion: 1, perfusion: 1 }).nivel, 'severo');
 });
+
+test('Fase 1: PAM, PPC, VAFO, tiempos ventilatorios, Paw y volumen sanguíneo', () => {
+  const pam = F.presionArterialMedia({ sistolica: 120, diastolica: 60 });
+  assert.equal(pam.valor, 80);
+  assert.equal(pam.nivel, 'info');
+  assert.equal(F.presionArterialMedia({ sistolica: 60, diastolica: 80 }), null);
+
+  assert.equal(F.presionPerfusionCerebral({ sistolica: 100, diastolica: 60, grupo: 'lactante' }).valor, 58.3);
+  assert.equal(F.presionPerfusionCerebral({ sistolica: 100, diastolica: 60, grupo: 'lactante' }).nivel, 'ok');
+  assert.equal(F.presionPerfusionCerebral({ sistolica: 80, diastolica: 40, grupo: 'lactante' }).nivel, 'moderado');
+  assert.equal(F.presionPerfusionCerebral({ sistolica: 70, diastolica: 30, grupo: 'lactante' }).nivel, 'severo');
+  assert.equal(F.presionPerfusionCerebral({ sistolica: 100, diastolica: 60, grupo: 'lactante', pic: 20 }).valor, 53.3);
+  assert.equal(F.presionPerfusionCerebral({ sistolica: 100, diastolica: 60, grupo: 'desconocido' }), null);
+
+  assert.equal(F.hfovInicial({ peso: 10 }).valor, 10);
+  assert.equal(F.hfovInicial({ peso: 15 }).valor, 8);
+  assert.equal(F.hfovInicial({ peso: 25 }).valor, 6.5);
+  assert.equal(F.hfovInicial({ peso: 40 }).valor, 5);
+  assert.equal(F.hfovInicial({ peso: 0 }), null);
+
+  const tiempos = F.tiemposVentatorios({ fr: 24, relacion: '1:2', grupo: 'pediatrico' });
+  assert.equal(tiempos.valor, 0.83);
+  assert.equal(tiempos.nivel, 'ok');
+  assert.match(tiempos.texto, /Te 1\.67 s/);
+  assert.equal(F.tiemposVentatorios({ fr: 12, relacion: '1:2', grupo: 'pediatrico' }).nivel, 'moderado');
+  assert.equal(F.tiemposVentatorios({ fr: 24, relacion: '1:2,5', grupo: 'pediatrico' }), null);
+
+  assert.equal(F.presionMediaViaAerea({ ti: 0.8, te: 1.6, pip: 24, peep: 6 }).valor, 12);
+  assert.equal(F.presionMediaViaAerea({ ti: 0.8, te: 1.6, pip: 6, peep: 10 }), null);
+
+  assert.equal(F.volumenSanguineo({ peso: 10, grupo: 'prematuro' }).valor, 900);
+  assert.equal(F.volumenSanguineo({ peso: 10, grupo: 'termino' }).valor, 850);
+  assert.equal(F.volumenSanguineo({ peso: 10, grupo: 'lactante' }).valor, 750);
+  assert.equal(F.volumenSanguineo({ peso: 10, grupo: 'mayor1' }).valor, 700);
+  assert.equal(F.volumenSanguineo({ peso: 10, grupo: 'otro' }), null);
+
+  assert.equal(F.EQUIPO_REANIMACION.length, 9);
+  assert.equal(F.grupoEquipoReanimacion(10).grupo.id, 'morado');
+  assert.equal(F.grupoEquipoReanimacion(10).fuera, false);
+  assert.equal(F.grupoEquipoReanimacion(2).fuera, true);
+  assert.equal(F.grupoEquipoReanimacion(40).grupo.id, 'verde');
+  assert.equal(F.equipoReanimacion({ peso: 18 }).texto.includes('Blanco'), true);
+  assert.equal(F.equipoReanimacion({ peso: 0 }), null);
+  assert.ok(F.EQUIPO_COMUN.grosorCateter.includes('1/3'));
+});
+
+test('Fase 2: renal, electrolitos, orina, capacidad vesical, quemaduras y Lund-Browder', () => {
+  const fenaBaja = F.fena({ naU: 16, naS: 140, crU: 100, crS: 1 });
+  assert.equal(fenaBaja.valor, 0.11);
+  assert.equal(fenaBaja.nivel, 'info');
+  assert.equal(F.fena({ naU: 200, naS: 140, crU: 100, crS: 1 }).valor, 1.43);
+  assert.equal(F.fena({ naU: 0, naS: 0, crU: 100, crS: 1 }), null);
+
+  assert.equal(F.fek({ kU: 2, kS: 4, crU: 100, crS: 1 }).valor, 0.5);
+  assert.equal(F.fek({ kU: 2, kS: 4, crU: 100, crS: 1 }).nivel, 'moderado');
+  assert.equal(F.fek({ kU: 20, kS: 4, crU: 100, crS: 1 }).nivel, 'ok');
+  assert.equal(F.fek({ kU: 80, kS: 4, crU: 100, crS: 1 }).nivel, 'moderado');
+  assert.equal(F.fek({ kU: 20, kS: 0, crU: 100, crS: 1 }), null);
+
+  const efp = F.excrecionFraccionalFosforo({ pU: 40, pS: 4, crU: 100, crS: 1 });
+  assert.equal(efp.valor, 10);
+  assert.equal(efp.nivel, 'info');
+  assert.equal(F.excrecionFraccionalFosforo({ pU: 40, pS: 0, crU: 100, crS: 1 }), null);
+
+  assert.equal(F.indiceProteinuriaCreatinuria({ proteinuria: 10, creatinina: 50 }).nivel, 'ok');
+  assert.equal(F.indiceProteinuriaCreatinuria({ proteinuria: 50, creatinina: 50 }).nivel, 'moderado');
+  assert.equal(F.indiceProteinuriaCreatinuria({ proteinuria: 100, creatinina: 50 }).nivel, 'severo');
+  assert.equal(F.indiceProteinuriaCreatinuria({ proteinuria: 100, creatinina: 0 }), null);
+
+  assert.equal(F.proteinuriaSuperficie({ proteinas: 60, superficie: 0.8, horas: 24 }).nivel, 'ok');
+  assert.equal(F.proteinuriaSuperficie({ proteinas: 400, superficie: 0.8, horas: 24 }).nivel, 'moderado');
+  assert.equal(F.proteinuriaSuperficie({ proteinas: 800, superficie: 0.8, horas: 24 }).valor, 41.67);
+  assert.equal(F.proteinuriaSuperficie({ proteinas: 800, superficie: 0.8, horas: 0 }), null);
+
+  assert.equal(F.capacidadVesical({ edad: 6, unidad: 'anios' }).valor, 240);
+  assert.equal(F.capacidadVesical({ edad: 18, unidad: 'meses' }).valor, 105);
+  assert.equal(F.capacidadVesical({ edad: 6, unidad: 'meses' }).valor, 53);
+  assert.equal(F.capacidadVesical({ edad: 12, unidad: 'meses' }).valor, 90);
+  assert.equal(F.capacidadVesical({ edad: 6, unidad: 'semanas' }), null);
+
+  const parkland = F.parklandPediatrico({ peso: 20, scq: 30, edad: 5 });
+  assert.equal(parkland.valor, 1800);
+  assert.match(parkland.texto, /Día 2: 1350 mL/);
+  assert.match(parkland.texto, /Mantenimiento Holliday-Segar 1500 mL\/día/);
+  assert.equal(F.parklandPediatrico({ peso: 10, scq: 15, edad: 1 }).valor, 1000);
+  assert.match(F.parklandPediatrico({ peso: 20, scq: 60, edad: 5 }).texto, /limitada al 50 %/);
+  assert.equal(F.parklandPediatrico({ peso: 20, scq: 0, edad: 5 }), null);
+
+  assert.equal(F.lundBrowder({ edad: 'adulto', regiones: { cabeza: 100 } }).valor, 7);
+  assert.equal(F.lundBrowder({ edad: '0-1', regiones: { cabeza: 50, troncoAnterior: 100 } }).valor, 22.5);
+  const todas = Object.fromEntries(F.LUND_REGIONES.map((r) => [r.id, 100]));
+  assert.equal(F.lundBrowder({ edad: '5-9', regiones: todas }).valor, 101);
+  assert.equal(F.lundBrowder({ edad: 'adulto', regiones: { cabeza: 101 } }), null);
+  assert.equal(F.lundBrowder({ edad: 'inexistente', regiones: {} }), null);
+});
+
+test('Fase 3: nutrición y ratios de insulina', () => {
+  assert.equal(F.gastoEnergeticoBasal({ sexo: 'M', edad: 8, peso: 25 }).valor, 1072);
+  assert.equal(F.gastoEnergeticoBasal({ sexo: 'F', edad: 15, peso: 50 }).valor, 1542.5);
+  assert.equal(F.gastoEnergeticoBasal({ sexo: 'M', edad: 2, peso: 12 }).valor, 683.8);
+  assert.equal(F.gastoEnergeticoBasal({ sexo: 'M', edad: 19, peso: 60 }), null);
+  assert.equal(F.gastoEnergeticoBasal({ sexo: 'X', edad: 8, peso: 25 }), null);
+
+  const npt = F.distribucionNpt({ calorias: 1000, peso: 20 });
+  assert.equal(npt.valor, 161.8);
+  assert.match(npt.texto, /141\.7/);
+  assert.match(npt.texto, /22\.7/);
+  assert.match(npt.texto, /8\.1 g CHO\/kg\/día/);
+  assert.equal(F.distribucionNpt({ calorias: 0, peso: 20 }), null);
+  assert.equal(F.distribucionNpt({ calorias: 1000, peso: 0 }), null);
+
+  assert.equal(F.rgi({ dosisTotal: 39 }).valor, 11.5);
+  assert.equal(F.rgi({ dosisTotal: 0 }), null);
+  assert.equal(F.factorCorreccion({ dosisTotal: 39, resistencia: 0 }).valor, 46.2);
+  assert.equal(F.factorCorreccion({ dosisTotal: 39, resistencia: 1 }).valor, 38.5);
+  assert.equal(F.factorCorreccion({ dosisTotal: 39, resistencia: 'true' }).valor, 38.5);
+
+  assert.equal(F.boloInsulinaPrandial({ gramosHc: 42, rgi: 11.5 }).valor, 3.65);
+  assert.equal(F.boloInsulinaPrandial({ gramosHc: 42, rgi: 0 }), null);
+
+  assert.equal(F.boloInsulinaCorrector({ glucosaActual: 187, glucosaMeta: 120, factorCorreccion: 48.7 }).valor, 1.38);
+  assert.match(F.boloInsulinaCorrector({ glucosaActual: 187, glucosaMeta: 120, factorCorreccion: 48.7, boloPrandial: 3.6 }).texto, /4\.98 UI totales/);
+  assert.equal(F.boloInsulinaCorrector({ glucosaActual: 110, glucosaMeta: 120, factorCorreccion: 48.7 }).valor, 0);
+  assert.equal(F.boloInsulinaCorrector({ glucosaActual: 187, glucosaMeta: 120, factorCorreccion: 0 }), null);
+});

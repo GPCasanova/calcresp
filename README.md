@@ -8,13 +8,15 @@ Funciona sin conexión, sin dependencias externas y sin telemetría.
 | Pestaña | Cálculos |
 |---|---|
 | Oxigenación | IO, ISO/OSI, PaO₂/FiO₂, SpO₂/FiO₂, PAO₂ alveolar, gradiente A-a, CaO₂, DO₂, O₂ER, shunt Qs/Qt |
-| Ventilación | Ventilación minuto (VE), FR ideal, PaO₂ ideal por edad, FiO₂ ideal, Ventilatory Ratio (VR), fracción de espacio muerto alveolar (AVDSf) |
-| Mecánica | Compliance estática, Cdyn, Cst/kg, Driving Pressure, ΔP = Vt/Cst, Raw, constante de tiempo (τ), potencia mecánica, MP/kg, presión transpulmonar (P_L) |
+| Ventilación | Ventilación minuto (VE), FR ideal, PaO₂ ideal por edad, FiO₂ ideal, Ventilatory Ratio (VR), fracción de espacio muerto alveolar (AVDSf), VAFO inicial orientativa, tiempos ventilatorios (CR, Ti, Te, I:E) |
+| Mecánica | Compliance estática, Cdyn, Cst/kg, Driving Pressure, ΔP = Vt/Cst, Raw, constante de tiempo (τ), potencia mecánica, MP/kg, presión transpulmonar (P_L), presión media de vía aérea (Paw) |
 | Destete | Yang/Tobin (f/Vt), CROP, interpretación de PImax y PEmax |
 | Gasometría | Winter, anion gap, anion gap corregido por albúmina, delta-delta, compensación de alcalosis, HCO₃ esperado en hipercapnia, Na corregido por glucosa, brecha osmolar, osmolalidad calculada, brecha aniónica urinaria |
-| Pediatría | Peso APLS, peso ideal (Devine), superficie corporal, Vt protector, TET y profundidad, TFG (Schwartz), diuresis horaria, GIR, líquidos 4-2-1, déficit de agua libre, calcio corregido |
-| Cardiovascular | QTc (Bazett y Fridericia), VIS, SIPA |
+| Pediatría | Peso APLS, peso ideal (Devine), superficie corporal, Vt protector, TET y profundidad, TFG (Schwartz), diuresis horaria, GIR, líquidos 4-2-1, déficit de agua libre, calcio corregido, volumen sanguíneo estimado, equipamiento de reanimación por peso, FeNa, FEK, EFP, UPCR, proteinuria por superficie, capacidad vesical esperada |
+| Cardiovascular | PAM, PPC, QTc (Bazett y Fridericia), VIS, SIPA |
 | Escalas | Tal modificada, Westley (crup), Silverman-Andersen, PRAM, GCS pediátrica, PELOD-2, Phoenix, pSOFA, FLACC, CAPD, WAT-1, Braden Q |
+| Quemaduras | Parkland pediátrico, superficie quemada (Lund-Browder) |
+| Nutrición y diabetes | Gasto energético basal (Schofield), distribución orientativa de NPT, RGI, factor de corrección, bolo prandial y bolo corrector de insulina |
 | Inicio | Buscador, acciones rápidas, favoritos y recientes locales, novedades bibliográficas y guías rápidas |
 | Fuentes | Bibliografía completa con PMID y DOI |
 
@@ -27,7 +29,7 @@ Cada cálculo muestra un chip de nivel de evidencia:
 ## Navegación
 
 - **Inicio clínico** es la pantalla por defecto: cabecera de marca, buscador por nombre, fórmula y tema (con botón de limpiar, recorrido con flechas y Enter), acciones rápidas (escanear, gasometría, mecánica, destete y catálogo), favoritos, recientes, vista previa de novedades y guías rápidas. Los estados vacíos y los controles táctiles de 44-48 px se adaptan a claro/oscuro.
-- Menú lateral (☰) con las 8 secciones de calculadoras desplegables, acceso directo a cada calculadora, Escanear, Fuentes y Ajustes. También se abre deslizando el dedo hacia la derecha sobre el contenido y se cierra deslizando hacia la izquierda dentro del menú o el fondo.
+- Menú lateral (☰) con las 10 secciones de calculadoras desplegables, acceso directo a cada calculadora, Escanear, Fuentes y Ajustes. También se abre deslizando el dedo hacia la derecha sobre el contenido y se cierra deslizando hacia la izquierda dentro del menú o el fondo.
 - Se muestra una sola calculadora a la vez. La estrella ☆ de cada tarjeta guarda favoritos (hasta 6) y los recientes (hasta 8) en el dispositivo.
 - Las calculadoras con umbrales validados incluyen un desplegable **Valores de referencia** cerrado por defecto, con las filas de interpretación y la fila del resultado actual resaltada cuando es inequívoca. Solo se muestran cortes ya usados por las fórmulas y respaldados por las fuentes citadas.
 - **Privacidad local**: en `localStorage` solo se guardan identificadores de calculadora, fechas de uso y preferencias. Nunca se guardan valores introducidos, resultados, datos clínicos ni datos de pacientes. Se pueden borrar desde **Ajustes y actualizaciones**.

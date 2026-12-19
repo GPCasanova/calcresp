@@ -54,9 +54,9 @@ test('PWA preparada para Android 17: edge-to-edge, safe-area y gesto de volver',
 
   // Inicio por defecto, versión y precache de los módulos nuevos.
   assert.match(manifest.start_url, /#\/inicio$/);
-  assert.match(html, /v1\.18/);
-  assert.match(sw, /const CACHE = 'calcresp-v23'/);
-  assert.match(sw, /const V = '23'/);
+  assert.match(html, /v1\.19/);
+  assert.match(sw, /const CACHE = 'calcresp-v24'/);
+  assert.match(sw, /const V = '24'/);
   for (const archivo of ['./inicio.js', './novedades.js', './almacenamiento.js', './iconos.js', './gestos.js', './valores.js', './datos/novedades.json']) {
     assert.ok(sw.includes(archivo), `falta ${archivo} en el precache del service worker`);
   }

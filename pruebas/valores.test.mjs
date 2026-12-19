@@ -46,6 +46,17 @@ test('los cortes de las tablas coinciden con los umbrales de las fórmulas', () 
     bradenq: ['16', '21'],
     diuresis: ['0,5', '1'],
     schwartz: ['90', '60', '30', '15'],
+    ppc: ['30', '40', '45', '50', '55', '60', '65', '70'],
+    hfov: ['10 Hz', '8 Hz', '6–7 Hz', '5 Hz'],
+    'tiempos-ventilatorios': ['0,2–0,8', '0,6–1,2', '0,8–1,6'],
+    'volumen-sanguineo': ['90', '85', '75', '70'],
+    fena: ['1 %'],
+    fek: ['4', '16'],
+    upcr: ['0,2', '2'],
+    'proteinuria-superficie': ['4', '40'],
+    'capacidad-vesical': ['38', '30'],
+    parkland: ['15', '20', '50'],
+    npt: ['50–55', '10–15', '30–35', '150–200', '20–25'],
   };
   for (const [id, valores] of Object.entries(cortes)) {
     const tabla = TABLAS_REFERENCIA[id];

@@ -1538,3 +1538,136 @@ body.sin-scroll { overflow: hidden; }
 .acciones-ajuste { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
 .acciones-ajuste .boton-primario,
 .acciones-ajuste .boton-secundario { min-height: 44px; padding: 8px 14px; font-size: 0.82rem; }
+
+/* Equipamiento de reanimación por peso */
+.equipo-campos .campo { max-width: 260px; }
+.equipo-colores {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.equipo-color {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 56px;
+  padding: 7px 5px;
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  background: var(--superficie-variante);
+  color: var(--texto);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.15;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.equipo-color small { font-size: 0.68rem; font-weight: 500; color: var(--suave); }
+.equipo-color.activo {
+  border-color: var(--marca);
+  background: var(--marca-contenedor);
+  color: var(--sobre-marca-contenedor);
+  box-shadow: inset 0 0 0 1px var(--marca);
+}
+.equipo-punto {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--texto) 28%, transparent);
+  background: var(--color-grupo);
+}
+.equipo-tabla {
+  margin-top: 10px;
+  border: 1px solid var(--borde);
+  border-radius: 14px;
+  background: var(--superficie-variante);
+  overflow: hidden;
+}
+.tabla-equipo { width: 100%; border-collapse: collapse; font-size: 0.8rem; line-height: 1.35; }
+.tabla-equipo th,
+.tabla-equipo td { padding: 8px 10px; text-align: left; vertical-align: top; border-top: 1px solid var(--borde); }
+.tabla-equipo tr:first-child th,
+.tabla-equipo tr:first-child td { border-top: 0; }
+.tabla-equipo th { width: 44%; color: var(--suave); font-weight: 700; }
+.equipo-comun,
+.equipo-extra {
+  margin-top: 10px;
+  border: 1px solid var(--borde);
+  border-radius: 14px;
+  background: var(--superficie-variante);
+  overflow: hidden;
+}
+.equipo-comun summary,
+.equipo-extra summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  padding: 8px 12px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.equipo-comun-lista { margin: 0; padding: 0 12px 12px 28px; font-size: 0.78rem; line-height: 1.4; color: var(--suave); }
+.equipo-comun-lista li { margin: 6px 0; }
+.equipo-comun-lista strong { display: block; color: var(--texto); }
+.tabla-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.equipo-extra table { width: 100%; min-width: 420px; border-collapse: collapse; font-size: 0.74rem; line-height: 1.35; }
+.equipo-extra th,
+.equipo-extra td { padding: 7px 9px; border-top: 1px solid var(--borde); text-align: left; vertical-align: top; }
+.equipo-extra th {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--suave);
+  background: color-mix(in srgb, var(--superficie) 70%, transparent);
+}
+@media (min-width: 520px) {
+  .equipo-colores { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+
+/* Lund-Browder */
+.lund-regiones {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  margin: 0 0 14px;
+}
+@media (min-width: 520px) {
+  .lund-regiones { grid-template-columns: 1fr 1fr; }
+}
+.lund-region {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 48px;
+  padding: 6px 10px;
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  background: var(--superficie-variante);
+}
+.lund-region-nombre { min-width: 0; font-size: 0.8rem; line-height: 1.25; }
+.lund-region-nombre em { font-style: normal; color: var(--suave); }
+.lund-region input {
+  width: 78px;
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 8px;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  background: var(--superficie);
+  color: var(--texto);
+  font-family: inherit;
+  font-size: 1rem;
+  text-align: right;
+  outline: none;
+}
+.lund-region input:focus {
+  border-color: var(--marca);
+  box-shadow: 0 0 0 3px var(--marca-contenedor);
+}

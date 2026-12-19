@@ -37,8 +37,8 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
     document.dispatchEvent(new dom.window.Event('DOMContentLoaded'));
 
     const items = [...document.querySelectorAll('.menu-item')];
-    assert.equal(items.length, 67, 'el menú debe listar las 67 calculadoras');
-    assert.equal(document.querySelectorAll('.menu-seccion').length, 9, '8 grupos + Fuentes');
+    assert.equal(items.length, 88, 'el menú debe listar las 88 calculadoras');
+    assert.equal(document.querySelectorAll('.menu-seccion').length, 11, '10 grupos + Fuentes');
     assert.ok(document.querySelector('.menu-inicio'), 'debe existir Inicio en el menú');
     assert.ok(document.querySelector('.menu-ajustes'), 'debe existir Ajustes en el menú');
 
@@ -97,7 +97,7 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
     assert.ok(!drawer.classList.contains('abierto'));
     assert.ok(!document.body.classList.contains('sin-scroll'), 'el cierre del menú debe devolver el scroll');
 
-    // Cada calculadora se muestra sola: recorre las 67 y comprueba que hay 1 tarjeta.
+    // Cada calculadora se muestra sola: recorre las 88 y comprueba que hay 1 tarjeta.
     for (const b of items) {
       b.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
       assert.equal(document.querySelectorAll('.tarjeta').length, 1, `debe haber 1 tarjeta para ${b.dataset.item}`);
@@ -130,7 +130,7 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
     // Novedades y Ajustes montan sus vistas sin necesitar red en la prueba.
     document.querySelector('.menu-ajustes').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
     assert.ok(document.querySelector('.ajustes'), 'debe montarse Ajustes');
-    assert.match(document.querySelector('.ajustes').textContent, /v1\.18/);
+    assert.match(document.querySelector('.ajustes').textContent, /v1\.19/);
     document.querySelector('.menu-inicio').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
     const verTodas = [...document.querySelectorAll('.enlace-boton')].find((b) => /Ver todas/.test(b.textContent));
     assert.ok(verTodas, 'Inicio debe enlazar a Novedades');
@@ -140,7 +140,7 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
     // Fuentes no pinta tarjetas.
     document.querySelector('.menu-grupo-fuentes .menu-seccion').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
     assert.equal(document.querySelectorAll('.tarjeta').length, 0);
-    assert.equal(document.querySelectorAll('.lista-fuentes li').length, 68);
+    assert.equal(document.querySelectorAll('.lista-fuentes li').length, 103);
 
     // Cálculo real: IO con 15 / 60 / 70 => 12,9 moderado.
     document.querySelector('.menu-item[data-item="io"]').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
@@ -197,6 +197,56 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
     inputMant.value = '25';
     inputMant.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
     assert.match(cardMant.querySelector('.resultado').textContent, /65/);
+
+    // Cálculo nuevo: PAM con 120/60 => 80 mmHg.
+    document.querySelector('.menu-item[data-item="pam"]').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+    const cardPam = document.querySelector('.tarjeta');
+    const inputsPam = cardPam.querySelectorAll('input');
+    inputsPam[0].value = '120';
+    inputsPam[1].value = '60';
+    inputsPam[0].dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+    assert.match(cardPam.querySelector('.resultado').textContent, /80/);
+
+    // Cálculo nuevo: Parkland pediátrico 20 kg, 30 %, 5 años => 1800 mL.
+    document.querySelector('.menu-item[data-item="parkland"]').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+    const cardParkland = document.querySelector('.tarjeta');
+    const inputsParkland = cardParkland.querySelectorAll('input');
+    inputsParkland[0].value = '20';
+    inputsParkland[1].value = '30';
+    inputsParkland[2].value = '5';
+    inputsParkland[0].dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+    assert.match(cardParkland.querySelector('.resultado').textContent, /1800/);
+
+    // Equipamiento interactivo por peso y grupo de color.
+    document.querySelector('.menu-item[data-item="equipo-reanimacion"]').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+    const cardEquipo = document.querySelector('.tarjeta');
+    assert.equal(cardEquipo.querySelectorAll('.equipo-color').length, 9);
+    const inputPesoEquipo = cardEquipo.querySelector('.campos input');
+    inputPesoEquipo.value = '10';
+    inputPesoEquipo.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+    assert.match(cardEquipo.querySelector('.resultado').textContent, /Morado/);
+    assert.match(cardEquipo.querySelector('.tabla-equipo').textContent, /8–10/);
+    cardEquipo.querySelector('.equipo-color[data-grupo="verde"]').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+    assert.match(cardEquipo.querySelector('.tabla-equipo').textContent, /32–38/);
+    assert.equal(cardEquipo.querySelector('details.equipo-comun').open, false, 'las notas comunes deben estar cerradas');
+    assert.ok(cardEquipo.querySelectorAll('details.equipo-extra').length >= 8, 'debe incluir las tablas adicionales');
+    cardEquipo.querySelector('button.limpiar').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+    assert.equal(inputPesoEquipo.value, '');
+    assert.match(cardEquipo.querySelector('.resultado').textContent, /Gris/);
+
+    // Lund-Browder interactivo: adulto con cabeza 100 % => 7 %.
+    document.querySelector('.menu-item[data-item="lund-browder"]').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+    const cardLund = document.querySelector('.tarjeta');
+    assert.equal(cardLund.querySelectorAll('.lund-region input').length, 19);
+    const selectEdadLund = cardLund.querySelector('select');
+    selectEdadLund.value = 'adulto';
+    selectEdadLund.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+    const inputCabeza = cardLund.querySelector('.lund-region input[data-region="cabeza"]');
+    inputCabeza.value = '100';
+    inputCabeza.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+    assert.match(cardLund.querySelector('.resultado').textContent, /7/);
+    cardLund.querySelector('button.limpiar').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+    assert.equal(inputCabeza.value, '');
 
     // Gestos: deslizar a la derecha abre el menú; a la izquierda lo cierra.
     const deslizar = (objetivo, x0, y0, x1, y1) => {

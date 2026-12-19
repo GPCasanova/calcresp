@@ -6,12 +6,12 @@ import {
   obtenerRecientes,
   obtenerUltimo,
   limpiarActividad,
-} from './almacenamiento.js?v=23';
+} from './almacenamiento.js?v=24';
 import {
   cargarNovedades,
   montarVistaPreviaNovedades,
-} from './novedades.js?v=23';
-import { icono } from './iconos.js?v=23';
+} from './novedades.js?v=24';
+import { icono } from './iconos.js?v=24';
 
 const el = (tag, clase, texto) => {
   const n = document.createElement(tag);
@@ -73,6 +73,27 @@ const PALABRAS_CLAVE = {
   westley: 'crup croup escala',
   silverman: 'distres neonatal recien nacido',
   pram: 'asma aguda escala pediatrica',
+  pam: 'presion arterial media hemodinamia',
+  ppc: 'perfusion cerebral pic trauma craneoencefalico',
+  hfov: 'vafo oscilacion alta frecuencia ventilacion',
+  'tiempos-ventilatorios': 'ti inspiracion espiracio relacion i:e ciclo respiratorio frecuencia',
+  paw: 'presion media via aerea mapa',
+  'volumen-sanguineo': 'volemia sangre transfusion pediatria',
+  'equipo-reanimacion': 'broselow material reanimacion carro paro suministros',
+  fena: 'excrecion fraccional sodio renal',
+  fek: 'excrecion fraccional potasio renal',
+  efp: 'excrecion fraccional fosforo tubular',
+  upcr: 'proteinuria creatinuria indice nefrotico',
+  'proteinuria-superficie': 'proteinuria 24 horas nefrotico superficie',
+  'capacidad-vesical': 'vejiga orina cistografia koff holmdahl',
+  parkland: 'quemadura superficie quemada reanimacion liquido hartmann',
+  'lund-browder': 'quemadura superficie quemada lund browder',
+  geb: 'gasto energetico basal metabolismo schofield',
+  npt: 'nutricion parenteral aminoacidos lipidos carbohidratos',
+  rgi: 'insulina hidratos carbono ratio diabetes',
+  'factor-correccion': 'insulina sensibilidad correccion diabetes',
+  'bolo-prandial': 'insulina comida bolo diabetes',
+  'bolo-corrector': 'insulina correccion hiperglucemia diabetes',
 };
 
 function indiceCalculadoras(grupos) {
@@ -137,7 +158,7 @@ function estadoVacio(iconoNombre, titulo, detalle) {
   return caja;
 }
 
-export function montarInicio(contenedor, { grupos, mostrar, version = '1.18' } = {}) {
+export function montarInicio(contenedor, { grupos, mostrar, version = '1.19' } = {}) {
   const { porId, lista } = indiceCalculadoras(grupos);
   const raiz = el('section', 'inicio');
 
@@ -431,7 +452,7 @@ export function montarInicio(contenedor, { grupos, mostrar, version = '1.18' } =
   };
 }
 
-export function montarAjustes(contenedor, { mostrar, version = '1.18', cache = 'calcresp-v23', total = 0 } = {}) {
+export function montarAjustes(contenedor, { mostrar, version = '1.19', cache = 'calcresp-v24', total = 0 } = {}) {
   const raiz = el('section', 'ajustes');
   const cab = el('div', 'ajustes-cabecera');
   const volver = el('button', 'enlace-boton', '← Volver a Inicio');

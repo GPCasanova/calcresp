@@ -377,4 +377,107 @@ export const TABLAS_REFERENCIA = {
       { rango: '≥ 21', texto: 'Riesgo bajo', nivel: 'ok' },
     ],
   },
+  ppc: {
+    columnas: ['Edad', 'Objetivo PPC / umbral de PIC'],
+    filas: [
+      { rango: 'Neonato pretérmino', texto: 'PPC ≥ 30 mmHg · PIC asumida 15 mmHg' },
+      { rango: 'Neonato a término', texto: 'PPC ≥ 40 mmHg · PIC asumida 15 mmHg' },
+      { rango: '< 1 año', texto: 'PPC ≥ 40 mmHg · PIC asumida 15 mmHg' },
+      { rango: '1–2 años', texto: 'PPC ≥ 45 mmHg · PIC asumida 18 mmHg' },
+      { rango: '3–4 años', texto: 'PPC ≥ 50 mmHg · PIC asumida 18 mmHg' },
+      { rango: '5–6 años', texto: 'PPC ≥ 55 mmHg · PIC asumida 18 mmHg' },
+      { rango: '7–10 años', texto: 'PPC ≥ 60 mmHg · PIC asumida 18 mmHg' },
+      { rango: '11–15 años', texto: 'PPC ≥ 65 mmHg · PIC asumida 20 mmHg' },
+      { rango: '> 15 años / adulto', texto: 'PPC ≥ 70 mmHg · PIC asumida 20 mmHg' },
+    ],
+    nota: 'Objetivos de la tabla del PDF; la evidencia pediátrica de TCE grave propone otros umbrales (40/30 en 0–5 años, 50/35 en 6–11 y 60/50 en ≥ 12) y recomienda individualizar.',
+  },
+  hfov: {
+    columnas: ['Peso', 'Frecuencia inicial orientativa'],
+    filas: [
+      { rango: '≤ 12 kg', texto: '10 Hz · bias flow 20–30 L/min' },
+      { rango: '13–20 kg', texto: '8 Hz · bias flow 20–30 L/min' },
+      { rango: '21–30 kg', texto: '6–7 Hz · bias flow 30–40 L/min' },
+      { rango: '> 30 kg', texto: '5 Hz · bias flow 30–40 L/min (mínimo 20)' },
+    ],
+    nota: 'Frecuencia orientativa del PDF; % inspiratorio 33 %. Individualizar según fisiología, reclutamiento y PaCO₂.',
+  },
+  'tiempos-ventilatorios': {
+    columnas: ['Grupo de edad', 'Ti orientativo'],
+    filas: [
+      { rango: 'Neonato', texto: '0,2–0,8 s' },
+      { rango: 'Pediátrico', texto: '0,6–1,2 s' },
+      { rango: 'Adulto', texto: '0,8–1,6 s' },
+    ],
+    nota: 'CR = 60 / FR; Ti = CR / divisor (1:2 → 3; 1:2,5 → 3,5; 1:3 → 4); Te = CR − Ti.',
+  },
+  'volumen-sanguineo': {
+    columnas: ['Grupo de edad', 'Volumen sanguíneo'],
+    filas: [
+      { rango: 'Prematuro', texto: '90 mL/kg (PDF 90–105)' },
+      { rango: 'RN a término', texto: '85 mL/kg (revisión 80–90)' },
+      { rango: '> 1 mes', texto: '75 mL/kg' },
+      { rango: '> 1 año', texto: '70 mL/kg (PDF 65–75; revisión 70)' },
+    ],
+  },
+  fena: {
+    columnas: ['FeNa', 'Interpretación'],
+    filas: [
+      { rango: '< 1 %', texto: 'Sugiere avidez renal de sodio (prerrenal/hipovolemia); diuréticos y nefropatías pierde-sal reducen su valor' },
+      { rango: '≥ 1 %', texto: 'Sugiere pérdida renal de sodio o lesión tubular; los neonatos tienen valores basales más altos' },
+    ],
+    nota: 'No sustituye la valoración del volumen ni la respuesta a fluidos; en el PDF la razón aparece invertida.',
+  },
+  fek: {
+    columnas: ['FEK', 'Interpretación'],
+    filas: [
+      { rango: '< 4 %', texto: 'Excreción renal baja; en hipopotasemia sugiere causa extrarrenal', nivel: 'moderado', prueba: (v) => v < 4 },
+      { rango: '4–16 %', texto: 'Rango descrito en sujetos sanos (adultos)', nivel: 'ok', prueba: (v) => v >= 4 && v <= 16 },
+      { rango: '> 16 %', texto: 'Excreción renal elevada; en hipopotasemia apoya pérdida renal', nivel: 'moderado', prueba: (v) => v > 16 },
+    ],
+    nota: 'Intervalos derivados de adultos; no hay un corte pediátrico específico validado.',
+  },
+  upcr: {
+    columnas: ['UPCR (mg/mg)', 'Interpretación'],
+    filas: [
+      { rango: '≤ 0,2', texto: 'Normal en muestra aislada', nivel: 'ok' },
+      { rango: '> 0,2–< 2', texto: 'Proteinuria clínica no nefrótica; confirmar', nivel: 'moderado' },
+      { rango: '≥ 2', texto: 'Rango nefrótico (equivalente a > 40 mg/m²/h)', nivel: 'severo' },
+    ],
+  },
+  'proteinuria-superficie': {
+    columnas: ['Proteinuria', 'Interpretación'],
+    filas: [
+      { rango: '< 4 mg/m²/h', texto: 'Normal', nivel: 'ok' },
+      { rango: '4–< 40 mg/m²/h', texto: 'Proteinuria significativa, no nefrótica', nivel: 'moderado' },
+      { rango: '≥ 40 mg/m²/h', texto: 'Rango nefrótico', nivel: 'severo' },
+    ],
+  },
+  'capacidad-vesical': {
+    columnas: ['Edad', 'Fórmula de capacidad esperada'],
+    filas: [
+      { rango: '< 1 año', texto: '2,5 × edad (meses) + 38 mL (Holmdahl)' },
+      { rango: '≥ 1 año', texto: '(edad en años + 2) × 30 mL (Koff)' },
+    ],
+  },
+  parkland: {
+    columnas: ['Edad y SCQ', 'Conducta orientativa'],
+    filas: [
+      { rango: '< 2 años', texto: 'Restituir si SCQ > 15 %; si no, solo Holliday-Segar' },
+      { rango: '≥ 2 años', texto: 'Restituir si SCQ > 20 %; si no, solo Holliday-Segar' },
+      { rango: 'SCQ > 50 %', texto: 'La tabla del PDF limita el cálculo al 50 % de SCQ' },
+    ],
+    nota: 'Día 1: 3 mL/kg/% SCQ (½ en 8 h y ½ en 16 h); día 2: 2,25 mL/kg/% SCQ; mantenimiento con Holliday-Segar. Sin KCl en las primeras 24 h.',
+  },
+  npt: {
+    columnas: ['Macronutriente / relación', 'Rango orientativo'],
+    filas: [
+      { rango: 'Carbohidratos', texto: '50–55 % de kcal · 3,4 kcal/g' },
+      { rango: 'Proteínas', texto: '10–15 % de kcal · 4 kcal/g' },
+      { rango: 'Lípidos', texto: '30–35 % de kcal · 9,5 kcal/g' },
+      { rango: 'Kcal no proteicas/g N', texto: '150–200' },
+      { rango: 'RCP', texto: '20–25 kcal/g de proteína' },
+    ],
+    nota: 'Herramienta orientativa; individualizar según edad, patología y guías ESPGHAN/ESPEN/ESPR/CSPEN. No es una prescripción.',
+  },
 };

@@ -817,3 +817,523 @@ export function bradenQ({ movilidad, actividad, sensorial, humedad, friccion, nu
   if (total <= 20) return res(total, '/28', 'Riesgo intermedio (17–20)', 'moderado');
   return res(total, '/28', 'Riesgo bajo (> 20)', 'ok');
 }
+
+// ---------------------------------------------------------------- Hemodinamia
+
+// PAM = (S + 2D) / 3, equivalente a D + (S − D) / 3.
+export function presionArterialMedia({ sistolica, diastolica }) {
+  const s = num(sistolica);
+  const d = num(diastolica);
+  if (s === null || d === null || s <= 0 || d <= 0 || d > s) return null;
+  const v = r1((s + 2 * d) / 3);
+  return res(v, 'mmHg', `PAM = (${s} + 2 × ${d}) / 3 · equivale a ${d} + (${s} − ${d}) / 3`, 'info');
+}
+
+const OBJETIVOS_PPC = {
+  prematuro: { objetivo: 30, pic: 15, etiqueta: 'Neonato pretérmino' },
+  termino: { objetivo: 40, pic: 15, etiqueta: 'Neonato a término' },
+  lactante: { objetivo: 40, pic: 15, etiqueta: '< 1 año (lactante)' },
+  '1-2': { objetivo: 45, pic: 18, etiqueta: '1–2 años' },
+  '3-4': { objetivo: 50, pic: 18, etiqueta: '3–4 años' },
+  '5-6': { objetivo: 55, pic: 18, etiqueta: '5–6 años' },
+  '7-10': { objetivo: 60, pic: 18, etiqueta: '7–10 años' },
+  '11-15': { objetivo: 65, pic: 20, etiqueta: '11–15 años' },
+  mayor15: { objetivo: 70, pic: 20, etiqueta: '> 15 años / adulto' },
+};
+
+// PPC = PAM − PIC. Si no se introduce PIC, se asume el umbral de la edad.
+export function presionPerfusionCerebral({ sistolica, diastolica, grupo, pic }) {
+  const s = num(sistolica);
+  const d = num(diastolica);
+  const def = OBJETIVOS_PPC[grupo];
+  if (s === null || d === null || s <= 0 || d <= 0 || d > s || !def) return null;
+  const pam = (s + 2 * d) / 3;
+  const picRaw = num(pic);
+  if (pic !== undefined && pic !== null && String(pic).trim() !== '' && (picRaw === null || picRaw < 0)) return null;
+  const picUsada = picRaw === null ? def.pic : picRaw;
+  const v = r1(pam - picUsada);
+  const texto = `PAM ${r1(pam)} − PIC ${picUsada} (${picRaw === null ? 'umbral asumido' : 'medida'}) · ${def.etiqueta} · objetivo PPC ≥ ${def.objetivo} mmHg`;
+  if (v >= def.objetivo) return res(v, 'mmHg', texto, 'ok');
+  if (v >= def.objetivo - 10) return res(v, 'mmHg', `${texto} · por debajo del objetivo`, 'moderado');
+  return res(v, 'mmHg', `${texto} · PPC baja (> 10 mmHg bajo objetivo)`, 'severo');
+}
+
+// ---------------------------------------------------------------- Ventilación (ampliación)
+
+// VAFO inicial orientativa por peso.
+export function hfovInicial({ peso }) {
+  const p = num(peso);
+  if (p === null || p <= 0) return null;
+  let hz;
+  let rango;
+  if (p <= 12) { hz = 10; rango = '10 Hz'; }
+  else if (p <= 20) { hz = 8; rango = '8 Hz'; }
+  else if (p <= 30) { hz = 6.5; rango = '6–7 Hz'; }
+  else { hz = 5; rango = '5 Hz'; }
+  const bias = p <= 20 ? '20–30 L/min (mínimo 20)' : '30–40 L/min (mínimo 30)';
+  const texto = `Frecuencia orientativa ${rango} · % inspiratorio 33 % · bias flow ${bias} · ΔP inicial orientativa 15–20 cmH₂O, ajustar según vibración torácica y PaCO₂`;
+  return res(hz, 'Hz', texto, 'info');
+}
+
+const DIVISORES_IE = { '1:2': 3, '1:2.5': 3.5, '1:3': 4 };
+const RANGOS_TI = {
+  neonato: { min: 0.2, max: 0.8, etiqueta: 'neonato' },
+  pediatrico: { min: 0.6, max: 1.2, etiqueta: 'pediátrico' },
+  adulto: { min: 0.8, max: 1.6, etiqueta: 'adulto' },
+};
+
+// CR = 60/FR; Ti = CR/divisor(I:E); Te = CR − Ti.
+export function tiemposVentatorios({ fr, relacion, grupo }) {
+  const f = num(fr);
+  const divisor = DIVISORES_IE[relacion];
+  const rango = RANGOS_TI[grupo];
+  if (f === null || f <= 0 || !divisor || !rango) return null;
+  const cr = 60 / f;
+  const ti = cr / divisor;
+  const te = cr - ti;
+  const dentro = ti >= rango.min && ti <= rango.max;
+  const texto = `CR ${r2(cr)} s · Ti ${r2(ti)} s · Te ${r2(te)} s · I:E ${relacion} · Ti orientativo ${rango.etiqueta} ${rango.min}–${rango.max} s${dentro ? '' : ' (fuera del rango orientativo)'}`;
+  return res(r2(ti), 's', texto, dentro ? 'ok' : 'moderado');
+}
+
+// Paw = (Ti × PIP + Te × PEEP) / (Ti + Te).
+export function presionMediaViaAerea({ ti, te, pip, peep }) {
+  const t = num(ti);
+  const e = num(te);
+  const p = num(pip);
+  const z = num(peep);
+  if ([t, e, p, z].some((x) => x === null) || t <= 0 || e <= 0 || p <= 0 || z < 0 || z > p) return null;
+  const v = r1((t * p + e * z) / (t + e));
+  return res(v, 'cmH₂O', `Paw = (${t} × ${p} + ${e} × ${z}) / (${t} + ${e})`, 'info');
+}
+
+// ---------------------------------------------------------------- Pediatría (ampliación)
+
+const VOLUMEN_SANGUINEO = {
+  prematuro: { mlKg: 90, etiqueta: 'Prematuro', rango: '90–105 mL/kg (PDF)' },
+  termino: { mlKg: 85, etiqueta: 'Recién nacido a término', rango: '85 mL/kg (PDF); 80–90 en revisión' },
+  lactante: { mlKg: 75, etiqueta: '> 1 mes', rango: '75 mL/kg (PDF)' },
+  mayor1: { mlKg: 70, etiqueta: '> 1 año', rango: '65–75 mL/kg (PDF); 70 en revisión' },
+};
+
+export function volumenSanguineo({ peso, grupo }) {
+  const p = num(peso);
+  const def = VOLUMEN_SANGUINEO[grupo];
+  if (p === null || p <= 0 || !def) return null;
+  const v = r1(p * def.mlKg);
+  return res(v, 'mL', `${def.etiqueta}: ${def.mlKg} mL/kg · ${def.rango} · volumen estimado ${v} mL`, 'info');
+}
+
+// Equipamiento de reanimación estilo Broselow, adaptado de la tabla del PDF.
+export const EQUIPO_REANIMACION = [
+  { id: 'gris', color: 'Gris', colorHex: '#8b929a', pesoMin: 3, pesoMax: 5, peso: '3–5 kg', grupo: 'Lactante pequeño', mascarilla: 'Redonda (recién nacido)', bolsa: 'Neonatal', nrh: 'Pediátrica', aspiracion: '6', manguito: 'Neonatal #5 / Lactante', iv: '22–24', ioGauge: '18', sng: '5', sondaUrinaria: '5', tuboToracico: '10–12', cvc: '3–4' },
+  { id: 'rosa', color: 'Rosa', colorHex: '#e8789d', pesoMin: 6, pesoMax: 7, peso: '6–7 kg', grupo: 'Lactante', mascarilla: 'Redonda / Triángulo (lactantes)', bolsa: 'Lactante / niño', nrh: 'Pediátrica', aspiracion: '6–8', manguito: 'Lactante / niño', iv: '22–24', ioGauge: '18–15', sng: '5–8', sondaUrinaria: '8', tuboToracico: '10–12', cvc: '4' },
+  { id: 'rojo', color: 'Rojo', colorHex: '#d64545', pesoMin: 8, pesoMax: 9, peso: '8–9 kg', grupo: 'Lactante', mascarilla: 'Redonda / Triángulo (lactantes)', bolsa: 'Lactante / niño', nrh: 'Pediátrica', aspiracion: '8–10', manguito: 'Lactante / niño', iv: '20–24', ioGauge: '18–15', sng: '5–8', sondaUrinaria: '8', tuboToracico: '10–12', cvc: '4–5' },
+  { id: 'morado', color: 'Morado', colorHex: '#8e5bb5', pesoMin: 10, pesoMax: 11, peso: '10–11 kg', grupo: 'Entre 1 y 3 años', mascarilla: 'Triángulo (niños)', bolsa: 'Niño', nrh: 'Pediátrica', aspiracion: '10', manguito: 'Niño', iv: '18–22', ioGauge: '15', sng: '8–10', sondaUrinaria: '8–10', tuboToracico: '16–20', cvc: '4–5' },
+  { id: 'amarillo', color: 'Amarillo', colorHex: '#e0b400', pesoMin: 12, pesoMax: 14, peso: '12–14 kg', grupo: 'Niño pequeño', mascarilla: 'Triangular (niños)', bolsa: 'Niño', nrh: 'Pediátrica', aspiracion: '10', manguito: 'Niño', iv: '18–22', ioGauge: '15', sng: '10', sondaUrinaria: '10', tuboToracico: '20–24', cvc: '4–5' },
+  { id: 'blanco', color: 'Blanco', colorHex: '#f2f2f2', pesoMin: 15, pesoMax: 18, peso: '15–18 kg', grupo: 'Niño', mascarilla: 'Triangular (niños)', bolsa: 'Niño', nrh: 'Pediátrica', aspiracion: '10', manguito: 'Niño', iv: '18–20', ioGauge: '15', sng: '10', sondaUrinaria: '10–12', tuboToracico: '20–24', cvc: '4–5' },
+  { id: 'azul', color: 'Azul', colorHex: '#2b7bd6', pesoMin: 19, pesoMax: 23, peso: '19–23 kg', grupo: 'Niño', mascarilla: 'Triangular (niños)', bolsa: 'Niño', nrh: 'Pediátrica', aspiracion: '10', manguito: 'Niño', iv: '18–20', ioGauge: '15', sng: '12–14', sondaUrinaria: '10–12', tuboToracico: '24–32', cvc: '5' },
+  { id: 'naranja', color: 'Naranja', colorHex: '#e67e22', pesoMin: 24, pesoMax: 29, peso: '24–29 kg', grupo: 'Niño grande', mascarilla: 'Triangular (niños)', bolsa: 'Niño', nrh: 'Pediátrica', aspiracion: '10–12', manguito: 'Niño', iv: '16–20', ioGauge: '15', sng: '14–18', sondaUrinaria: '12', tuboToracico: '28–32', cvc: '5' },
+  { id: 'verde', color: 'Verde', colorHex: '#3d9b5f', pesoMin: 30, pesoMax: 36, peso: '30–36 kg', grupo: 'Pubertad / adolescencia', mascarilla: 'Triangular (adulto pequeño)', bolsa: 'Adulto', nrh: 'Pediátrica / Adulto', aspiracion: '12–14', manguito: 'Adolescente / adulto pequeño', iv: '16–20', ioGauge: '15', sng: '16–18', sondaUrinaria: '12', tuboToracico: '32–38', cvc: '5–7' },
+];
+
+export const EQUIPO_COMUN = {
+  tet: '(Edad en años / 4) + 3,5 · Tener disponibles TET 0,5 por arriba y por abajo · Presión de globo < 20 cmH₂O',
+  profundidad: '3 kg: 9–9,5 cm · 4 kg: 9,5–10 cm · 5 kg: 10–10,5 cm · > 5 kg: TET × 3 o (edad en años / 2) + 12 cm · ecografía pleural/diafragmática',
+  agujasIo: 'Roja 15 mm: 3–39 kg, tejido fino · Azul 25 mm: 3–39 kg o más, tejido semi-grueso · Amarilla 45 mm: ≥ 40 kg o tejido profundo/obesidad',
+  grosorCateter: '≤ 1/3 del diámetro de la vena seleccionada (valorar con ecografía)',
+};
+
+export const EQUIPO_ADICIONAL = [
+  {
+    titulo: 'Hoja de laringoscopio',
+    columnas: ['Edad', 'Miller recta', 'Macintosh curva', 'Phillips', 'Wis-Hippel'],
+    filas: [
+      ['Neonato < 1 kg', '00', '', '', ''],
+      ['Neonato prematuro', '0', '', '', ''],
+      ['Neonato de término', '0–1', '', '', ''],
+      ['1–12 meses', '1', '1', '1', '1'],
+      ['1–2 años', '1', '2', '1', '1,5'],
+      ['2–6 años', '2', '2', '1', ''],
+      ['6–12 años', '2', '3', '2', ''],
+    ],
+  },
+  {
+    titulo: 'Hoja de videolaringoscopio (GlideScope)',
+    columnas: ['Tamaño GVL', 'Edad', 'Peso (kg)'],
+    filas: [
+      ['0', 'Pretérmino', '< 1,5'],
+      ['1', 'Término', '1,5–3,6'],
+      ['2', 'Lactante', '1,8–11'],
+      ['2,5', 'Niño', '11–28'],
+      ['3', 'Adulto', '11 en adelante'],
+    ],
+  },
+  {
+    titulo: 'Mascarillas laríngeas',
+    columnas: ['Dispositivo y tamaño', 'Peso (kg)', 'TET máximo aceptado'],
+    filas: [
+      ['Air-Q 1', '< 7', '5'],
+      ['Air-Q 1,5', '7–15', '6'],
+      ['Air-Q 2', '15–30', '6'],
+      ['Air-Q 2,5', '20–50', '6,5'],
+      ['Air-Q 3,5', '50–70', '7,5'],
+      ['Air-Q 4,5', '70–100', '8,5'],
+      ['Ambu AuraOnce 1', '< 5', '3,5 sin globo'],
+      ['Ambu AuraOnce 1,5', '5–10', '4,5 sin globo'],
+      ['Ambu AuraOnce 2', '10–20', '4,5 con globo'],
+      ['Ambu AuraOnce 2,5', '20–30', '5,0 con globo'],
+      ['Ambu AuraOnce 3', '30–50', '6,0 con globo'],
+      ['Ambu AuraOnce 4', '50–70', '6,0 con globo'],
+      ['Ambu AuraOnce 5', '70–100', '7,0 con globo'],
+      ['Ambu AuraOnce 6', '100', '7,0 con globo'],
+      ['LMA Classic 1', '< 5', '3,5 sin globo'],
+      ['LMA Classic 1,5', '5–10', '4,0 sin globo'],
+      ['LMA Classic 2', '10–20', '4,5 sin globo'],
+      ['LMA Classic 2,5', '20–30', '5,0 sin globo'],
+      ['LMA Classic 3', '30–50', '6,0 con globo'],
+      ['LMA Classic 4', '50–70', '6,0 con globo'],
+      ['LMA Classic 5', '70–100', '7,0 con globo'],
+      ['LMA ProSeal 1', '< 5', '4,5 sin globo'],
+      ['LMA ProSeal 1,5', '5–10', '4,5 sin globo'],
+      ['LMA ProSeal 2', '10–20', '4,5 sin globo'],
+      ['LMA ProSeal 2,5', '20–30', '4,5 sin globo'],
+      ['LMA ProSeal 3', '30–50', '5,0 sin globo'],
+      ['LMA ProSeal 4', '50–70', '5,0 sin globo'],
+      ['LMA ProSeal 5', '70–100', '6,0 sin globo'],
+    ],
+  },
+  {
+    titulo: 'Estilete de intubación',
+    columnas: ['Tamaño', 'Longitud', 'Para TET'],
+    filas: [
+      ['Corto', '34 cm', '2,5–3,5'],
+      ['Mediano', '38 cm', '4,0–4,5'],
+      ['Largo', '45 cm', '5,0–6,5'],
+      ['Largo', '45 cm', '7,0–11,0'],
+    ],
+  },
+  {
+    titulo: 'Presión recomendada para aspiración de secreciones',
+    columnas: ['Edad', 'Presión de succión (mm Hg)'],
+    filas: [
+      ['Recién nacidos', '60–80'],
+      ['Lactantes', '80–120'],
+      ['Preescolares y escolares', '80–120'],
+      ['Adolescentes', '100–120 (hasta 150)'],
+    ],
+  },
+  {
+    titulo: 'Parches de estimulación cardíaca pediátricos',
+    columnas: ['Peso (kg)', 'Tamaño (posición)'],
+    filas: [
+      ['< 10–15', 'Parche electrodo pediátrico (posición anteroposterior)'],
+      ['> 10–15', 'Parche electrodo adulto (posición anterolateral, electrodo positivo en ápex)'],
+    ],
+  },
+  {
+    titulo: 'Tubo laríngeo',
+    columnas: ['Tamaño', 'Paciente', 'Peso / talla'],
+    filas: [
+      ['0', 'Recién nacido', '< 5 kg'],
+      ['1', 'Baby', '5–12 kg'],
+      ['2', 'Niño', '12–25 kg'],
+      ['2,5', 'Adulto', '125–150 cm'],
+      ['3', 'Adulto', '< 155 cm'],
+      ['4', 'Adulto', '155–180 cm'],
+      ['5', 'Adulto', '> 180 cm'],
+    ],
+  },
+  {
+    titulo: 'Catéteres venosos periféricos',
+    columnas: ['Gauge', 'Longitud (pulgadas)', 'Cristaloides gravedad (mL/min)', 'Cristaloides presión (mL/min)', 'Sangre presión (mL/min)'],
+    filas: [
+      ['24', '0,75', '14–15', '42–47', '20–30'],
+      ['22', '1', '24–26', '65–77', '44–50'],
+      ['20', '1,25–2', '38–42', '103–126', '69–81'],
+      ['18', '1,25–2', '55–62', '164–214', '150–164'],
+      ['16', '2', '75–81', '248–280', '216–286'],
+      ['14', '2', '92–93', '301–319', '334–410'],
+    ],
+  },
+  {
+    titulo: 'Catéteres para hemodiálisis pediátrica',
+    columnas: ['Peso (kg)', 'Diámetro (Fr)', 'Longitud (cm)'],
+    filas: [
+      ['3–12', '6,5–8', '10–18'],
+      ['10–25', '10–12,5', '12–19'],
+      ['15–30', '10', '12,5'],
+      ['> 25', '14', '24'],
+      ['> 30', '12–13,5', '23–26'],
+      ['> 40', '12', '40'],
+    ],
+  },
+  {
+    titulo: 'Permacath (IRC crónica)',
+    columnas: ['Peso (kg)', 'Longitud (cm)'],
+    filas: [
+      ['8–20', '28'],
+      ['20–50', '36'],
+      ['50 o más', '40'],
+    ],
+  },
+  {
+    titulo: 'Diálisis peritoneal',
+    columnas: ['Catéter / grupo', 'Tamaño Fr (longitud)'],
+    filas: [
+      ['Tenckhoff neonatal', '15 (18 cm) recto'],
+      ['Tenckhoff pediátrico', '15 (31 cm) recto'],
+      ['Tenckhoff adulto', '15 (41 cm) recto'],
+      ['Cola de cochino pediátrico', '42 cm'],
+      ['Cola de cochino adulto', '62 cm'],
+    ],
+  },
+];
+
+export function grupoEquipoReanimacion(peso) {
+  const p = num(peso);
+  if (p === null || p <= 0) return null;
+  let g = EQUIPO_REANIMACION.find((x) => p <= x.pesoMax);
+  let fuera = false;
+  if (!g) { g = EQUIPO_REANIMACION[EQUIPO_REANIMACION.length - 1]; fuera = true; }
+  else if (p < g.pesoMin) { g = EQUIPO_REANIMACION[0]; fuera = true; }
+  return { grupo: g, fuera };
+}
+
+export function equipoReanimacion({ peso }) {
+  const r = grupoEquipoReanimacion(peso);
+  if (!r) return null;
+  const { grupo, fuera } = r;
+  const p = num(peso);
+  const texto = `${grupo.color} (${grupo.peso}) · ${grupo.grupo}${fuera ? ' · peso fuera de los grupos de la tabla: se muestra el más cercano' : ''}`;
+  return res(p, 'kg', texto, fuera ? 'alerta' : 'info');
+}
+
+// ---------------------------------------------------------------- Renal y electrolitos
+
+export function fena({ naU, naS, crU, crS }) {
+  const nu = num(naU);
+  const ns = num(naS);
+  const cu = num(crU);
+  const cs = num(crS);
+  if ([nu, ns, cu, cs].some((x) => x === null) || nu < 0 || ns <= 0 || cu <= 0 || cs <= 0) return null;
+  const v = r2((nu * cs) / (ns * cu) * 100);
+  if (v < 1) return res(v, '%', 'FeNa < 1 %: sugiere avidez renal de sodio (prerrenal, hipovolemia o baja ingesta); los diuréticos y las nefropatías pierde-sal reducen su valor', 'info');
+  return res(v, '%', 'FeNa ≥ 1 %: sugiere pérdida renal de sodio o lesión tubular; falso positivo con diuréticos; en neonatos los valores basales son más altos', 'info');
+}
+
+export function fek({ kU, kS, crU, crS }) {
+  const ku = num(kU);
+  const ks = num(kS);
+  const cu = num(crU);
+  const cs = num(crS);
+  if ([ku, ks, cu, cs].some((x) => x === null) || ku < 0 || ks <= 0 || cu <= 0 || cs <= 0) return null;
+  const v = r2((ku * cs) / (ks * cu) * 100);
+  if (v < 4) return res(v, '%', 'FEK < 4 %: excreción renal baja (sugiere reabsorción conservada; en hipopotasemia orienta a causa extrarrenal)', 'moderado');
+  if (v <= 16) return res(v, '%', 'FEK 4–16 %: rango descrito en sujetos sanos (adultos)', 'ok');
+  return res(v, '%', 'FEK > 16 %: excreción renal elevada; en hipopotasemia, valores > 16 % apoyan pérdida renal de potasio', 'moderado');
+}
+
+export function excrecionFraccionalFosforo({ pU, pS, crU, crS }) {
+  const pu = num(pU);
+  const ps = num(pS);
+  const cu = num(crU);
+  const cs = num(crS);
+  if ([pu, ps, cu, cs].some((x) => x === null) || pu < 0 || ps <= 0 || cu <= 0 || cs <= 0) return null;
+  const v = r2((pu * cs) / (ps * cu) * 100);
+  return res(v, '%', 'EFP orientativa: no existe un punto de corte pediátrico único; interpretar con fosfato sérico, PTH, vitamina D y función tubular', 'info');
+}
+
+export function indiceProteinuriaCreatinuria({ proteinuria, creatinina }) {
+  const p = num(proteinuria);
+  const c = num(creatinina);
+  if (p === null || c === null || p < 0 || c <= 0) return null;
+  const v = r2(p / c);
+  if (v <= 0.2) return res(v, 'mg/mg', '≤ 0,2 mg/mg: normal en muestra aislada (primera orina de la mañana)', 'ok');
+  if (v < 2) return res(v, 'mg/mg', '0,2–2 mg/mg: proteinuria clínica no nefrótica; confirmar con muestra de primera mañana y valorar edad', 'moderado');
+  return res(v, 'mg/mg', '≥ 2 mg/mg: rango nefrótico (equivalente a > 40 mg/m²/h)', 'severo');
+}
+
+export function proteinuriaSuperficie({ proteinas, superficie, horas }) {
+  const p = num(proteinas);
+  const s = num(superficie);
+  const h = num(horas);
+  if ([p, s, h].some((x) => x === null) || p < 0 || s <= 0 || h <= 0) return null;
+  const v = r2(p / (s * h));
+  if (v < 4) return res(v, 'mg/m²/h', '< 4 mg/m²/h: normal', 'ok');
+  if (v < 40) return res(v, 'mg/m²/h', '4–< 40 mg/m²/h: proteinuria significativa, no nefrótica', 'moderado');
+  return res(v, 'mg/m²/h', '≥ 40 mg/m²/h: rango nefrótico', 'severo');
+}
+
+export function capacidadVesical({ edad, unidad }) {
+  const e = num(edad);
+  if (e === null || e <= 0 || !['anios', 'meses'].includes(unidad)) return null;
+  const anios = unidad === 'meses' ? e / 12 : e;
+  const meses = unidad === 'meses' ? e : e * 12;
+  if (anios >= 1) {
+    const v = r1((anios + 2) * 30);
+    return res(v, 'mL', `Koff: (${r1(anios)} años + 2) × 30 = ${v} mL de capacidad vesical esperada`, 'info');
+  }
+  const v = r1(2.5 * meses + 38);
+  return res(v, 'mL', `Holmdahl (< 1 año): 2,5 × ${r1(meses)} meses + 38 = ${v} mL de capacidad vesical esperada`, 'info');
+}
+
+// ---------------------------------------------------------------- Quemaduras
+
+export function parklandPediatrico({ peso, scq, edad }) {
+  const p = num(peso);
+  const s = num(scq);
+  const e = num(edad);
+  if ([p, s, e].some((x) => x === null) || p <= 0 || s <= 0 || s > 100 || e < 0) return null;
+  const scqUsada = Math.min(s, 50);
+  const mantenimiento = p <= 10 ? 100 * p : p <= 20 ? 1000 + 50 * (p - 10) : 1500 + 20 * (p - 20);
+  const indicada = e < 2 ? s > 15 : s > 20;
+  if (!indicada) {
+    const texto = `No cumple criterio de restitución (${e < 2 ? '< 2 años con > 15 %' : '≥ 2 años con > 20 %'} SCQ): solo Holliday-Segar ${r1(mantenimiento)} mL/día`;
+    return res(r1(mantenimiento), 'mL/día', texto, 'info');
+  }
+  const day1 = 3 * p * scqUsada;
+  const day2 = 2.25 * p * scqUsada;
+  const mitad = day1 / 2;
+  const diuresis = p < 30 ? '1–1,5 mL/kg/h' : '0,5–1 mL/kg/h';
+  const aviso = s > 50 ? ' · SCQ limitada al 50 %' : '';
+  const texto = `Día 1: 3 mL/kg/% × ${p} kg × ${r1(scqUsada)} % = ${r1(day1)} mL Hartmann (½ = ${r1(mitad)} mL en 8 h y ½ = ${r1(mitad)} mL en 16 h, desde la hora del accidente) · Día 2: ${r1(day2)} mL · Mantenimiento Holliday-Segar ${r1(mantenimiento)} mL/día · Diuresis objetivo ${diuresis} · No KCl en las primeras 24 h${aviso}`;
+  return res(r1(day1), 'mL', texto, 'info');
+}
+
+export const LUND_EDADES = [
+  { id: '0-1', label: '0–1 año' },
+  { id: '1-4', label: '1–4 años' },
+  { id: '5-9', label: '5–9 años' },
+  { id: '10-15', label: '10–15 años' },
+  { id: 'adulto', label: 'Adulto' },
+];
+
+export const LUND_REGIONES = [
+  { id: 'cabeza', nombre: 'Cabeza', valores: [19, 17, 13, 10, 7] },
+  { id: 'cuello', nombre: 'Cuello', valores: [2, 2, 2, 2, 2] },
+  { id: 'troncoAnterior', nombre: 'Tronco anterior', valores: [13, 13, 13, 13, 13] },
+  { id: 'troncoPosterior', nombre: 'Tronco posterior', valores: [13, 13, 13, 13, 13] },
+  { id: 'gluteoDerecho', nombre: 'Glúteo derecho', valores: [2.5, 2.5, 2.5, 2.5, 2.5] },
+  { id: 'gluteoIzquierdo', nombre: 'Glúteo izquierdo', valores: [2.5, 2.5, 2.5, 2.5, 2.5] },
+  { id: 'genitales', nombre: 'Genitales', valores: [1, 1, 1, 1, 1] },
+  { id: 'brazoDerecho', nombre: 'Brazo derecho', valores: [4, 4, 4, 4, 4] },
+  { id: 'brazoIzquierdo', nombre: 'Brazo izquierdo', valores: [4, 4, 4, 4, 4] },
+  { id: 'antebrazoDerecho', nombre: 'Antebrazo derecho', valores: [3, 3, 3, 3, 3] },
+  { id: 'antebrazoIzquierdo', nombre: 'Antebrazo izquierdo', valores: [3, 3, 3, 3, 3] },
+  { id: 'manoDerecha', nombre: 'Mano derecha', valores: [2.5, 2.5, 2.5, 2.5, 2.5] },
+  { id: 'manoIzquierda', nombre: 'Mano izquierda', valores: [2.5, 2.5, 2.5, 2.5, 2.5] },
+  { id: 'musloDerecho', nombre: 'Muslo derecho', valores: [5.5, 6.5, 8.5, 8.5, 9.5] },
+  { id: 'musloIzquierdo', nombre: 'Muslo izquierdo', valores: [5.5, 6.5, 8.5, 8.5, 9.5] },
+  { id: 'piernaDerecha', nombre: 'Pierna derecha', valores: [5, 5, 5.5, 6, 7] },
+  { id: 'piernaIzquierda', nombre: 'Pierna izquierda', valores: [5, 5, 5.5, 6, 7] },
+  { id: 'pieDerecho', nombre: 'Pie derecho', valores: [3.5, 3.5, 3.5, 3.5, 3.5] },
+  { id: 'pieIzquierdo', nombre: 'Pie izquierdo', valores: [3.5, 3.5, 3.5, 3.5, 3.5] },
+];
+
+export function lundBrowder({ edad = 'adulto', regiones = {} } = {}) {
+  const idx = LUND_EDADES.findIndex((x) => x.id === edad);
+  if (idx < 0 || !regiones || typeof regiones !== 'object') return null;
+  let total = 0;
+  for (const reg of LUND_REGIONES) {
+    const raw = regiones[reg.id];
+    if (raw === undefined || raw === null || raw === '') continue;
+    const pct = num(raw);
+    if (pct === null || pct < 0 || pct > 100) return null;
+    total += reg.valores[idx] * pct / 100;
+  }
+  const v = r1(total);
+  return res(v, '%', `SCQ estimada con Lund-Browder (${LUND_EDADES[idx].label}): ${v} %`, 'info');
+}
+
+// ---------------------------------------------------------------- Nutrición
+
+export function gastoEnergeticoBasal({ sexo, edad, peso }) {
+  const e = num(edad);
+  const p = num(peso);
+  if (!['M', 'F'].includes(sexo) || e === null || p === null || e < 0 || e > 18 || p <= 0) return null;
+  let v;
+  let formula;
+  if (e < 3) {
+    v = sexo === 'M' ? 59.51 * p - 30.33 : 58.31 * p - 31.07;
+    formula = sexo === 'M' ? '59,51 × P − 30,33' : '58,31 × P − 31,07';
+  } else if (e < 10) {
+    v = sexo === 'M' ? 22.706 * p + 504.3 : 20.315 * p + 485.9;
+    formula = sexo === 'M' ? '22,706 × P + 504,3' : '20,315 × P + 485,9';
+  } else {
+    v = sexo === 'M' ? 13.384 * p + 692.6 : 17.686 * p + 658.2;
+    formula = sexo === 'M' ? '13,384 × P + 692,6' : '17,686 × P + 658,2';
+  }
+  if (!Number.isFinite(v) || v <= 0) return null;
+  const r = r1(v);
+  return res(r, 'kcal/día', `Schofield (${e} años, ${sexo === 'M' ? 'masculino' : 'femenino'}): ${formula} = ${r} kcal/día ≈ ${r1(r / p)} kcal/kg/día`, 'info');
+}
+
+export function distribucionNpt({ calorias, peso }) {
+  const kcal = num(calorias);
+  if (kcal === null || kcal <= 0) return null;
+  let p = null;
+  if (peso !== undefined && peso !== null && String(peso).trim() !== '') {
+    p = num(peso);
+    if (p === null || p <= 0) return null;
+  }
+  const choG = (kcal * 0.55) / 3.4;
+  const protG = (kcal * 0.15) / 4;
+  const lipG = (kcal * 0.30) / 9.5;
+  const nG = protG / 6.25;
+  const noProt = kcal * 0.85;
+  const rcn = noProt / nG;
+  const rcp = noProt / protG;
+  let texto = `Orientación 55 % CHO · 15 % proteínas · 30 % lípidos (rangos 50–55 / 10–15 / 30–35 %): CHO ${r1(choG)} g · proteínas ${r1(protG)} g · lípidos ${r1(lipG)} g · N ${r1(nG)} g · kcal no proteicas/g N ${r1(rcn)} (objetivo 150–200) · RCP ${r1(rcp)} (habitual 20–25)`;
+  if (p) texto += ` · ${r1(choG / p)} g CHO/kg/día · ${r1(protG / p)} g proteínas/kg/día`;
+  return res(r1(choG), 'g CHO/día', texto, 'info');
+}
+
+// ---------------------------------------------------------------- Diabetes tipo 1
+
+export function rgi({ dosisTotal }) {
+  const d = num(dosisTotal);
+  if (d === null || d <= 0) return null;
+  const v = r1(450 / d);
+  return res(v, 'g HC/UI', `RGI = 450 / ${d} = ${v}: 1 UI de insulina rápida cubre ≈ ${v} g de hidratos de carbono`, 'info');
+}
+
+export function factorCorreccion({ dosisTotal, resistencia }) {
+  const d = num(dosisTotal);
+  if (d === null || d <= 0) return null;
+  const resistente = resistencia === true || resistencia === 1 || resistencia === '1' || resistencia === 'true';
+  const k = resistente ? 1500 : 1800;
+  const v = r1(k / d);
+  return res(v, 'mg/dL por UI', `FC = ${k} / ${d} = ${v}: 1 UI de insulina rápida desciende ≈ ${v} mg/dL (${resistente ? 'con resistencia a la insulina' : 'sin resistencia a la insulina'})`, 'info');
+}
+
+export function boloInsulinaPrandial({ gramosHc, rgi: ratio }) {
+  const g = num(gramosHc);
+  const r = num(ratio);
+  if (g === null || r === null || g < 0 || r <= 0) return null;
+  const v = r2(g / r);
+  return res(v, 'UI', `Bolo prandial = ${g} g / ${r} g/UI = ${v} UI de insulina rápida (redondear según la pauta y el dispositivo)`, 'info');
+}
+
+export function boloInsulinaCorrector({ glucosaActual, glucosaMeta, factorCorreccion: fc, boloPrandial }) {
+  const g = num(glucosaActual);
+  const meta = num(glucosaMeta);
+  const f = num(fc);
+  if (g === null || meta === null || f === null || g < 0 || meta <= 0 || f <= 0) return null;
+  let bp = 0;
+  if (boloPrandial !== undefined && boloPrandial !== null && String(boloPrandial).trim() !== '') {
+    bp = num(boloPrandial);
+    if (bp === null || bp < 0) return null;
+  }
+  const diff = g - meta;
+  if (diff <= 0) {
+    const extra = bp > 0 ? ` · bolo prandial ${r2(bp)} UI` : '';
+    return res(0, 'UI', `Glucemia en meta o por debajo (${g} vs ${meta} mg/dL): no añadir bolo corrector${extra}`, 'ok');
+  }
+  const extra = r2(diff / f);
+  const total = r2(extra + bp);
+  let texto = `(${g} − ${meta}) / ${f} = ${extra} UI extra`;
+  if (bp > 0) texto += ` · bolo prandial ${r2(bp)} UI + corrector ${extra} UI = ${total} UI totales`;
+  texto += ' (redondear según la pauta y el dispositivo)';
+  return res(extra, 'UI', texto, 'info');
+}
