@@ -1,5 +1,5 @@
-const CACHE = 'calcresp-v21';
-const V = '21';
+const CACHE = 'calcresp-v22';
+const V = '22';
 const NUCLEO = [
   './',
   './index.html',
@@ -7,6 +7,7 @@ const NUCLEO = [
   `./app.js?v=${V}`,
   './formulas.js',
   './referencias.js',
+  './gestos.js',
   `./escaner.js?v=${V}`,
   `./parser.js?v=${V}`,
   `./motor.js?v=${V}`,

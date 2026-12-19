@@ -27,7 +27,7 @@ Cada cálculo muestra un chip de nivel de evidencia:
 ## Navegación
 
 - **Inicio clínico** es la pantalla por defecto: cabecera de marca, buscador por nombre, fórmula y tema (con botón de limpiar, recorrido con flechas y Enter), acciones rápidas (escanear, gasometría, mecánica, destete y catálogo), favoritos, recientes, vista previa de novedades y guías rápidas. Los estados vacíos y los controles táctiles de 44-48 px se adaptan a claro/oscuro.
-- Menú lateral (☰) con las 8 secciones de calculadoras desplegables, acceso directo a cada calculadora, Escanear, Fuentes y Ajustes.
+- Menú lateral (☰) con las 8 secciones de calculadoras desplegables, acceso directo a cada calculadora, Escanear, Fuentes y Ajustes. También se abre deslizando el dedo hacia la derecha sobre el contenido y se cierra deslizando hacia la izquierda dentro del menú o el fondo.
 - Se muestra una sola calculadora a la vez. La estrella ☆ de cada tarjeta guarda favoritos (hasta 6) y los recientes (hasta 8) en el dispositivo.
 - **Privacidad local**: en `localStorage` solo se guardan identificadores de calculadora, fechas de uso y preferencias. Nunca se guardan valores introducidos, resultados, datos clínicos ni datos de pacientes. Se pueden borrar desde **Ajustes y actualizaciones**.
 - **Ajustes y actualizaciones** muestra la versión, la caché offline, el número de calculadoras, permite comprobar si hay una actualización del service worker y borrar favoritos/recientes.

@@ -1,9 +1,10 @@
 import * as F from './formulas.js';
 import { REFERENCIAS, NOTAS_EVIDENCIA } from './referencias.js';
-import { montarEscaner } from './escaner.js?v=21';
-import { montarInicio, montarAjustes } from './inicio.js?v=21';
-import { montarNovedades } from './novedades.js?v=21';
-import { alternarFavorito, esFavorito, registrarReciente, guardarUltimo } from './almacenamiento.js?v=21';
+import { montarEscaner } from './escaner.js?v=22';
+import { montarInicio, montarAjustes } from './inicio.js?v=22';
+import { montarNovedades } from './novedades.js?v=22';
+import { alternarFavorito, esFavorito, registrarReciente, guardarUltimo } from './almacenamiento.js?v=22';
+import { decidirGesto, debeCancelarPorVertical } from './gestos.js?v=22';
 
 /* ------------------------------------------------------------------ utilidades */
 
@@ -1418,6 +1419,50 @@ function iniciar() {
     if (e.key === 'Escape' && drawer.classList.contains('abierto')) cerrarDrawer();
   });
 
+  // Gestos táctiles: deslizar a la derecha abre el menú; a la izquierda lo cierra.
+  // Se ignoran los gestos que empiezan en controles interactivos para no
+  // interferir con campos, botones ni enlaces.
+  const esControlInteractivo = (nodo) =>
+    Boolean(nodo && nodo.closest && nodo.closest('input, select, textarea, button, a, [contenteditable="true"]'));
+  let gestoActivo = null;
+  document.addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 1) {
+      gestoActivo = null;
+      return;
+    }
+    const t = e.touches[0];
+    gestoActivo = { x: t.clientX, y: t.clientY, objetivo: e.target };
+  }, { passive: true });
+  document.addEventListener('touchmove', (e) => {
+    if (!gestoActivo || e.touches.length !== 1) {
+      gestoActivo = null;
+      return;
+    }
+    const t = e.touches[0];
+    if (debeCancelarPorVertical(t.clientX - gestoActivo.x, t.clientY - gestoActivo.y)) {
+      gestoActivo = null;
+    }
+  }, { passive: true });
+  document.addEventListener('touchend', (e) => {
+    const g = gestoActivo;
+    gestoActivo = null;
+    if (!g) return;
+    const t = e.changedTouches && e.changedTouches[0];
+    if (!t) return;
+    const dx = t.clientX - g.x;
+    const dy = t.clientY - g.y;
+    const abierto = drawer.classList.contains('abierto');
+    const accion = decidirGesto({
+      dx,
+      dy,
+      abierto,
+      permitirAbrir: !esControlInteractivo(g.objetivo),
+    });
+    if (accion === 'abrir') abrirDrawer();
+    else if (accion === 'cerrar') cerrarDrawer();
+  }, { passive: true });
+  document.addEventListener('touchcancel', () => { gestoActivo = null; }, { passive: true });
+
   const bInicio = el('button', 'menu-inicio', `
     <span class="ico">🏠</span>
     <span class="nombre">Inicio</span>
@@ -1537,14 +1582,14 @@ function iniciar() {
       tituloBarra('Inicio clínico');
       marcarActivo('inicio');
       document.title = 'Inicio · CalcResp UCIP';
-      limpiarVista = montarInicio(main, { grupos: GRUPOS, mostrar: (destino) => mostrar(destino), version: '1.16' });
+      limpiarVista = montarInicio(main, { grupos: GRUPOS, mostrar: (destino) => mostrar(destino), version: '1.17' });
     } else if (id === 'novedades') {
       montarNovedades(main, { mostrar });
       tituloBarra('Novedades bibliográficas');
       marcarActivo('novedades');
       document.title = 'Novedades · CalcResp UCIP';
     } else if (id === 'ajustes') {
-      montarAjustes(main, { mostrar, version: '1.16', cache: 'calcresp-v21', total: porId.size });
+      montarAjustes(main, { mostrar, version: '1.17', cache: 'calcresp-v22', total: porId.size });
       tituloBarra('Ajustes y actualizaciones');
       marcarActivo('ajustes');
       document.title = 'Ajustes · CalcResp UCIP';

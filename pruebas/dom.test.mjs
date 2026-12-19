@@ -130,7 +130,7 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
     // Novedades y Ajustes montan sus vistas sin necesitar red en la prueba.
     document.querySelector('.menu-ajustes').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
     assert.ok(document.querySelector('.ajustes'), 'debe montarse Ajustes');
-    assert.match(document.querySelector('.ajustes').textContent, /v1\.16/);
+    assert.match(document.querySelector('.ajustes').textContent, /v1\.17/);
     document.querySelector('.menu-inicio').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
     const verTodas = [...document.querySelectorAll('.enlace-boton')].find((b) => /Ver todas/.test(b.textContent));
     assert.ok(verTodas, 'Inicio debe enlazar a Novedades');
@@ -179,6 +179,24 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
     inputMant.value = '25';
     inputMant.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
     assert.match(cardMant.querySelector('.resultado').textContent, /65/);
+
+    // Gestos: deslizar a la derecha abre el menú; a la izquierda lo cierra.
+    const deslizar = (objetivo, x0, y0, x1, y1) => {
+      const evento = (tipo, x, y) => {
+        const ev = new dom.window.Event(tipo, { bubbles: true });
+        const punto = [{ clientX: x, clientY: y }];
+        Object.defineProperty(ev, 'touches', { value: tipo === 'touchend' ? [] : punto });
+        Object.defineProperty(ev, 'changedTouches', { value: punto });
+        objetivo.dispatchEvent(ev);
+      };
+      evento('touchstart', x0, y0);
+      evento('touchmove', (x0 + x1) / 2, (y0 + y1) / 2);
+      evento('touchend', x1, y1);
+    };
+    deslizar(document.getElementById('app'), 80, 300, 220, 305);
+    assert.ok(document.getElementById('drawer').classList.contains('abierto'), 'deslizar a la derecha debe abrir el menú');
+    deslizar(document.getElementById('drawer'), 240, 300, 100, 305);
+    assert.ok(!document.getElementById('drawer').classList.contains('abierto'), 'deslizar a la izquierda debe cerrar el menú');
 
     assert.equal(errores.length, 0, `errores no controlados: ${errores.join('; ')}`);
   } finally {
