@@ -1,8 +1,8 @@
 // Flujo de escaneo híbrido: foto → OCR local (o visión en nube con permiso)
 // → confirmación editable → cálculos automáticos y sugerencias de datos manuales.
-import { parsear, CAMPOS, fusionarParses } from './parser.js?v=22';
-import { analizar, camposConfirmacion } from './motor.js?v=22';
-import { reconocer } from './ocr.js?v=22';
+import { parsear, CAMPOS, fusionarParses } from './parser.js?v=23';
+import { analizar, camposConfirmacion } from './motor.js?v=23';
+import { reconocer } from './ocr.js?v=23';
 import {
   analizarConVision,
   borrarClaveGemini,
@@ -13,9 +13,9 @@ import {
   leerModeloGemini,
   modoVision,
   visionDisponible,
-} from './vision.js?v=22';
-import { REFERENCIAS } from './referencias.js?v=22';
-import { canvasVariante } from './preprocesar.js?v=22';
+} from './vision.js?v=23';
+import { REFERENCIAS } from './referencias.js?v=23';
+import { canvasVariante } from './preprocesar.js?v=23';
 
 const refsPorId = new Map(REFERENCIAS.map((r) => [r.id, r]));
 const el = (tag, cls, texto) => {

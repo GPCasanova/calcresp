@@ -1,10 +1,11 @@
 import * as F from './formulas.js';
 import { REFERENCIAS, NOTAS_EVIDENCIA } from './referencias.js';
-import { montarEscaner } from './escaner.js?v=22';
-import { montarInicio, montarAjustes } from './inicio.js?v=22';
-import { montarNovedades } from './novedades.js?v=22';
-import { alternarFavorito, esFavorito, registrarReciente, guardarUltimo } from './almacenamiento.js?v=22';
-import { decidirGesto, debeCancelarPorVertical } from './gestos.js?v=22';
+import { montarEscaner } from './escaner.js?v=23';
+import { montarInicio, montarAjustes } from './inicio.js?v=23';
+import { montarNovedades } from './novedades.js?v=23';
+import { alternarFavorito, esFavorito, registrarReciente, guardarUltimo } from './almacenamiento.js?v=23';
+import { decidirGesto, debeCancelarPorVertical } from './gestos.js?v=23';
+import { TABLAS_REFERENCIA } from './valores.js?v=23';
 
 /* ------------------------------------------------------------------ utilidades */
 
@@ -1278,12 +1279,55 @@ function crearTarjeta(item) {
   salida.innerHTML = '<span class="valor">—</span>';
   art.appendChild(salida);
 
+  const tablaRef = TABLAS_REFERENCIA[item.id];
+  let cuerpoTabla = null;
+  let filasTabla = [];
+  if (tablaRef) {
+    const detalle = el('details', 'valores-referencia');
+    detalle.appendChild(el('summary', null, 'Valores de referencia'));
+    const tabla = el('table');
+    const thead = el('thead');
+    const filaCab = el('tr');
+    (tablaRef.columnas || ['Valor', 'Interpretación']).forEach((c) => {
+      const th = el('th', null, c);
+      th.scope = 'col';
+      filaCab.appendChild(th);
+    });
+    thead.appendChild(filaCab);
+    tabla.appendChild(thead);
+    cuerpoTabla = el('tbody');
+    tablaRef.filas.forEach((f) => {
+      const tr = el('tr');
+      if (f.nivel) tr.dataset.nivel = f.nivel;
+      tr.appendChild(el('td', 'rango', f.rango));
+      tr.appendChild(el('td', null, f.texto));
+      cuerpoTabla.appendChild(tr);
+      filasTabla.push({ tr, nivel: f.nivel, prueba: f.prueba });
+    });
+    tabla.appendChild(cuerpoTabla);
+    detalle.appendChild(tabla);
+    if (tablaRef.nota) detalle.appendChild(el('p', 'nota-valores', tablaRef.nota));
+    art.appendChild(detalle);
+  }
+
   art.appendChild(el('p', 'nota', item.nota || ''));
   art.insertAdjacentHTML('beforeend', bloqueFuentes(item.refs));
 
   const limpiar = el('button', 'limpiar', 'Limpiar');
   limpiar.type = 'button';
   art.appendChild(limpiar);
+
+  const marcarValor = (nivel, valor) => {
+    if (!cuerpoTabla) return;
+    filasTabla.forEach(({ tr }) => tr.classList.remove('actual'));
+    if (!nivel) return;
+    let coincidencias = filasTabla.filter((f) => f.nivel === nivel);
+    if (coincidencias.length > 1 && typeof valor === 'number') {
+      const filtradas = coincidencias.filter((f) => typeof f.prueba === 'function' && f.prueba(valor));
+      if (filtradas.length === 1) coincidencias = filtradas;
+    }
+    if (coincidencias.length === 1) coincidencias[0].tr.classList.add('actual');
+  };
 
   const recalcular = () => {
     const valores = {};
@@ -1299,11 +1343,13 @@ function crearTarjeta(item) {
     if (!r) {
       salida.className = 'resultado vacio';
       salida.innerHTML = '<span class="valor">—</span><span class="texto">Completa los datos</span>';
+      marcarValor(null, null);
       return;
     }
     const mostrar = r.valor === null ? '—' : r.valor.toLocaleString('es-ES');
     salida.className = `resultado ${r.nivel}`;
     salida.innerHTML = `<span class="valor">${mostrar} <em>${r.unidad || ''}</em></span><span class="texto">${r.texto}</span>`;
+    marcarValor(r.nivel, r.valor);
   };
 
   campos.addEventListener('input', recalcular);
@@ -1582,14 +1628,14 @@ function iniciar() {
       tituloBarra('Inicio clínico');
       marcarActivo('inicio');
       document.title = 'Inicio · CalcResp UCIP';
-      limpiarVista = montarInicio(main, { grupos: GRUPOS, mostrar: (destino) => mostrar(destino), version: '1.17' });
+      limpiarVista = montarInicio(main, { grupos: GRUPOS, mostrar: (destino) => mostrar(destino), version: '1.18' });
     } else if (id === 'novedades') {
       montarNovedades(main, { mostrar });
       tituloBarra('Novedades bibliográficas');
       marcarActivo('novedades');
       document.title = 'Novedades · CalcResp UCIP';
     } else if (id === 'ajustes') {
-      montarAjustes(main, { mostrar, version: '1.17', cache: 'calcresp-v22', total: porId.size });
+      montarAjustes(main, { mostrar, version: '1.18', cache: 'calcresp-v23', total: porId.size });
       tituloBarra('Ajustes y actualizaciones');
       marcarActivo('ajustes');
       document.title = 'Ajustes · CalcResp UCIP';

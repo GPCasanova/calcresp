@@ -388,6 +388,59 @@ body.sin-scroll { overflow: hidden; }
 .resultado.alerta { background: var(--moderado-fondo); border-color: color-mix(in srgb, var(--moderado) 24%, transparent); border-left-color: var(--moderado); color: var(--moderado); }
 .resultado.info { background: var(--info-fondo); border-color: color-mix(in srgb, var(--info) 22%, transparent); border-left-color: var(--info); color: var(--info); }
 
+.valores-referencia {
+  margin: 10px 0 0;
+  border: 1px solid var(--borde);
+  border-radius: 14px;
+  background: var(--superficie-variante);
+  overflow: hidden;
+}
+.valores-referencia summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  padding: 8px 12px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--texto);
+  cursor: pointer;
+  list-style-position: inside;
+  touch-action: manipulation;
+}
+.valores-referencia table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+.valores-referencia th,
+.valores-referencia td {
+  padding: 8px 10px;
+  text-align: left;
+  vertical-align: top;
+  border-top: 1px solid var(--borde);
+  overflow-wrap: anywhere;
+}
+.valores-referencia th {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--suave);
+  background: color-mix(in srgb, var(--superficie) 70%, transparent);
+}
+.valores-referencia td.rango { width: 40%; font-weight: 600; }
+.valores-referencia tr.actual { background: var(--marca-contenedor); color: var(--sobre-marca-contenedor); }
+.valores-referencia tr.actual .rango { font-weight: 800; }
+.nota-valores {
+  margin: 0;
+  padding: 9px 12px 10px;
+  border-top: 1px solid var(--borde);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--suave);
+}
+
 .nota {
   margin: 12px 0 0;
   font-size: 0.84rem;

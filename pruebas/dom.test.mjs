@@ -130,7 +130,7 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
     // Novedades y Ajustes montan sus vistas sin necesitar red en la prueba.
     document.querySelector('.menu-ajustes').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
     assert.ok(document.querySelector('.ajustes'), 'debe montarse Ajustes');
-    assert.match(document.querySelector('.ajustes').textContent, /v1\.17/);
+    assert.match(document.querySelector('.ajustes').textContent, /v1\.18/);
     document.querySelector('.menu-inicio').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
     const verTodas = [...document.querySelectorAll('.enlace-boton')].find((b) => /Ver todas/.test(b.textContent));
     assert.ok(verTodas, 'Inicio debe enlazar a Novedades');
@@ -152,6 +152,24 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
     inputs[0].dispatchEvent(new dom.window.Event('input', { bubbles: true }));
     assert.match(card.querySelector('.resultado').textContent, /12,9/);
     assert.match(card.querySelector('.resultado').className, /moderado/);
+    const referencia = card.querySelector('details.valores-referencia');
+    assert.ok(referencia, 'debe mostrar la tabla de valores de referencia');
+    assert.equal(referencia.open, false, 'la tabla debe estar cerrada por defecto');
+    assert.match(referencia.querySelector('summary').textContent, /Valores de referencia/);
+    const filaActual = referencia.querySelector('tr.actual');
+    assert.ok(filaActual, 'debe resaltar la fila del resultado actual');
+    assert.match(filaActual.textContent, /8–15,9/);
+
+    // Calcio corregido: 7 mg/dL con albúmina 4 => hipocalcemia; resalta la fila hipo, no la hiper.
+    document.querySelector('.menu-item[data-item="calcio"]').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+    const cardCa = document.querySelector('.tarjeta');
+    const inputsCa = cardCa.querySelectorAll('input');
+    inputsCa[0].value = '7';
+    inputsCa[1].value = '4';
+    inputsCa[0].dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+    const filaCa = cardCa.querySelector('.valores-referencia tr.actual');
+    assert.ok(filaCa, 'calcio debe resaltar una fila');
+    assert.match(filaCa.textContent, /Hipocalcemia/);
 
     // Cálculo nuevo: VE con 300 ml y 24 rpm => 7,2 L/min.
     document.querySelector('.menu-item[data-item="ve"]').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));

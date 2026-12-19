@@ -29,6 +29,7 @@ Cada cálculo muestra un chip de nivel de evidencia:
 - **Inicio clínico** es la pantalla por defecto: cabecera de marca, buscador por nombre, fórmula y tema (con botón de limpiar, recorrido con flechas y Enter), acciones rápidas (escanear, gasometría, mecánica, destete y catálogo), favoritos, recientes, vista previa de novedades y guías rápidas. Los estados vacíos y los controles táctiles de 44-48 px se adaptan a claro/oscuro.
 - Menú lateral (☰) con las 8 secciones de calculadoras desplegables, acceso directo a cada calculadora, Escanear, Fuentes y Ajustes. También se abre deslizando el dedo hacia la derecha sobre el contenido y se cierra deslizando hacia la izquierda dentro del menú o el fondo.
 - Se muestra una sola calculadora a la vez. La estrella ☆ de cada tarjeta guarda favoritos (hasta 6) y los recientes (hasta 8) en el dispositivo.
+- Las calculadoras con umbrales validados incluyen un desplegable **Valores de referencia** cerrado por defecto, con las filas de interpretación y la fila del resultado actual resaltada cuando es inequívoca. Solo se muestran cortes ya usados por las fórmulas y respaldados por las fuentes citadas.
 - **Privacidad local**: en `localStorage` solo se guardan identificadores de calculadora, fechas de uso y preferencias. Nunca se guardan valores introducidos, resultados, datos clínicos ni datos de pacientes. Se pueden borrar desde **Ajustes y actualizaciones**.
 - **Ajustes y actualizaciones** muestra la versión, la caché offline, el número de calculadoras, permite comprobar si hay una actualización del service worker y borrar favoritos/recientes.
 - Diseño de una columna, botones de 48 px y sin scroll horizontal (pensado para pantallas de ~360 px como Galaxy A16).
@@ -113,9 +114,11 @@ styles.css            estilos (claro/oscuro automático)
 app.js                registro de calculadoras, rutas y renderizado
 inicio.js             pantalla de Inicio clínico, buscador y Ajustes
 iconos.js             iconos SVG en línea de la interfaz (sin dependencias)
+gestos.js             detector puro de gestos horizontales del menú lateral
 almacenamiento.js     favoritos y recientes locales (solo identificadores)
 novedades.js          novedades curadas con caché offline
 formulas.js           funciones puras de cálculo (testeables)
+valores.js            tablas de valores de referencia por calculadora
 referencias.js        bibliografía con PMID/DOI y nivel de evidencia
 datos/                novedades curadas y selección revisada
 scripts/novedades.py  curación de novedades desde PubMed
