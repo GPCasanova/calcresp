@@ -37,8 +37,8 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
     document.dispatchEvent(new dom.window.Event('DOMContentLoaded'));
 
     const items = [...document.querySelectorAll('.menu-item')];
-    assert.equal(items.length, 47, 'el menú debe listar las 47 calculadoras');
-    assert.equal(document.querySelectorAll('.menu-seccion').length, 8, '7 grupos + Fuentes');
+    assert.equal(items.length, 67, 'el menú debe listar las 67 calculadoras');
+    assert.equal(document.querySelectorAll('.menu-seccion').length, 9, '8 grupos + Fuentes');
     assert.ok(document.querySelector('.menu-inicio'), 'debe existir Inicio en el menú');
     assert.ok(document.querySelector('.menu-ajustes'), 'debe existir Ajustes en el menú');
 
@@ -52,7 +52,7 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
     // El buscador filtra por nombre/tema y abre la calculadora elegida.
     const buscador = document.getElementById('buscador');
     assert.ok(buscador, 'el Inicio debe incluir buscador');
-    buscador.value = 'asma';
+    buscador.value = 'pram';
     buscador.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
     assert.equal(document.querySelector('.buscador-limpiar').hidden, false, 'debe verse el botón para borrar la búsqueda');
     assert.match(document.querySelector('.buscador-conteo').textContent, /1 calculadora/);
@@ -97,7 +97,7 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
     assert.ok(!drawer.classList.contains('abierto'));
     assert.ok(!document.body.classList.contains('sin-scroll'), 'el cierre del menú debe devolver el scroll');
 
-    // Cada calculadora se muestra sola: recorre las 47 y comprueba que hay 1 tarjeta.
+    // Cada calculadora se muestra sola: recorre las 67 y comprueba que hay 1 tarjeta.
     for (const b of items) {
       b.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
       assert.equal(document.querySelectorAll('.tarjeta').length, 1, `debe haber 1 tarjeta para ${b.dataset.item}`);
@@ -130,7 +130,7 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
     // Novedades y Ajustes montan sus vistas sin necesitar red en la prueba.
     document.querySelector('.menu-ajustes').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
     assert.ok(document.querySelector('.ajustes'), 'debe montarse Ajustes');
-    assert.match(document.querySelector('.ajustes').textContent, /v1\.15/);
+    assert.match(document.querySelector('.ajustes').textContent, /v1\.16/);
     document.querySelector('.menu-inicio').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
     const verTodas = [...document.querySelectorAll('.enlace-boton')].find((b) => /Ver todas/.test(b.textContent));
     assert.ok(verTodas, 'Inicio debe enlazar a Novedades');
@@ -140,7 +140,7 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
     // Fuentes no pinta tarjetas.
     document.querySelector('.menu-grupo-fuentes .menu-seccion').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
     assert.equal(document.querySelectorAll('.tarjeta').length, 0);
-    assert.equal(document.querySelectorAll('.lista-fuentes li').length, 41);
+    assert.equal(document.querySelectorAll('.lista-fuentes li').length, 68);
 
     // Cálculo real: IO con 15 / 60 / 70 => 12,9 moderado.
     document.querySelector('.menu-item[data-item="io"]').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
@@ -161,6 +161,24 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
     inputsVe[1].value = '24';
     inputsVe[0].dispatchEvent(new dom.window.Event('input', { bubbles: true }));
     assert.match(cardVe.querySelector('.resultado').textContent, /7,2/);
+
+    // Cálculo nuevo: QTc con 380 ms y 60 lpm => 380 ms normal.
+    document.querySelector('.menu-item[data-item="qtc"]').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+    const cardQtc = document.querySelector('.tarjeta');
+    const inputsQtc = cardQtc.querySelectorAll('input');
+    inputsQtc[0].value = '380';
+    inputsQtc[1].value = '60';
+    inputsQtc[0].dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+    assert.match(cardQtc.querySelector('.resultado').textContent, /380/);
+    assert.match(cardQtc.querySelector('.resultado').textContent, /Fridericia/);
+
+    // Cálculo nuevo: 4-2-1 con 25 kg => 65 mL/h.
+    document.querySelector('.menu-item[data-item="mantenimiento"]').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+    const cardMant = document.querySelector('.tarjeta');
+    const inputMant = cardMant.querySelector('input');
+    inputMant.value = '25';
+    inputMant.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+    assert.match(cardMant.querySelector('.resultado').textContent, /65/);
 
     assert.equal(errores.length, 0, `errores no controlados: ${errores.join('; ')}`);
   } finally {

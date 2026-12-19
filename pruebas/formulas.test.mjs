@@ -197,3 +197,28 @@ test('CROP y PRAM con cortes y entradas inválidas', () => {
   assert.equal(F.pram({ retraccionSupra: 2, escalenos: 2, entradaAire: 2, sibilancias: 2, spo2: 1 }).nivel, 'severo');
   assert.equal(F.pram({ retraccionSupra: '', escalenos: 0, entradaAire: 0, sibilancias: 0, spo2: 0 }), null);
 });
+
+test('nuevas escalas y fórmulas pediátricas', () => {
+  assert.equal(F.gcsPediatrica({ ocular: 4, verbal: 5, motora: 6 }).valor, 15);
+  assert.equal(F.gcsPediatrica({ ocular: 1, verbal: 1, motora: 1 }).nivel, 'severo');
+  assert.equal(F.pelod2({ gcs: 0, pupilas: 0, lactato: 0, pam: 0, creatinina: 0, pf: 0, paco2: 0, ventilacion: 0, leucocitos: 0, plaquetas: 0 }).valor, 0);
+  assert.equal(F.phoenix({ respiratorio: 0, vasoactivos: 0, lactato: 0, pam: 0, coagulacion: 0, neurologico: 0 }).nivel, 'ok');
+  assert.match(F.phoenix({ respiratorio: 1, vasoactivos: 1, lactato: 0, pam: 0, coagulacion: 0, neurologico: 0 }).texto, /shock séptico: sí/);
+  assert.equal(F.psofa({ respiratorio: 1, coagulacion: 1, higado: 0, cardiovascular: 0, snc: 0, renal: 0 }).valor, 2);
+  assert.equal(F.sipa({ fc: 140, pas: 90, edad: 8 }).nivel, 'severo');
+  assert.equal(F.sipa({ fc: 100, pas: 110, edad: 3 }).nivel, 'sin-validar');
+  cerca(F.qtc({ qt: 360, fc: 120 }).valor, 509.1, 1);
+  assert.equal(F.vis({ dopamina: 5, dobutamina: 5, epinefrina: 0, norepinefrina: 0.1, milrinona: 0.5, vasopresina: 0 }).valor, 25);
+  cerca(F.schwartz({ talla: 110, creatinina: 0.4 }).valor, 113.6, 0.2);
+  assert.equal(F.diuresis({ volumen: 100, peso: 10, horas: 4 }).valor, 2.5);
+  assert.equal(F.diuresis({ volumen: 10, peso: 10, horas: 4 }).nivel, 'severo');
+  assert.equal(F.gir({ dextrosa: 10, volumen: 6 }).valor, 10);
+  assert.equal(F.mantenimiento421({ peso: 25 }).valor, 65);
+  assert.equal(F.deficitAguaLibre({ peso: 10, na: 150, factor: 0.6 }).valor, 0.43);
+  assert.equal(F.calcioCorregido({ calcio: 8, albumina: 2 }).valor, 9.6);
+  assert.equal(F.osmolalidad({ na: 140, glucosa: 180, bun: 28 }).valor, 300);
+  assert.equal(F.flacc({ cara: 2, piernas: 1, actividad: 2, llanto: 1, consuelo: 2 }).valor, 8);
+  assert.equal(F.capd({ contacto: 0, proposito: 0, entorno: 0, comunica: 0, inquieto: 4, inconsolable: 4, hipoactivo: 4, lento: 4 }).valor, 32);
+  assert.equal(F.wat1({ heces: 1, vomitos: 1, fiebre: 0, sudoracion: 0, agitacion: 0, sobresalto: 0, temblor: 0, descoordinado: 0, tono: 0, sudorObs: 0, recuperacion: 2 }).nivel, 'moderado');
+  assert.equal(F.bradenQ({ movilidad: 1, actividad: 1, sensorial: 1, humedad: 1, friccion: 1, nutricion: 1, perfusion: 1 }).nivel, 'severo');
+});

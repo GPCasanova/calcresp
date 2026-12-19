@@ -1,9 +1,9 @@
 import * as F from './formulas.js';
 import { REFERENCIAS, NOTAS_EVIDENCIA } from './referencias.js';
-import { montarEscaner } from './escaner.js?v=20';
-import { montarInicio, montarAjustes } from './inicio.js?v=20';
-import { montarNovedades } from './novedades.js?v=20';
-import { alternarFavorito, esFavorito, registrarReciente, guardarUltimo } from './almacenamiento.js?v=20';
+import { montarEscaner } from './escaner.js?v=21';
+import { montarInicio, montarAjustes } from './inicio.js?v=21';
+import { montarNovedades } from './novedades.js?v=21';
+import { alternarFavorito, esFavorito, registrarReciente, guardarUltimo } from './almacenamiento.js?v=21';
 
 /* ------------------------------------------------------------------ utilidades */
 
@@ -227,6 +227,32 @@ const GRUPOS = [
         fn: (v) => F.ventilacionMinuto(v),
         refs: ['ardsnet'],
         nota: 'Volumen total movilizado por minuto. Incluye el espacio muerto: no equivale a ventilación alveolar.',
+      },
+      {
+        id: 'vr',
+        nombre: 'Ventilatory Ratio (VR)',
+        formula: 'VR = (VE medida × PaCO₂) / (VE predicha × 37,5 mmHg)',
+        campos: [
+          campoNum({ k: 'vt', label: 'Volumen corriente', unidad: 'ml', ph: '300' }),
+          campoNum({ k: 'fr', label: 'Frecuencia respiratoria', unidad: 'rpm', ph: '24' }),
+          campoNum({ k: 'peso', label: 'Peso predicho', unidad: 'kg', ph: '20' }),
+          campoNum({ k: 'paco2', label: 'PaCO₂', unidad: 'mmHg', ph: '55' }),
+        ],
+        fn: (v) => F.ventilatoryRatio(v),
+        refs: ['vr-bhalla', 'ventilatory-ratio'],
+        nota: 'VE predicha = 0,1 L/min × peso (kg). Un VR < 1,5 se asocia a mejor evolución; ≥ 2 a mayor mortalidad. Es un marcador pronóstico, no una meta terapéutica.',
+      },
+      {
+        id: 'vdt',
+        nombre: 'Fracción de espacio muerto alveolar (AVDSf)',
+        formula: 'AVDSf = (PaCO₂ − EtCO₂) / PaCO₂',
+        campos: [
+          campoNum({ k: 'paco2', label: 'PaCO₂', unidad: 'mmHg', ph: '45' }),
+          campoNum({ k: 'etco2', label: 'EtCO₂', unidad: 'mmHg', ph: '35' }),
+        ],
+        fn: (v) => F.fraccionEspacioMuerto(v),
+        refs: ['avdsf-yehya', 'espacio-muerto'],
+        nota: 'Requiere capnografía y gasometría simultáneas. Valores más altos se asociaron a mortalidad en SDRA pediátrico. No es fiable si el paciente no está intubado o si hay rebreathing.',
       },
     ],
   },
@@ -551,6 +577,19 @@ const GRUPOS = [
         nota: 'Una brecha > 10 mOsm/kg orienta a etanol, metanol, etilenglicol, isopropanol, cetoacidosis o insuficiencia renal. Si usas urea en mg/dL, divide entre 6 en lugar de 2,8.',
       },
       {
+        id: 'osmolalidad',
+        nombre: 'Osmolalidad plasmática calculada',
+        formula: 'Osm = 2 × Na⁺ + glucosa/18 + BUN/2,8',
+        campos: [
+          campoNum({ k: 'na', label: 'Na⁺', unidad: 'mEq/L', ph: '140' }),
+          campoNum({ k: 'glucosa', label: 'Glucosa', unidad: 'mg/dL', ph: '100' }),
+          campoNum({ k: 'bun', label: 'BUN', unidad: 'mg/dL', ph: '15' }),
+        ],
+        fn: (v) => F.osmolalidad(v),
+        refs: ['osmolalidad-choy', 'osm-gap'],
+        nota: 'La osmolalidad efectiva (sin BUN) estima la tonicidad responsable del desplazamiento de agua. La fórmula no es universal: otros laboratorios usan factores distintos para glucosa y BUN.',
+      },
+      {
         id: 'uag',
         nombre: 'Brecha aniónica urinaria (UAG)',
         formula: 'UAG = (Na⁺U + K⁺U) − Cl⁻U',
@@ -652,6 +691,133 @@ const GRUPOS = [
         fn: (v) => F.profundidadTet(v),
         refs: ['tet-ninos'],
         nota: 'Verifica con radiografía: la punta debe quedar 1–2 cm por encima de la carina.',
+      },
+      {
+        id: 'schwartz',
+        nombre: 'TFG estimada (Schwartz)',
+        formula: 'TFGe = 0,413 × talla (cm) / creatinina (mg/dL)',
+        campos: [
+          campoNum({ k: 'talla', label: 'Talla', unidad: 'cm', ph: '110' }),
+          campoNum({ k: 'creatinina', label: 'Creatinina sérica', unidad: 'mg/dL', ph: '0,4' }),
+        ],
+        fn: (v) => F.schwartz(v),
+        refs: ['schwartz'],
+        nota: 'Ecuación bedside de Schwartz para niños. La creatinina debe medirse con método enzimático idealmente; no es válida en el periodo neonatal ni en situaciones no estables.',
+      },
+      {
+        id: 'diuresis',
+        nombre: 'Diuresis horaria',
+        formula: 'Diuresis = volumen (mL) / (peso × horas)',
+        campos: [
+          campoNum({ k: 'volumen', label: 'Volumen orinado', unidad: 'mL', ph: '150' }),
+          campoNum({ k: 'peso', label: 'Peso', unidad: 'kg', ph: '15' }),
+          campoNum({ k: 'horas', label: 'Periodo', unidad: 'h', ph: '4' }),
+        ],
+        fn: (v) => F.diuresis(v),
+        refs: ['diuresis-kaddourah', 'kdigo-aki'],
+        nota: 'Oliguria < 1 mL/kg/h (KDIGO: < 0,5 mL/kg/h durante ≥ 6 h). En neonatos los umbrales son distintos (hasta 0,5–1 mL/kg/h en las primeras 24–48 h); no aplicar este corte sin contexto.',
+      },
+      {
+        id: 'gir',
+        nombre: 'Ritmo de infusión de glucosa (GIR)',
+        formula: 'GIR = % dextrosa × mL/kg/h / 6',
+        campos: [
+          campoNum({ k: 'dextrosa', label: 'Concentración de dextrosa', unidad: '%', ph: '10' }),
+          campoNum({ k: 'volumen', label: 'Volumen infundido', unidad: 'mL/kg/h', ph: '4' }),
+        ],
+        fn: (v) => F.gir(v),
+        refs: ['gir-angelika'],
+        nota: 'Equivale a % × mL/kg/día / 144. Aportes > 8–12 mg/kg/min aumentan el riesgo de hiperglucemia; en prematuros los objetivos suelen ser más bajos.',
+      },
+      {
+        id: 'mantenimiento',
+        nombre: 'Líquidos de mantenimiento (regla 4-2-1)',
+        formula: '4 mL/kg/h (≤ 10 kg) + 2 (10–20 kg) + 1 (> 20 kg)',
+        campos: [campoNum({ k: 'peso', label: 'Peso', unidad: 'kg', ph: '18' })],
+        fn: (v) => F.mantenimiento421(v),
+        refs: ['mantenimiento-holliday', 'mantenimiento-aap'],
+        nota: 'Equivalente horario del método Holliday-Segar (100/50/20 mL/kg/día). Incluye las necesidades basales; ajusta por fiebre, pérdidas o restricción. La AAP recomienda además revisar el sodio y evitar la hiponatremia.',
+      },
+      {
+        id: 'agua-libre',
+        nombre: 'Déficit de agua libre (hipernatremia)',
+        formula: 'Déficit = TBW × peso × (Na/140 − 1)',
+        campos: [
+          campoNum({ k: 'peso', label: 'Peso', unidad: 'kg', ph: '15' }),
+          campoNum({ k: 'na', label: 'Na⁺ sérico', unidad: 'mEq/L', ph: '155' }),
+          campoSel({
+            k: 'factor',
+            label: 'Agua corporal total (TBW)',
+            opciones: [
+              { v: '0.6', l: '0,6 · Niño' },
+              { v: '0.7', l: '0,7 · Lactante' },
+              { v: '0.5', l: '0,5 · Adulto' },
+            ],
+          }),
+        ],
+        fn: (v) => F.deficitAguaLibre(v),
+        refs: ['hipernatremia-didsbury'],
+        nota: 'El déficit es el agua libre que falta para normalizar el Na. Reponer en ≥ 48 h y descender el Na ≤ 0,5 mmol/L/h para evitar edema cerebral. Ajusta por diuresis y pérdidas en curso.',
+      },
+      {
+        id: 'calcio',
+        nombre: 'Calcio total corregido por albúmina',
+        formula: 'Ca corregido = Ca + 0,8 × (4 − albúmina)',
+        campos: [
+          campoNum({ k: 'calcio', label: 'Calcio total', unidad: 'mg/dL', ph: '8,5' }),
+          campoNum({ k: 'albumina', label: 'Albúmina', unidad: 'g/dL', ph: '3' }),
+        ],
+        fn: (v) => F.calcioCorregido(v),
+        refs: ['calcio-payne', 'calcio-christensen'],
+        nota: 'Fórmula derivada en adultos; en niños y situaciones críticas es preferible medir el calcio ionizado. El resultado se muestra también en mmol/L.',
+      },
+    ],
+  },
+  {
+    id: 'cardiovascular',
+    titulo: 'Cardiovascular',
+    icono: '❤️',
+    items: [
+      {
+        id: 'qtc',
+        nombre: 'QTc (Bazett y Fridericia)',
+        formula: 'QTc Bazett = QT / √RR · Fridericia = QT / ∛RR',
+        campos: [
+          campoNum({ k: 'qt', label: 'Intervalo QT', unidad: 'ms', ph: '380' }),
+          campoNum({ k: 'fc', label: 'Frecuencia cardíaca', unidad: 'lpm', ph: '120' }),
+        ],
+        fn: (v) => F.qtc(v),
+        refs: ['qtc-aha'],
+        nota: 'Bazett sobreestima el QTc en taquicardia; Fridericia es más fiable con FC elevada. Los cortes pediátricos varían con la edad: valora siempre el trazado y los fármacos implicados.',
+      },
+      {
+        id: 'vis',
+        nombre: 'Vasoactive-Inotropic Score (VIS)',
+        formula: 'VIS = dopamina + dobutamina + 100×(epi + norepi) + 10×milrinona + 10.000×vasopresina',
+        campos: [
+          campoNum({ k: 'dopamina', label: 'Dopamina', unidad: 'µg/kg/min', ph: '0' }),
+          campoNum({ k: 'dobutamina', label: 'Dobutamina', unidad: 'µg/kg/min', ph: '0' }),
+          campoNum({ k: 'epinefrina', label: 'Epinefrina', unidad: 'µg/kg/min', ph: '0' }),
+          campoNum({ k: 'norepinefrina', label: 'Norepinefrina', unidad: 'µg/kg/min', ph: '0' }),
+          campoNum({ k: 'milrinona', label: 'Milrinona', unidad: 'µg/kg/min', ph: '0' }),
+          campoNum({ k: 'vasopresina', label: 'Vasopresina', unidad: 'U/kg/min', ph: '0' }),
+        ],
+        fn: (v) => F.vis(v),
+        refs: ['vis-gaies'],
+        nota: 'Deja en 0 los fármacos no usados. Visión de la dosis en el momento de la valoración; un VIS alto se asocia a morbimortalidad en lactantes tras cirugía cardíaca.',
+      },
+      {
+        id: 'sipa',
+        nombre: 'Shock Index pediátrico ajustado por edad (SIPA)',
+        formula: 'SIPA = FC / PAS · > 1,22 (4–6 a) · > 1,00 (7–12 a) · > 0,90 (13–16 a)',
+        campos: [
+          campoNum({ k: 'fc', label: 'Frecuencia cardíaca', unidad: 'lpm', ph: '130' }),
+          campoNum({ k: 'pas', label: 'Presión arterial sistólica', unidad: 'mmHg', ph: '90' }),
+          campoNum({ k: 'edad', label: 'Edad', unidad: 'años', ph: '8' }),
+        ],
+        fn: (v) => F.sipa(v),
+        refs: ['sipa-acker', 'sipa-revision'],
+        nota: 'Umbrales derivados en trauma pediátrico de 4–16 años; no está validado por debajo de 4 años. Es un signo precoz de shock: no sustituye la valoración clínica ni la presión arterial seriada.',
       },
     ],
   },
@@ -794,6 +960,223 @@ const GRUPOS = [
         fn: (v) => F.pram(v),
         refs: ['pram', 'pram-2000'],
         nota: 'Validada de 2 a 17 años. No sustituye la valoración de trabajo respiratorio ni la respuesta al tratamiento broncodilatador.',
+      },
+      {
+        id: 'gcs',
+        nombre: 'Glasgow Coma Scale pediátrica',
+        formula: 'GCS = ocular (1–4) + verbal (1–5) + motora (1–6)',
+        campos: [
+          campoSel({
+            k: 'ocular',
+            label: 'Apertura ocular',
+            opciones: [
+              { v: '4', l: '4 · Espontánea' },
+              { v: '3', l: '3 · A la voz' },
+              { v: '2', l: '2 · Al dolor' },
+              { v: '1', l: '1 · Ninguna' },
+            ],
+          }),
+          campoSel({
+            k: 'verbal',
+            label: 'Respuesta verbal (versión pediátrica)',
+            opciones: [
+              { v: '5', l: '5 · Balbucea, arrulla, orientado' },
+              { v: '4', l: '4 · Irritable, llora, confuso' },
+              { v: '3', l: '3 · Llora o gime al dolor' },
+              { v: '2', l: '2 · Gime al dolor' },
+              { v: '1', l: '1 · Ninguna' },
+            ],
+          }),
+          campoSel({
+            k: 'motora',
+            label: 'Respuesta motora',
+            opciones: [
+              { v: '6', l: '6 · Obedece órdenes' },
+              { v: '5', l: '5 · Localiza el dolor' },
+              { v: '4', l: '4 · Retirada al dolor' },
+              { v: '3', l: '3 · Flexión anormal' },
+              { v: '2', l: '2 · Extensión anormal' },
+              { v: '1', l: '1 · Ninguna' },
+            ],
+          }),
+        ],
+        fn: (v) => F.gcsPediatrica(v),
+        refs: ['gcs-reilly', 'gcs-holmes'],
+        nota: 'La respuesta verbal pediátrica cambia con la edad: en lactantes se usan balbuceo, llanto e irritabilidad en lugar de orientación. Documenta siempre el desglose O/V/M, no solo el total.',
+      },
+      {
+        id: 'pelod2',
+        nombre: 'PELOD-2',
+        formula: 'Suma de 10 variables (5 órganos) · logit = −6,61 + 0,47 × score',
+        campos: [
+          campoSel({ k: 'gcs', label: 'Glasgow (puntos)', opciones: [{ v: '0', l: '0 puntos' }, { v: '1', l: '1 punto' }, { v: '4', l: '4 puntos' }] }),
+          campoSel({ k: 'pupilas', label: 'Pupilas (puntos)', opciones: [{ v: '0', l: '0 puntos' }, { v: '5', l: '5 · Midriasis fija bilateral' }] }),
+          campoSel({ k: 'lactato', label: 'Lactato (puntos)', opciones: [{ v: '0', l: '0 puntos' }, { v: '1', l: '1 punto' }, { v: '4', l: '4 puntos' }] }),
+          campoSel({ k: 'pam', label: 'Presión arterial media (puntos)', opciones: [{ v: '0', l: '0 puntos' }, { v: '2', l: '2 puntos' }, { v: '3', l: '3 puntos' }, { v: '6', l: '6 puntos' }] }),
+          campoSel({ k: 'creatinina', label: 'Creatinina (puntos)', opciones: [{ v: '0', l: '0 puntos' }, { v: '2', l: '2 puntos' }] }),
+          campoSel({ k: 'pf', label: 'PaO₂/FiO₂ (puntos)', opciones: [{ v: '0', l: '0 puntos' }, { v: '2', l: '2 puntos' }] }),
+          campoSel({ k: 'paco2', label: 'PaCO₂ (puntos)', opciones: [{ v: '0', l: '0 puntos' }, { v: '1', l: '1 punto' }, { v: '3', l: '3 puntos' }] }),
+          campoSel({ k: 'ventilacion', label: 'Ventilación invasiva (puntos)', opciones: [{ v: '0', l: '0 puntos' }, { v: '3', l: '3 · Ventilación invasiva' }] }),
+          campoSel({ k: 'leucocitos', label: 'Leucocitos (puntos)', opciones: [{ v: '0', l: '0 puntos' }, { v: '2', l: '2 puntos' }] }),
+          campoSel({ k: 'plaquetas', label: 'Plaquetas (puntos)', opciones: [{ v: '0', l: '0 puntos' }, { v: '1', l: '1 punto' }, { v: '2', l: '2 puntos' }] }),
+        ],
+        fn: (v) => F.pelod2(v),
+        refs: ['pelod2'],
+        nota: 'Puntuación máxima 33 puntos. Usa los puntos que asigna la tabla original a cada variable; una variable no medida se asume normal. La probabilidad de muerte es orientativa y depende del tratamiento.',
+      },
+      {
+        id: 'phoenix',
+        nombre: 'Phoenix Sepsis Score',
+        formula: 'Suma de 4 sistemas (0–13) · sepsis ≥ 2 · shock séptico si ≥ 2 y cardiovascular > 0',
+        campos: [
+          campoSel({
+            k: 'respiratorio',
+            label: 'Respiratorio',
+            opciones: [
+              { v: '0', l: '0 · P/F ≥ 400 y S/F ≥ 292' },
+              { v: '1', l: '1 · P/F < 400 o S/F < 292 con soporte' },
+              { v: '2', l: '2 · P/F < 200 o S/F < 220 con ventilación invasiva' },
+              { v: '3', l: '3 · P/F < 100 o S/F < 148 con ventilación invasiva' },
+            ],
+          }),
+          campoSel({
+            k: 'vasoactivos',
+            label: 'Vasoactivos (puntos)',
+            opciones: [
+              { v: '0', l: '0 · Ninguno' },
+              { v: '1', l: '1 · Un vasoactivo o dosis bajas' },
+              { v: '2', l: '2 · ≥ 2 vasoactivos o dosis altas' },
+            ],
+          }),
+          campoSel({
+            k: 'lactato',
+            label: 'Lactato',
+            opciones: [
+              { v: '0', l: '0 · < 5 mmol/L' },
+              { v: '1', l: '1 · 5–10,9 mmol/L' },
+              { v: '2', l: '2 · ≥ 11 mmol/L' },
+            ],
+          }),
+          campoSel({
+            k: 'pam',
+            label: 'Presión arterial media (puntos)',
+            opciones: [
+              { v: '0', l: '0 · Normal para la edad' },
+              { v: '1', l: '1 · Alterada' },
+              { v: '2', l: '2 · Muy alterada' },
+            ],
+          }),
+          campoSel({
+            k: 'coagulacion',
+            label: 'Coagulación (puntos, máx. 2)',
+            opciones: [{ v: '0', l: '0 · Sin criterios' }, { v: '1', l: '1 · Un criterio' }, { v: '2', l: '2 · Dos o más criterios' }],
+          }),
+          campoSel({
+            k: 'neurologico',
+            label: 'Neurológico (puntos, máx. 2)',
+            opciones: [{ v: '0', l: '0 · Normal' }, { v: '1', l: '1 · GCS ≤ 10' }, { v: '2', l: '2 · Pupilas fijas bilaterales o GCS + pupilas' }],
+          }),
+        ],
+        fn: (v) => F.phoenix(v),
+        refs: ['phoenix', 'phoenix-r'],
+        nota: 'Criterios Phoenix 2024 para sepsis y shock séptico pediátricos. El respiratorio exige soporte; coagulación y neurológico tienen máximo 2 puntos. Variables ausentes se asumen normales en la derivación; no sustituye la valoración clínica.',
+      },
+      {
+        id: 'psofa',
+        nombre: 'pSOFA',
+        formula: 'Suma de 6 sistemas, 0–4 cada uno (total 0–24)',
+        campos: [
+          campoSel({
+            k: 'respiratorio',
+            label: 'Respiratorio (PaO₂/FiO₂ o SpO₂/FiO₂)',
+            opciones: [
+              { v: '0', l: '0 · P/F ≥ 400 o S/F ≥ 292' },
+              { v: '1', l: '1 · P/F 300–399 o S/F 216–291' },
+              { v: '2', l: '2 · P/F 200–299 o S/F 148–215' },
+              { v: '3', l: '3 · P/F 100–199 o S/F 92–147 con soporte' },
+              { v: '4', l: '4 · P/F < 100 o S/F < 92 con soporte' },
+            ],
+          }),
+          campoSel({ k: 'coagulacion', label: 'Coagulación (plaquetas ×10⁹/L)', opciones: [{ v: '0', l: '0 · > 150' }, { v: '1', l: '1 · 100–149' }, { v: '2', l: '2 · 50–99' }, { v: '3', l: '3 · 20–49' }, { v: '4', l: '4 · < 20' }] }),
+          campoSel({ k: 'higado', label: 'Hígado (bilirrubina, mg/dL)', opciones: [{ v: '0', l: '0 · < 1,2' }, { v: '1', l: '1 · 1,2–1,9' }, { v: '2', l: '2 · 2,0–5,9' }, { v: '3', l: '3 · 6,0–11,9' }, { v: '4', l: '4 · > 12' }] }),
+          campoSel({ k: 'cardiovascular', label: 'Cardiovascular (MAP o vasoactivos)', opciones: [{ v: '0', l: '0 · MAP normal / sin soporte' }, { v: '1', l: '1 · MAP baja para la edad' }, { v: '2', l: '2 · Dopamina ≤ 5 o dobutamina' }, { v: '3', l: '3 · Dopamina > 5 o epi/norepi ≤ 0,1' }, { v: '4', l: '4 · Dopamina > 15 o epi/norepi > 0,1' }] }),
+          campoSel({ k: 'snc', label: 'Sistema nervioso central (GCS)', opciones: [{ v: '0', l: '0 · GCS 15' }, { v: '1', l: '1 · GCS 13–14' }, { v: '2', l: '2 · GCS 10–12' }, { v: '3', l: '3 · GCS 6–9' }, { v: '4', l: '4 · GCS < 6' }] }),
+          campoSel({ k: 'renal', label: 'Renal (creatinina, mg/dL)', opciones: [{ v: '0', l: '0 · Normal para la edad' }, { v: '1', l: '1 · Levemente elevada' }, { v: '2', l: '2 · 2 veces el valor normal' }, { v: '3', l: '3 · 3–4 veces el valor normal' }, { v: '4', l: '4 · > 4 veces el valor normal' }] }),
+        ],
+        fn: (v) => F.psofa(v),
+        refs: ['psofa'],
+        nota: 'Adaptación pediátrica del SOFA (Matics 2017) con criterios cardiovasculares y renales ajustados por edad. Un pSOFA ≥ 8 se ha asociado a mayor mortalidad. No sustituye la valoración clínica.',
+      },
+      {
+        id: 'flacc',
+        nombre: 'FLACC (dolor pediátrico)',
+        formula: 'Suma de 5 categorías, 0–2 cada una (total 0–10)',
+        campos: [
+          campoSel({ k: 'cara', label: 'Cara', opciones: [{ v: '0', l: '0 · Sin expresión particular' }, { v: '1', l: '1 · Mueca ocasional, ceño' }, { v: '2', l: '2 · Ceño fijo, dientes apretados' }] }),
+          campoSel({ k: 'piernas', label: 'Piernas', opciones: [{ v: '0', l: '0 · Relajadas' }, { v: '1', l: '1 · Inquietas, tensas' }, { v: '2', l: '2 · Pataleo, flexión' }] }),
+          campoSel({ k: 'actividad', label: 'Actividad', opciones: [{ v: '0', l: '0 · Tranquilo, decúbito cómodo' }, { v: '1', l: '1 · Retorciéndose, movimientos' }, { v: '2', l: '2 · Arqueado, rígido, sacudidas' }] }),
+          campoSel({ k: 'llanto', label: 'Llanto', opciones: [{ v: '0', l: '0 · Sin llanto' }, { v: '1', l: '1 · Quejido o gemido' }, { v: '2', l: '2 · Llanto fuerte o sollozo' }] }),
+          campoSel({ k: 'consuelo', label: 'Consuelo', opciones: [{ v: '0', l: '0 · Contento, relajado' }, { v: '1', l: '1 · Se calma con contacto verbal' }, { v: '2', l: '2 · Difícil de consolar' }] }),
+        ],
+        fn: (v) => F.flacc(v),
+        refs: ['flacc-merkel'],
+        nota: 'Escala conductual para dolor en niños preverbales. Usa el peor estado observado y recuerda que sedación o analgesia previa pueden enmascarar el dolor. No sustituye la analgesia a demanda.',
+      },
+      {
+        id: 'capd',
+        nombre: 'Cornell Assessment of Pediatric Delirium (CAPD)',
+        formula: '8 ítems de 0–4 · los 4 primeros en sentido inverso · total 0–32 · positivo ≥ 9',
+        campos: [
+          campoSel({ k: 'contacto', label: '¿Hace contacto visual con su cuidador?', opciones: [{ v: '4', l: 'Siempre → 0' }, { v: '3', l: 'A menudo → 1' }, { v: '2', l: 'A veces → 2' }, { v: '1', l: 'Rara vez → 3' }, { v: '0', l: 'Nunca → 4' }] }),
+          campoSel({ k: 'proposito', label: '¿Sus acciones tienen un propósito?', opciones: [{ v: '4', l: 'Siempre → 0' }, { v: '3', l: 'A menudo → 1' }, { v: '2', l: 'A veces → 2' }, { v: '1', l: 'Rara vez → 3' }, { v: '0', l: 'Nunca → 4' }] }),
+          campoSel({ k: 'entorno', label: '¿Es consciente de su entorno?', opciones: [{ v: '4', l: 'Siempre → 0' }, { v: '3', l: 'A menudo → 1' }, { v: '2', l: 'A veces → 2' }, { v: '1', l: 'Rara vez → 3' }, { v: '0', l: 'Nunca → 4' }] }),
+          campoSel({ k: 'comunica', label: '¿Comunica necesidades o sentimientos?', opciones: [{ v: '4', l: 'Siempre → 0' }, { v: '3', l: 'A menudo → 1' }, { v: '2', l: 'A veces → 2' }, { v: '1', l: 'Rara vez → 3' }, { v: '0', l: 'Nunca → 4' }] }),
+          campoSel({ k: 'inquieto', label: '¿Está inquieto o agitado?', opciones: [{ v: '0', l: 'Nunca (0)' }, { v: '1', l: 'Rara vez (1)' }, { v: '2', l: 'A veces (2)' }, { v: '3', l: 'A menudo (3)' }, { v: '4', l: 'Siempre (4)' }] }),
+          campoSel({ k: 'inconsolable', label: '¿Está inconsolable?', opciones: [{ v: '0', l: 'Nunca (0)' }, { v: '1', l: 'Rara vez (1)' }, { v: '2', l: 'A veces (2)' }, { v: '3', l: 'A menudo (3)' }, { v: '4', l: 'Siempre (4)' }] }),
+          campoSel({ k: 'hipoactivo', label: '¿Está hipoactivo?', opciones: [{ v: '0', l: 'Nunca (0)' }, { v: '1', l: 'Rara vez (1)' }, { v: '2', l: 'A veces (2)' }, { v: '3', l: 'A menudo (3)' }, { v: '4', l: 'Siempre (4)' }] }),
+          campoSel({ k: 'lento', label: '¿Responde lentamente a la interacción?', opciones: [{ v: '0', l: 'Nunca (0)' }, { v: '1', l: 'Rara vez (1)' }, { v: '2', l: 'A veces (2)' }, { v: '3', l: 'A menudo (3)' }, { v: '4', l: 'Siempre (4)' }] }),
+        ],
+        fn: (v) => F.capd(v),
+        refs: ['capd-silver'],
+        nota: 'Los ítems 1–4 se puntúan en sentido inverso (4 = siempre). Requiere valorar los hitos del desarrollo del niño; no usar en pacientes con RASS −4 o −5 (no valorables). Puntuación ≥ 9 sugiere delirio.',
+      },
+      {
+        id: 'wat1',
+        nombre: 'Withdrawal Assessment Tool-1 (WAT-1)',
+        formula: 'Suma de 11 ítems (0–12) · positivo ≥ 3',
+        campos: [
+          campoSel({ k: 'heces', label: 'Heces líquidas o acuosas (12 h)', opciones: [{ v: '0', l: 'No (0)' }, { v: '1', l: 'Sí (1)' }] }),
+          campoSel({ k: 'vomitos', label: 'Vómitos, arcadas o náuseas (12 h)', opciones: [{ v: '0', l: 'No (0)' }, { v: '1', l: 'Sí (1)' }] }),
+          campoSel({ k: 'fiebre', label: 'Temperatura > 37,8 °C (12 h)', opciones: [{ v: '0', l: 'No (0)' }, { v: '1', l: 'Sí (1)' }] }),
+          campoSel({ k: 'sudoracion', label: 'Sudoración (12 h)', opciones: [{ v: '0', l: 'No (0)' }, { v: '1', l: 'Sí (1)' }] }),
+          campoSel({ k: 'agitacion', label: 'Agitación (12 h)', opciones: [{ v: '0', l: 'No (0)' }, { v: '1', l: 'Sí (1)' }] }),
+          campoSel({ k: 'sobresalto', label: 'Sobresalto al tacto (observación)', opciones: [{ v: '0', l: 'Ninguno o leve (0)' }, { v: '1', l: 'Moderado o severo (1)' }] }),
+          campoSel({ k: 'temblor', label: 'Temblor', opciones: [{ v: '0', l: 'Ninguno o leve (0)' }, { v: '1', l: 'Moderado o severo (1)' }] }),
+          campoSel({ k: 'descoordinado', label: 'Movimiento descoordinado o repetitivo', opciones: [{ v: '0', l: 'Ninguno o leve (0)' }, { v: '1', l: 'Moderado o severo (1)' }] }),
+          campoSel({ k: 'tono', label: 'Tono muscular', opciones: [{ v: '0', l: 'Normal (0)' }, { v: '1', l: 'Aumentado (1)' }] }),
+          campoSel({ k: 'sudorObs', label: 'Sudoración durante la observación', opciones: [{ v: '0', l: 'No (0)' }, { v: '1', l: 'Sí (1)' }] }),
+          campoSel({ k: 'recuperacion', label: 'Tiempo hasta recuperar la calma', opciones: [{ v: '0', l: '< 2 min (0)' }, { v: '1', l: '2–5 min (1)' }, { v: '2', l: '> 5 min (2)' }] }),
+        ],
+        fn: (v) => F.wat1(v),
+        refs: ['wat1-franck', 'wat1-validacion'],
+        nota: 'Valora abstinencia a opioides y benzodiacepinas en pacientes pediátricos. Se puntúa desde el inicio del descenso y hasta 72 h tras la última dosis. Aplica el estímulo progresivo (SBS) antes de la observación de 1 minuto.',
+      },
+      {
+        id: 'bradenq',
+        nombre: 'Braden Q (riesgo de úlcera por presión)',
+        formula: '7 ítems de 1–4 (total 7–28) · riesgo ≤ 16',
+        campos: [
+          campoSel({ k: 'movilidad', label: 'Movilidad', opciones: [{ v: '4', l: '4 · Sin limitación' }, { v: '3', l: '3 · Ligeramente limitada' }, { v: '2', l: '2 · Muy limitada' }, { v: '1', l: '1 · Inmóvil' }] }),
+          campoSel({ k: 'actividad', label: 'Actividad', opciones: [{ v: '4', l: '4 · Deambula frecuentemente' }, { v: '3', l: '3 · Ocasionalmente camina' }, { v: '2', l: '2 · Sillón o cuna' }, { v: '1', l: '1 · Encamado' }] }),
+          campoSel({ k: 'sensorial', label: 'Percepción sensorial', opciones: [{ v: '4', l: '4 · Sin limitación' }, { v: '3', l: '3 · Ligeramente limitada' }, { v: '2', l: '2 · Muy limitada' }, { v: '1', l: '1 · Totalmente limitada' }] }),
+          campoSel({ k: 'humedad', label: 'Exposición a la humedad', opciones: [{ v: '4', l: '4 · Rara vez húmeda' }, { v: '3', l: '3 · Ocasionalmente húmeda' }, { v: '2', l: '2 · A menudo húmeda' }, { v: '1', l: '1 · Constantemente húmeda' }] }),
+          campoSel({ k: 'friccion', label: 'Fricción y cizallamiento', opciones: [{ v: '4', l: '4 · Sin problema aparente' }, { v: '3', l: '3 · Problema potencial' }, { v: '2', l: '2 · Problema' }, { v: '1', l: '1 · Problema importante' }] }),
+          campoSel({ k: 'nutricion', label: 'Nutrición', opciones: [{ v: '4', l: '4 · Adecuada' }, { v: '3', l: '3 · Adecuada con suplemento' }, { v: '2', l: '2 · Inadecuada' }, { v: '1', l: '1 · Muy inadecuada' }] }),
+          campoSel({ k: 'perfusion', label: 'Perfusión tisular', opciones: [{ v: '4', l: '4 · Adecuada' }, { v: '3', l: '3 · Ligeramente alterada' }, { v: '2', l: '2 · Alterada' }, { v: '1', l: '1 · Gravemente alterada' }] }),
+        ],
+        fn: (v) => F.bradenQ(v),
+        refs: ['bradenq-curley'],
+        nota: 'A menor puntuación, mayor riesgo. El corte ≤ 16 es el propuesto por Curley en cuidados intensivos pediátricos. Complementa con inspección de la piel y medidas preventivas; no sustituye el juicio clínico.',
       },
     ],
   },
@@ -941,7 +1324,8 @@ const INTROS = {
   mecanica: 'Presiones, compliance y resistencia. La ΔP es el parámetro con mejor relación con el daño pulmonar.',
   destete: 'Predicción de éxito de la ventilación espontánea.',
   gasometria: 'Compensaciones y brechas. Interpreta siempre junto con el estado clínico.',
-  pediatria: 'Antropometría y material. La talla manda sobre la edad.',
+  pediatria: 'Antropometría, material, función renal y líquidos. La talla manda sobre la edad.',
+  cardiovascular: 'Soporte hemodinámico, intervalo QT y shock index ajustado por edad.',
   escalas: 'Escalas de gravedad clínica. Orientativas, no sustituyen el juicio clínico.',
 };
 
@@ -1153,14 +1537,14 @@ function iniciar() {
       tituloBarra('Inicio clínico');
       marcarActivo('inicio');
       document.title = 'Inicio · CalcResp UCIP';
-      limpiarVista = montarInicio(main, { grupos: GRUPOS, mostrar: (destino) => mostrar(destino), version: '1.15' });
+      limpiarVista = montarInicio(main, { grupos: GRUPOS, mostrar: (destino) => mostrar(destino), version: '1.16' });
     } else if (id === 'novedades') {
       montarNovedades(main, { mostrar });
       tituloBarra('Novedades bibliográficas');
       marcarActivo('novedades');
       document.title = 'Novedades · CalcResp UCIP';
     } else if (id === 'ajustes') {
-      montarAjustes(main, { mostrar, version: '1.15', cache: 'calcresp-v20', total: porId.size });
+      montarAjustes(main, { mostrar, version: '1.16', cache: 'calcresp-v21', total: porId.size });
       tituloBarra('Ajustes y actualizaciones');
       marcarActivo('ajustes');
       document.title = 'Ajustes · CalcResp UCIP';

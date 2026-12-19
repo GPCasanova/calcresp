@@ -8,12 +8,13 @@ Funciona sin conexión, sin dependencias externas y sin telemetría.
 | Pestaña | Cálculos |
 |---|---|
 | Oxigenación | IO, ISO/OSI, PaO₂/FiO₂, SpO₂/FiO₂, PAO₂ alveolar, gradiente A-a, CaO₂, DO₂, O₂ER, shunt Qs/Qt |
-| Ventilación | Ventilación minuto (VE), FR ideal, PaO₂ ideal por edad, FiO₂ ideal |
+| Ventilación | Ventilación minuto (VE), FR ideal, PaO₂ ideal por edad, FiO₂ ideal, Ventilatory Ratio (VR), fracción de espacio muerto alveolar (AVDSf) |
 | Mecánica | Compliance estática, Cdyn, Cst/kg, Driving Pressure, ΔP = Vt/Cst, Raw, constante de tiempo (τ), potencia mecánica, MP/kg, presión transpulmonar (P_L) |
 | Destete | Yang/Tobin (f/Vt), CROP, interpretación de PImax y PEmax |
-| Gasometría | Winter, anion gap, anion gap corregido por albúmina, delta-delta, compensación de alcalosis, HCO₃ esperado en hipercapnia, Na corregido por glucosa, brecha osmolar, brecha aniónica urinaria |
-| Pediatría | Peso APLS, peso ideal (Devine), superficie corporal, Vt protector, TET y profundidad |
-| Escalas | Tal modificada, Westley (crup), Silverman-Andersen, PRAM |
+| Gasometría | Winter, anion gap, anion gap corregido por albúmina, delta-delta, compensación de alcalosis, HCO₃ esperado en hipercapnia, Na corregido por glucosa, brecha osmolar, osmolalidad calculada, brecha aniónica urinaria |
+| Pediatría | Peso APLS, peso ideal (Devine), superficie corporal, Vt protector, TET y profundidad, TFG (Schwartz), diuresis horaria, GIR, líquidos 4-2-1, déficit de agua libre, calcio corregido |
+| Cardiovascular | QTc (Bazett y Fridericia), VIS, SIPA |
+| Escalas | Tal modificada, Westley (crup), Silverman-Andersen, PRAM, GCS pediátrica, PELOD-2, Phoenix, pSOFA, FLACC, CAPD, WAT-1, Braden Q |
 | Inicio | Buscador, acciones rápidas, favoritos y recientes locales, novedades bibliográficas y guías rápidas |
 | Fuentes | Bibliografía completa con PMID y DOI |
 
@@ -26,7 +27,7 @@ Cada cálculo muestra un chip de nivel de evidencia:
 ## Navegación
 
 - **Inicio clínico** es la pantalla por defecto: cabecera de marca, buscador por nombre, fórmula y tema (con botón de limpiar, recorrido con flechas y Enter), acciones rápidas (escanear, gasometría, mecánica, destete y catálogo), favoritos, recientes, vista previa de novedades y guías rápidas. Los estados vacíos y los controles táctiles de 44-48 px se adaptan a claro/oscuro.
-- Menú lateral (☰) con las 7 secciones de calculadoras desplegables, acceso directo a cada calculadora, Escanear, Fuentes y Ajustes.
+- Menú lateral (☰) con las 8 secciones de calculadoras desplegables, acceso directo a cada calculadora, Escanear, Fuentes y Ajustes.
 - Se muestra una sola calculadora a la vez. La estrella ☆ de cada tarjeta guarda favoritos (hasta 6) y los recientes (hasta 8) en el dispositivo.
 - **Privacidad local**: en `localStorage` solo se guardan identificadores de calculadora, fechas de uso y preferencias. Nunca se guardan valores introducidos, resultados, datos clínicos ni datos de pacientes. Se pueden borrar desde **Ajustes y actualizaciones**.
 - **Ajustes y actualizaciones** muestra la versión, la caché offline, el número de calculadoras, permite comprobar si hay una actualización del service worker y borrar favoritos/recientes.

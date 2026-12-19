@@ -313,23 +313,25 @@ export function ventilatoryRatio({ vt, fr, peso, paco2 }) {
   if ([v, r, p, c].some((x) => x === null) || p <= 0) return null;
   const ve = (v / 1000) * r;
   const vepred = 0.1 * p;
-  const paco2Kpa = c / 7.50062;
-  const vr = r2(div(ve * paco2Kpa, vepred * 5.08));
+  // Bhalla 2021: VE medida × PaCO₂ (mmHg) / (VE predicha × 37,5 mmHg).
+  const vr = r2(div(ve * c, vepred * 37.5));
   if (vr === null) return null;
-  if (vr < 1.5) return res(vr, '', 'Eficiencia ventilatoria conservada (< 1,5)', 'ok');
-  if (vr < 2) return res(vr, '', 'Ventilatory ratio elevado (1,5–2)', 'moderado');
-  return res(vr, '', 'Ventilatory ratio muy elevado (≥ 2): peor pronóstico', 'severo');
+  const detalle = `VE ${r2(ve)} L/min · VE predicha ${r2(vepred)} L/min · PaCO₂ ${c} mmHg`;
+  if (vr < 1.5) return res(vr, '', `Eficiencia ventilatoria conservada (< 1,5). ${detalle}`, 'ok');
+  if (vr < 2) return res(vr, '', `Ventilatory ratio elevado (1,5–2). ${detalle}`, 'moderado');
+  return res(vr, '', `Ventilatory ratio muy elevado (≥ 2): peor pronóstico. ${detalle}`, 'severo');
 }
 
+// AVDSf: fracción de espacio muerto alveolar (Yehya 2016).
 export function fraccionEspacioMuerto({ paco2, etco2 }) {
   const p = num(paco2);
   const e = num(etco2);
   if (p === null || e === null || p <= 0 || e < 0 || e > p) return null;
   const v = r2((p - e) / p);
-  if (v < 0.3) return res(v, '', 'Espacio muerto normal (< 0,30)', 'ok');
-  if (v < 0.5) return res(v, '', 'Espacio muerto aumentado (0,30–0,50)', 'moderado');
-  if (v < 0.6) return res(v, '', 'Espacio muerto elevado (0,50–0,60)', 'moderado');
-  return res(v, '', 'Espacio muerto muy elevado (≥ 0,60): mal pronóstico', 'severo');
+  if (v < 0.3) return res(v, '', 'AVDSf normal (< 0,30)', 'ok');
+  if (v < 0.5) return res(v, '', 'AVDSf aumentada (0,30–0,50)', 'moderado');
+  if (v < 0.6) return res(v, '', 'AVDSf elevada (0,50–0,60)', 'moderado');
+  return res(v, '', 'AVDSf muy elevada (≥ 0,60): asociada a mayor mortalidad pediátrica', 'severo');
 }
 
 // -------------------------------------------------------------------- Destete
@@ -582,4 +584,236 @@ export function silvermanAndersen({ tirajeSupra, tirajeIntercostal, retraccionXi
   if (total <= 3) return res(total, '/10', 'Distrés leve (0–3)', 'leve');
   if (total <= 6) return res(total, '/10', 'Distrés moderado (4–6)', 'moderado');
   return res(total, '/10', 'Distrés grave (7–10)', 'severo');
+}
+
+// -------------------------------------------------------- Nuevas fórmulas 1.16
+
+// Glasgow Coma Scale pediátrica (Reilly 1988; Holmes 2005).
+export function gcsPediatrica({ ocular, verbal, motora }) {
+  const o = num(ocular);
+  const v = num(verbal);
+  const m = num(motora);
+  if (o === null || v === null || m === null) return null;
+  if (o < 1 || o > 4 || v < 1 || v > 5 || m < 1 || m > 6) return null;
+  const total = o + v + m;
+  if (total <= 8) return res(total, '/15', 'GCS pediátrica grave (≤ 8): valorar vía aérea', 'severo');
+  if (total <= 12) return res(total, '/15', 'GCS pediátrica moderada (9–12)', 'moderado');
+  return res(total, '/15', 'GCS pediátrica leve (13–15)', 'leve');
+}
+
+// PELOD-2 (Leteurtre 2013): suma de puntos por órgano; logit = −6,61 + 0,47 × score.
+export function pelod2({ gcs, pupilas, lactato, pam, creatinina, pf, paco2, ventilacion, leucocitos, plaquetas }) {
+  const total = suma({ gcs, pupilas, lactato, pam, creatinina, pf, paco2, ventilacion, leucocitos, plaquetas });
+  if (total === null || total < 0 || total > 33) return null;
+  const logit = -6.61 + 0.47 * total;
+  const prob = (Math.exp(logit) / (1 + Math.exp(logit))) * 100;
+  const detalle = `logit = −6,61 + 0,47 × ${total} → mortalidad estimada ${r1(prob)} %`;
+  if (prob < 5) return res(total, '/33', `Disfunción multiorgánica baja. ${detalle}`, 'ok');
+  if (prob < 30) return res(total, '/33', `Disfunción multiorgánica intermedia. ${detalle}`, 'moderado');
+  return res(total, '/33', `Disfunción multiorgánica alta. ${detalle}`, 'severo');
+}
+
+// Phoenix Sepsis Score (Sanchez-Pinto 2024; DeWitt 2024). Total 0–13.
+export function phoenix({ respiratorio, vasoactivos, lactato, pam, coagulacion, neurologico }) {
+  const base = suma({ respiratorio, vasoactivos, lactato, pam, coagulacion, neurologico });
+  if (base === null) return null;
+  const cardio = num(vasoactivos) + num(lactato) + num(pam);
+  const total = base;
+  if (total < 0 || total > 13 || cardio < 0 || cardio > 6) return null;
+  const sepsis = total >= 2;
+  const shock = sepsis && cardio > 0;
+  const texto = `Sepsis pediátrica: ${sepsis ? 'sí (≥ 2 puntos)' : 'no (0–1)'} · shock séptico: ${shock ? 'sí' : 'no'} · respiratorio ${num(respiratorio)}, cardiovascular ${cardio}, coagulación ${num(coagulacion)}, neurológico ${num(neurologico)}`;
+  if (shock) return res(total, '/13', texto, 'severo');
+  if (sepsis) return res(total, '/13', texto, 'moderado');
+  return res(total, '/13', texto, 'ok');
+}
+
+// pSOFA (Matics 2017). Seis sistemas, 0–4 cada uno; total 0–24.
+export function psofa({ respiratorio, coagulacion, higado, cardiovascular, snc, renal }) {
+  const total = suma({ respiratorio, coagulacion, higado, cardiovascular, snc, renal });
+  if (total === null || total < 0 || total > 24) return null;
+  if (total < 8) return res(total, '/24', 'pSOFA bajo (< 8): menor disfunción multiorgánica', 'ok');
+  if (total < 12) return res(total, '/24', 'pSOFA intermedio (8–11)', 'moderado');
+  return res(total, '/24', 'pSOFA alto (≥ 12): disfunción multiorgánica grave', 'severo');
+}
+
+// Shock Index, Pediatric Age-Adjusted (Acker 2017; revisión 2025).
+export function sipa({ fc, pas, edad }) {
+  const f = num(fc);
+  const p = num(pas);
+  const e = num(edad);
+  if (f === null || p === null || e === null || p <= 0 || f <= 0) return null;
+  const v = r2(f / p);
+  if (e >= 4 && e <= 6) {
+    if (v > 1.22) return res(v, '', `SIPA elevado para 4–6 años (> 1,22): riesgo de shock`, 'severo');
+    return res(v, '', `SIPA dentro de rango para 4–6 años (≤ 1,22)`, 'ok');
+  }
+  if (e >= 7 && e <= 12) {
+    if (v > 1.0) return res(v, '', `SIPA elevado para 7–12 años (> 1,00): riesgo de shock`, 'severo');
+    return res(v, '', `SIPA dentro de rango para 7–12 años (≤ 1,00)`, 'ok');
+  }
+  if (e >= 13 && e <= 16) {
+    if (v > 0.9) return res(v, '', `SIPA elevado para 13–16 años (> 0,90): riesgo de shock`, 'severo');
+    return res(v, '', `SIPA dentro de rango para 13–16 años (≤ 0,90)`, 'ok');
+  }
+  return res(v, '', 'Edad fuera de 4–16 años: sin umbral validado de SIPA', 'sin-validar');
+}
+
+// QTc: Bazett (valor principal) y Fridericia (secundario en texto).
+export function qtc({ qt, fc }) {
+  let q = num(qt);
+  const f = num(fc);
+  if (q === null || f === null || q <= 0 || f <= 0) return null;
+  if (q <= 1) q *= 1000; // QT en segundos → ms
+  const rr = 60 / f;
+  const bazett = r1(q / Math.sqrt(rr));
+  const fridericia = r1(q / Math.cbrt(rr));
+  const detalle = `Bazett ${bazett} ms · Fridericia ${fridericia} ms · FC ${f} lpm (RR ${r2(rr)} s)`;
+  if (bazett < 440) return res(bazett, 'ms', `QTc normal (< 440). ${detalle}`, 'ok');
+  if (bazett < 460) return res(bazett, 'ms', `QTc límite (440–459). ${detalle}`, 'leve');
+  if (bazett < 500) return res(bazett, 'ms', `QTc prolongado (460–499). ${detalle}`, 'moderado');
+  return res(bazett, 'ms', `QTc muy prolongado (≥ 500): riesgo de torsadés. ${detalle}`, 'severo');
+}
+
+// Vasoactive-Inotropic Score (Gaies 2010).
+export function vis({ dopamina, dobutamina, epinefrina, norepinefrina, milrinona, vasopresina }) {
+  const vals = [dopamina, dobutamina, epinefrina, norepinefrina, milrinona, vasopresina].map(num);
+  if (vals.every((x) => x === null)) return null;
+  const [d, db, e, n, m, v] = vals.map((x) => x ?? 0);
+  const total = r2(d + db + 100 * e + 100 * n + 10 * m + 10000 * v);
+  if (total < 10) return res(total, '', 'VIS bajo (< 10): soporte vasoactivo escaso', 'ok');
+  if (total <= 20) return res(total, '', 'VIS moderado (10–20)', 'moderado');
+  return res(total, '', 'VIS alto (> 20): mayor morbimortalidad', 'severo');
+}
+
+// Schwartz bedside (2009): TFGe = 0,413 × talla (cm) / creatinina (mg/dL).
+export function schwartz({ talla, creatinina }) {
+  const t = num(talla);
+  const c = num(creatinina);
+  if (t === null || c === null || t <= 0 || c <= 0) return null;
+  const v = r1(div(0.413 * t, c));
+  if (v === null) return null;
+  if (v >= 90) return res(v, 'mL/min/1,73 m²', 'TFG normal (≥ 90)', 'ok');
+  if (v >= 60) return res(v, 'mL/min/1,73 m²', 'TFG levemente disminuida (60–89)', 'leve');
+  if (v >= 30) return res(v, 'mL/min/1,73 m²', 'TFG moderadamente disminuida (30–59)', 'moderado');
+  if (v >= 15) return res(v, 'mL/min/1,73 m²', 'TFG gravemente disminuida (15–29)', 'severo');
+  return res(v, 'mL/min/1,73 m²', 'Fallo renal (TFG < 15)', 'severo');
+}
+
+// Diuresis en ml/kg/h.
+export function diuresis({ volumen, peso, horas }) {
+  const v = num(volumen);
+  const p = num(peso);
+  const h = num(horas);
+  if (v === null || p === null || h === null || v < 0 || p <= 0 || h <= 0) return null;
+  const tasa = r2(div(v, p * h));
+  if (tasa === null) return null;
+  if (tasa === 0) return res(tasa, 'mL/kg/h', 'Anuria (0 mL/kg/h)', 'severo');
+  if (tasa < 0.5) return res(tasa, 'mL/kg/h', 'Oliguria grave / criterio KDIGO (< 0,5 mL/kg/h)', 'severo');
+  if (tasa < 1) return res(tasa, 'mL/kg/h', 'Oliguria (0,5–1 mL/kg/h)', 'moderado');
+  return res(tasa, 'mL/kg/h', 'Diuresis conservada (≥ 1 mL/kg/h)', 'ok');
+}
+
+// GIR = % dextrosa × mL/kg/h / 6 = % dextrosa × mL/kg/día / 144.
+export function gir({ dextrosa, volumen }) {
+  const d = num(dextrosa);
+  const v = num(volumen);
+  if (d === null || v === null || d < 0 || v < 0) return null;
+  const total = r1((d * v) / 6);
+  if (total < 4) return res(total, 'mg/kg/min', 'Aporte bajo (< 4 mg/kg/min)', 'moderado');
+  if (total <= 8) return res(total, 'mg/kg/min', 'Aporte habitual (4–8 mg/kg/min)', 'ok');
+  if (total <= 12) return res(total, 'mg/kg/min', 'Aporte alto (> 8 mg/kg/min)', 'moderado');
+  return res(total, 'mg/kg/min', 'Aporte muy alto (> 12 mg/kg/min): riesgo de hiperglucemia', 'severo');
+}
+
+// Regla 4-2-1 (Holliday y Segar 1957; AAP 2018).
+export function mantenimiento421({ peso }) {
+  const p = num(peso);
+  if (p === null || p <= 0) return null;
+  let mlh;
+  if (p <= 10) mlh = 4 * p;
+  else if (p <= 20) mlh = 40 + 2 * (p - 10);
+  else mlh = 60 + 1 * (p - 20);
+  const v = r1(mlh);
+  if (v === null) return null;
+  return res(v, 'mL/h', `≈ ${r1(mlh * 24)} mL/día (100/50/20 mL/kg/día)`, 'info');
+}
+
+// Déficit de agua libre = TBW × peso × (Na/140 − 1). TBW: 0,6 niño, 0,7 lactante, 0,5 adulto.
+export function deficitAguaLibre({ peso, na, factor }) {
+  const p = num(peso);
+  const s = num(na);
+  const f = num(factor) ?? 0.6;
+  if (p === null || s === null || p <= 0 || s <= 0 || f <= 0) return null;
+  const litros = r2(f * p * (s / 140 - 1));
+  if (litros === null) return null;
+  if (s <= 140) return res(litros, 'L', `Na ${s} mEq/L: no hay déficit de agua libre (TBW ${f})`, 'ok');
+  if (s < 150) return res(litros, 'L', `Hipernatremia leve: reponer en ≥ 48 h · Na ${s} · TBW ${f}`, 'moderado');
+  if (s < 160) return res(litros, 'L', `Hipernatremia moderada: reponer en ≥ 48 h · Na ${s} · TBW ${f}`, 'moderado');
+  return res(litros, 'L', `Hipernatremia grave: descenso ≤ 0,5 mmol/L/h · Na ${s} · TBW ${f}`, 'severo');
+}
+
+// Calcio total corregido por albúmina (Payne 1973): Ca + 0,8 × (4 − albúmina g/dL).
+export function calcioCorregido({ calcio, albumina }) {
+  const c = num(calcio);
+  const a = num(albumina);
+  if (c === null || a === null || c <= 0 || a <= 0) return null;
+  const v = r2(c + 0.8 * (4 - a));
+  if (v === null) return null;
+  const mmol = r2(v / 4);
+  if (v < 8.5) return res(v, 'mg/dL', `Hipocalcemia corregida (${mmol} mmol/L)`, 'severo');
+  if (v <= 10.5) return res(v, 'mg/dL', `Calcio corregido normal (${mmol} mmol/L)`, 'ok');
+  return res(v, 'mg/dL', `Hipercalcemia corregida (${mmol} mmol/L)`, 'severo');
+}
+
+// Osmolalidad plasmática calculada.
+export function osmolalidad({ na, glucosa, bun }) {
+  const s = num(na);
+  const g = num(glucosa);
+  const b = num(bun);
+  if (s === null || g === null || b === null || s <= 0 || g < 0 || b < 0) return null;
+  const osm = r1(2 * s + g / 18 + b / 2.8);
+  const efectiva = r1(2 * s + g / 18);
+  if (osm === null) return null;
+  const detalle = `Osmolalidad efectiva ${efectiva} mOsm/kg`;
+  if (osm < 275) return res(osm, 'mOsm/kg', `Hipoosmolalidad. ${detalle}`, 'moderado');
+  if (osm <= 295) return res(osm, 'mOsm/kg', `Osmolalidad normal. ${detalle}`, 'ok');
+  return res(osm, 'mOsm/kg', `Hiperosmolalidad. ${detalle}`, 'severo');
+}
+
+// FLACC (Merkel 1997): 5 categorías, 0–2 cada una; total 0–10.
+export function flacc({ cara, piernas, actividad, llanto, consuelo }) {
+  const total = suma({ cara, piernas, actividad, llanto, consuelo });
+  if (total === null || total < 0 || total > 10) return null;
+  if (total <= 3) return res(total, '/10', 'Dolor leve (0–3)', 'leve');
+  if (total <= 6) return res(total, '/10', 'Dolor moderado (4–6)', 'moderado');
+  return res(total, '/10', 'Dolor grave (7–10)', 'severo');
+}
+
+// CAPD (Silver 2015): 8 ítems, 0–4; los 4 primeros se puntúan en sentido inverso.
+export function capd({ contacto, proposito, entorno, comunica, inquieto, inconsolable, hipoactivo, lento }) {
+  const vals = [contacto, proposito, entorno, comunica, inquieto, inconsolable, hipoactivo, lento].map(num);
+  if (vals.some((x) => x === null || x < 0 || x > 4)) return null;
+  const [co, pr, en, cm, inq, inc, hip, len] = vals;
+  const total = (4 - co) + (4 - pr) + (4 - en) + (4 - cm) + inq + inc + hip + len;
+  if (total >= 9) return res(total, '/32', 'CAPD positivo (≥ 9): probable delirio pediátrico', 'severo');
+  return res(total, '/32', 'CAPD negativo (< 9)', 'ok');
+}
+
+// WAT-1 (Franck 2008/2012): 11 ítems, total 0–12; corte ≥ 3.
+export function wat1({ heces, vomitos, fiebre, sudoracion, agitacion, sobresalto, temblor, descoordinado, tono, sudorObs, recuperacion }) {
+  const total = suma({ heces, vomitos, fiebre, sudoracion, agitacion, sobresalto, temblor, descoordinado, tono, sudorObs, recuperacion });
+  if (total === null || total < 0 || total > 12) return null;
+  if (total >= 5) return res(total, '/12', 'Síndrome de abstinencia significativo (WAT-1 ≥ 5)', 'severo');
+  if (total >= 3) return res(total, '/12', 'Posible síndrome de abstinencia (WAT-1 ≥ 3)', 'moderado');
+  return res(total, '/12', 'Sin signos de abstinencia (WAT-1 < 3)', 'ok');
+}
+
+// Braden Q (Curley 2003): 7 ítems de 1–4; total 7–28; riesgo ≤ 16.
+export function bradenQ({ movilidad, actividad, sensorial, humedad, friccion, nutricion, perfusion }) {
+  const total = suma({ movilidad, actividad, sensorial, humedad, friccion, nutricion, perfusion });
+  if (total === null || total < 7 || total > 28) return null;
+  if (total <= 16) return res(total, '/28', 'Riesgo de úlcera por presión (≤ 16): aplicar medidas preventivas', 'severo');
+  if (total <= 20) return res(total, '/28', 'Riesgo intermedio (17–20)', 'moderado');
+  return res(total, '/28', 'Riesgo bajo (> 20)', 'ok');
 }
