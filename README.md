@@ -18,7 +18,7 @@ Funciona sin conexión, sin dependencias externas y sin telemetría.
 | Quemaduras | Parkland pediátrico, superficie quemada (Lund-Browder) |
 | Nutrición y diabetes | Gasto energético basal (Schofield), distribución orientativa de NPT, RGI, factor de corrección, bolo prandial y bolo corrector de insulina |
 | Inicio | Buscador, acciones rápidas, favoritos y recientes locales, novedades bibliográficas y guías rápidas |
-| Consulta rápida | Catálogo de 81 fármacos (bolos por peso, perfusiones continuas, mL/h y concentración personalizada), 10 checklists clínicas y 18 flujogramas originales |
+| Consulta rápida | Catálogo de 115 fármacos ordenados alfabéticamente con separadores por letra (preparación, dilución y administración; bolos por peso, perfusiones continuas, mL/h y concentración personalizada), 10 checklists clínicas y 18 flujogramas originales |
 | Fuentes | Bibliografía completa con PMID/DOI y libros con ISBN |
 
 Cada cálculo muestra un chip de nivel de evidencia:

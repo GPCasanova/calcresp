@@ -1821,6 +1821,25 @@ body.sin-scroll { overflow: hidden; }
 .panel-item-meta { font-size: 0.72rem; font-weight: 700; color: var(--marca); }
 .panel-item-detalle { font-size: 0.78rem; color: var(--suave); line-height: 1.35; }
 
+.panel-letra {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 4px 0 8px;
+  padding: 4px 10px;
+  border-radius: var(--radio-chip);
+  background: var(--superficie-alta);
+  color: var(--marca);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+.panel-prep { border-color: color-mix(in srgb, var(--marca) 35%, var(--borde)); }
+.panel-prep-lista { margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.panel-prep-fila { display: flex; flex-direction: column; gap: 1px; }
+.panel-prep-termino { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: var(--marca); }
+.panel-prep-valor { margin: 0; font-size: 0.8rem; line-height: 1.42; color: var(--texto); }
+
 .panel-volver {
   display: inline-flex;
   align-items: center;

@@ -8,6 +8,8 @@ import { SEDACION } from './datos/farmacos/sedacion.js';
 import { RESPIRATORIO } from './datos/farmacos/respiratorio.js';
 import { ANTIMICROBIANOS } from './datos/farmacos/antimicrobianos.js';
 import { METABOLICO } from './datos/farmacos/metabolico.js';
+import { AMPLIACION } from './datos/farmacos/ampliacion.js';
+import { PREPARACION } from './datos/farmacos/preparacion.js';
 
 export const CATEGORIAS_FARMACOS = [
   { id: 'vasoactivos', nombre: 'Vasoactivos e inotropos' },
@@ -20,6 +22,10 @@ export const CATEGORIAS_FARMACOS = [
   { id: 'metabolico', nombre: 'Metabólico y otros' },
 ];
 
+const conPreparacion = (f) => (PREPARACION[f.id] ? { ...f, preparacion: PREPARACION[f.id] } : f);
+
+// Orden alfabético en español (ignora tildes y mayúsculas) para la lista y
+// los separadores por letra del panel.
 export const FARMACOS = [
   ...VASOACTIVOS,
   ...REANIMACION,
@@ -27,4 +33,7 @@ export const FARMACOS = [
   ...RESPIRATORIO,
   ...ANTIMICROBIANOS,
   ...METABOLICO,
-];
+  ...AMPLIACION,
+]
+  .map(conPreparacion)
+  .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' }) || a.id.localeCompare(b.id));

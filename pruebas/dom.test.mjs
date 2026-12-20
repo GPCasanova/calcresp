@@ -130,7 +130,8 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
     // Novedades y Ajustes montan sus vistas sin necesitar red en la prueba.
     document.querySelector('.menu-ajustes').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
     assert.ok(document.querySelector('.ajustes'), 'debe montarse Ajustes');
-    assert.match(document.querySelector('.ajustes').textContent, /v1\.22/);
+    assert.match(document.querySelector('.ajustes').textContent, /v1\.23/);
+    assert.match(document.querySelector('.ajustes').textContent, /calcresp-v28/);
     document.querySelector('.menu-inicio').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
     const verTodas = [...document.querySelectorAll('.enlace-boton')].find((b) => /Ver todas/.test(b.textContent));
     assert.ok(verTodas, 'Inicio debe enlazar a Novedades');
@@ -259,7 +260,13 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
     assert.equal(document.querySelectorAll('.panel-tab-texto').length, 3);
     assert.equal(document.querySelectorAll('.panel-tab-cuenta').length, 3);
     assert.deepEqual([...document.querySelectorAll('.panel-tab-texto')].map((x) => x.textContent), ['Fármacos', 'Checklists', 'Flujogramas']);
-    assert.equal(document.querySelectorAll('.panel-item[data-farmaco]').length, 81);
+    assert.equal(document.querySelectorAll('.panel-item[data-farmaco]').length, 115);
+    const letras = [...document.querySelectorAll('.panel-letra')].map((x) => x.textContent);
+    assert.equal(letras.length, 19, 'debe haber un separador por cada letra presente');
+    assert.deepEqual(letras, [...new Set(letras)].sort((a, b) => a.localeCompare(b, 'es')), 'separadores únicos y ordenados');
+    assert.ok(letras.every((l) => /^[A-Z]$/.test(l)));
+    const primerItem = document.querySelector('.panel-item[data-farmaco]');
+    assert.ok(primerItem.previousElementSibling.classList.contains('panel-letra'), 'cada letra precede a su primer fármaco');
     assert.equal(document.querySelectorAll('.panel-item[data-checklist]').length, 0);
 
     // Buscar un fármaco, abrir su ficha y calcular un bolo y una concentración.
@@ -274,6 +281,11 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
     itemEpinefrina.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
     assert.equal(cuerpoPanel.scrollTop, 0, 'la ficha debe abrir desde arriba para mostrar cabecera y volver');
     assert.match(document.querySelector('.panel-titulo').textContent, /Epinefrina/);
+    const prepEpinefrina = document.querySelector('.panel-prep');
+    assert.ok(prepEpinefrina, 'la ficha debe mostrar preparación y administración');
+    assert.equal(prepEpinefrina.querySelectorAll('.panel-prep-fila').length, 5);
+    assert.match(prepEpinefrina.textContent, /Diluyentes compatibles/);
+    assert.match(prepEpinefrina.textContent, /Incompatibilidades/);
     assert.equal(document.querySelectorAll('.panel-calc').length, 3, 'bolo, perfusión y concentración personalizada');
     const calcBolo = document.querySelectorAll('.panel-calc')[0];
     const inputPesoBolo = calcBolo.querySelector('input');
@@ -299,6 +311,7 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
     assert.equal(document.querySelector('.panel-detalle-cabecera'), null, 'la ficha anterior debe desaparecer');
     assert.equal(document.querySelector('.panel-volver'), null);
     assert.equal(document.querySelectorAll('.panel-calc').length, 0, 'no deben quedar calculadoras de la ficha');
+    assert.equal(document.querySelector('.panel-prep'), null, 'la preparación debe desaparecer al volver');
     assert.ok(document.querySelector('.panel-buscador-input'), 'debe volver a la lista de fármacos');
     assert.ok(document.querySelector('.panel-item[data-farmaco="epinefrina"]'));
 

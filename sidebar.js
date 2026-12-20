@@ -13,9 +13,9 @@ import {
   dosisDesdeVelocidad,
   concentracionPersonalizada,
   UNIDADES_INFUSION,
-} from './farmacos.js?v=27';
-import { CHECKLISTS, buscarChecklists, obtenerChecklist } from './checklists.js?v=27';
-import { FLUJOGRAMAS, buscarFlujogramas, obtenerFlujograma, nodoPorId } from './flujogramas.js?v=27';
+} from './farmacos.js?v=28';
+import { CHECKLISTS, buscarChecklists, obtenerChecklist } from './checklists.js?v=28';
+import { FLUJOGRAMAS, buscarFlujogramas, obtenerFlujograma, nodoPorId } from './flujogramas.js?v=28';
 import { REFERENCIAS } from './referencias.js';
 
 const el = (tag, clase, texto) => {
@@ -38,6 +38,13 @@ const normalizar = (texto) => String(texto || '')
   .toLowerCase();
 
 const categoriaNombre = (id) => CATEGORIAS_FARMACOS.find((c) => c.id === id)?.nombre || id;
+
+// Letra inicial sin tildes para los separadores alfabéticos del listado.
+const letraInicial = (nombre) => {
+  const limpio = normalizar(nombre).trim();
+  const letra = limpio.charAt(0).toUpperCase();
+  return /[A-Z]/.test(letra) ? letra : '#';
+};
 
 const refPorId = new Map(REFERENCIAS.map((r) => [r.id, r]));
 
@@ -400,6 +407,31 @@ function renderFarmacoDetalle(contenedor, drug, abrirCalculadora, onVolver) {
     contenedor.appendChild(caja);
   }
 
+  if (drug.preparacion) {
+    const prep = drug.preparacion;
+    const filas = [
+      ['Reconstitución', prep.reconstituir],
+      ['Diluyentes compatibles', prep.diluyentes],
+      ['Dilución / concentración', prep.dilucion],
+      ['Administración', prep.administracion],
+      ['Estabilidad', prep.estable],
+      ['Incompatibilidades', prep.incompatible],
+    ].filter(([, valor]) => valor);
+    if (filas.length) {
+      const caja = el('section', 'panel-bloque panel-prep');
+      caja.appendChild(el('h4', null, 'Preparación y administración'));
+      const lista = el('dl', 'panel-prep-lista');
+      filas.forEach(([termino, valor]) => {
+        const fila = el('div', 'panel-prep-fila');
+        fila.appendChild(el('dt', 'panel-prep-termino', termino));
+        fila.appendChild(el('dd', 'panel-prep-valor', valor));
+        lista.appendChild(fila);
+      });
+      caja.appendChild(lista);
+      contenedor.appendChild(caja);
+    }
+  }
+
   if (drug.bolos?.length) {
     const caja = el('section', 'panel-bloque');
     caja.appendChild(el('h4', null, 'Dosis en bolo'));
@@ -759,7 +791,16 @@ export function montarPanelDer(contenedor, { abrirCalculadora = () => {} } = {})
         lista.appendChild(el('p', 'panel-vacio', 'Sin resultados. Prueba con otro nombre o categoría.'));
         return;
       }
+      let letraActual = '';
       filtrados.forEach((f) => {
+        const letra = letraInicial(f.nombre);
+        if (letra !== letraActual) {
+          letraActual = letra;
+          const sep = el('h5', 'panel-letra', letra);
+          sep.dataset.letra = letra;
+          sep.setAttribute('aria-hidden', 'true');
+          lista.appendChild(sep);
+        }
         const b = boton('', 'panel-item', () => {
           e.vista = 'detalle';
           e.id = f.id;

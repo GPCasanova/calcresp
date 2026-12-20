@@ -14,8 +14,8 @@ import {
   concentracionPersonalizada,
 } from '../farmacos.js';
 
-test('catálogo de fármacos: 81 fichas únicas con dosis, mezcla y referencias', () => {
-  assert.equal(FARMACOS.length, 81);
+test('catálogo de fármacos: 115 fichas únicas con dosis, mezcla, preparación y referencias', () => {
+  assert.equal(FARMACOS.length, 115);
   assert.equal(CATEGORIAS_FARMACOS.length, 8);
   const ids = new Set();
   const categorias = new Set(CATEGORIAS_FARMACOS.map((c) => c.id));
@@ -27,6 +27,8 @@ test('catálogo de fármacos: 81 fichas únicas con dosis, mezcla y referencias'
     assert.ok(f.bolos?.length || f.perfusiones?.length, `sin dosis: ${f.id}`);
     assert.ok(f.concentracion?.cantidad > 0 && f.concentracion?.volumen > 0, `sin concentración: ${f.id}`);
     assert.ok(f.refs?.includes('harriet-lane-2026'), `sin Harriet Lane: ${f.id}`);
+    assert.ok(f.preparacion && f.preparacion.diluyentes && f.preparacion.dilucion, `sin preparación: ${f.id}`);
+    assert.ok(f.preparacion.administracion && f.preparacion.estable && f.preparacion.incompatible, `preparación incompleta: ${f.id}`);
     for (const b of f.bolos || []) {
       assert.ok(b.dosis > 0 && b.indicacion && b.unidad, `bolo inválido en ${f.id}`);
       assert.ok(b.maximo === null || b.maximo === undefined || b.maximo > 0, `máximo inválido en ${f.id}`);
@@ -39,8 +41,27 @@ test('catálogo de fármacos: 81 fichas únicas con dosis, mezcla y referencias'
   }
 });
 
+test('catálogo ordenado alfabéticamente en español', () => {
+  for (let i = 1; i < FARMACOS.length; i++) {
+    const anterior = FARMACOS[i - 1].nombre;
+    const actual = FARMACOS[i].nombre;
+    assert.ok(anterior.localeCompare(actual, 'es', { sensitivity: 'base' }) <= 0, `${anterior} debe ir antes que ${actual}`);
+  }
+  assert.equal(FARMACOS[0].id, 'acetazolamida');
+});
+
+test('fármacos añadidos y su preparación', () => {
+  for (const id of ['isoproterenol', 'propranolol', 'cloruro-potasio', 'succinilcolina', 'clonazepam', 'poractant-alfa', 'cefazolina', 'caspofungina', 'manitol', 'difenhidramina']) {
+    const f = FARMACOS.find((x) => x.id === id);
+    assert.ok(f, `falta ${id}`);
+    assert.ok(f.preparacion, `sin preparación ${id}`);
+  }
+  assert.ok(buscarFarmacos('surfactante').some((f) => f.id === 'poractant-alfa'));
+  assert.ok(buscarFarmacos('TMP-SMX').some((f) => f.id === 'trimetoprim-sulfametoxazol'));
+});
+
 test('buscarFarmacos ignora tildes y busca por nombre, alias o indicación', () => {
-  assert.equal(buscarFarmacos('').length, 81);
+  assert.equal(buscarFarmacos('').length, 115);
   assert.ok(buscarFarmacos('adrenalina').some((f) => f.id === 'epinefrina'));
   assert.ok(buscarFarmacos('EPINEFRINA').some((f) => f.id === 'epinefrina'));
   assert.ok(buscarFarmacos('anafilaxia').some((f) => f.id === 'epinefrina'));
