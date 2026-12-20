@@ -13,10 +13,10 @@ import {
   dosisDesdeVelocidad,
   concentracionPersonalizada,
   UNIDADES_INFUSION,
-} from './farmacos.js?v=31';
-import { CHECKLISTS, buscarChecklists, obtenerChecklist } from './checklists.js?v=31';
-import { FLUJOGRAMAS, buscarFlujogramas, obtenerFlujograma, nodoPorId } from './flujogramas.js?v=31';
-import { REFERENCIAS } from './referencias.js';
+} from './farmacos.js?v=32';
+import { CHECKLISTS, buscarChecklists, obtenerChecklist } from './checklists.js?v=32';
+import { FLUJOGRAMAS, buscarFlujogramas, obtenerFlujograma, nodoPorId } from './flujogramas.js?v=32';
+import { REFERENCIAS } from './referencias.js?v=32';
 
 const el = (tag, clase, texto) => {
   const n = document.createElement(tag);

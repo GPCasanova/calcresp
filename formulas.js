@@ -2,7 +2,7 @@
 // Funciones puras: reciben números y devuelven un resultado
 // { valor, unidad, texto, nivel } o null si la entrada no es válida.
 // Sin dependencias externas: se puede importar desde la app y desde las pruebas.
-import { NUTRICION } from './datos/nutricion.js';
+import { NUTRICION } from './datos/nutricion.js?v=32';
 
 const num = (v) => {
   if (v === '' || v === null || v === undefined) return null;

@@ -1,8 +1,8 @@
 // Motor de cálculos para el escáner: a partir de los valores extraídos de una
 // gasometría o de la pantalla del monitor, ejecuta todas las calculadoras que
 // tengan datos suficientes y sugiere qué falta para las demás.
-import * as F from './formulas.js';
-import { CAMPOS } from './parser.js?v=31';
+import * as F from './formulas.js?v=32';
+import { CAMPOS } from './parser.js?v=32';
 
 const tiene = (v, k) => v[k] !== undefined && v[k] !== null && v[k] !== '' && Number.isFinite(Number(v[k]));
 

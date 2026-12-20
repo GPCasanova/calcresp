@@ -1,8 +1,8 @@
 // Flujogramas clínicos originales de CalcResp UCIP.
 // Cada algoritmo es una síntesis docente propia con enlaces a fuentes;
 // no reproduce diagramas ni texto de las guías originales.
-import { FLUJOGRAMAS_A } from './datos/flujogramas-a.js';
-import { FLUJOGRAMAS_B } from './datos/flujogramas-b.js';
+import { FLUJOGRAMAS_A } from './datos/flujogramas-a.js?v=32';
+import { FLUJOGRAMAS_B } from './datos/flujogramas-b.js?v=32';
 
 export const FLUJOGRAMAS = [...FLUJOGRAMAS_A, ...FLUJOGRAMAS_B];
 

@@ -132,8 +132,8 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
     // Novedades y Ajustes montan sus vistas sin necesitar red en la prueba.
     document.querySelector('.menu-ajustes').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
     assert.ok(document.querySelector('.ajustes'), 'debe montarse Ajustes');
-    assert.match(document.querySelector('.ajustes').textContent, /v1\.26/);
-    assert.match(document.querySelector('.ajustes').textContent, /calcresp-v31/);
+    assert.match(document.querySelector('.ajustes').textContent, /v1\.27/);
+    assert.match(document.querySelector('.ajustes').textContent, /calcresp-v32/);
     document.querySelector('.menu-inicio').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
     const verTodas = [...document.querySelectorAll('.enlace-boton')].find((b) => /Ver todas/.test(b.textContent));
     assert.ok(verTodas, 'Inicio debe enlazar a Novedades');
@@ -289,8 +289,10 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
     document.querySelector('.menu-item[data-item="proteinas-np"]').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
     const cardProt = document.querySelector('.tarjeta');
     assert.ok(cardProt.querySelector('details.valores-referencia'));
-    rellenar(cardProt, { peso: '10', dosis: '2', horas: '12' });
+    rellenar(cardProt, { peso: '10', dosis: '2' });
     assert.match(cardProt.querySelector('.resultado').textContent, /20 g\/día/);
+    assert.match(cardProt.querySelector('.resultado').textContent, /8\.3 mL\/h/);
+    rellenar(cardProt, { horas: '12' });
     assert.match(cardProt.querySelector('.resultado').textContent, /200 mL\/día/);
     assert.match(cardProt.querySelector('.resultado').textContent, /16\.7 mL\/h/);
     assert.ok(cardProt.querySelector('.resultado.estructurado'));

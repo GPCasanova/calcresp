@@ -2,15 +2,15 @@
 // Fuente principal: The Harriet Lane Handbook, 24.ª ed. (Elsevier, 2026/2027),
 // capítulo 31 y tablas de reanimación y perfusiones. Cada ficha enlaza sus
 // referencias; las dosis deben contrastarse con el protocolo institucional.
-import { VASOACTIVOS } from './datos/farmacos/vasoactivos.js';
-import { REANIMACION } from './datos/farmacos/reanimacion.js';
-import { SEDACION } from './datos/farmacos/sedacion.js';
-import { RESPIRATORIO } from './datos/farmacos/respiratorio.js';
-import { ANTIMICROBIANOS } from './datos/farmacos/antimicrobianos.js';
-import { METABOLICO } from './datos/farmacos/metabolico.js';
-import { AMPLIACION } from './datos/farmacos/ampliacion.js';
-import { AMPLIACION2 } from './datos/farmacos/ampliacion2.js';
-import { PREPARACION } from './datos/farmacos/preparacion.js';
+import { VASOACTIVOS } from './datos/farmacos/vasoactivos.js?v=32';
+import { REANIMACION } from './datos/farmacos/reanimacion.js?v=32';
+import { SEDACION } from './datos/farmacos/sedacion.js?v=32';
+import { RESPIRATORIO } from './datos/farmacos/respiratorio.js?v=32';
+import { ANTIMICROBIANOS } from './datos/farmacos/antimicrobianos.js?v=32';
+import { METABOLICO } from './datos/farmacos/metabolico.js?v=32';
+import { AMPLIACION } from './datos/farmacos/ampliacion.js?v=32';
+import { AMPLIACION2 } from './datos/farmacos/ampliacion2.js?v=32';
+import { PREPARACION } from './datos/farmacos/preparacion.js?v=32';
 
 export const CATEGORIAS_FARMACOS = [
   { id: 'vasoactivos', nombre: 'Vasoactivos e inotropos' },

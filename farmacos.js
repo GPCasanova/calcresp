@@ -2,7 +2,7 @@
 // Funciones sin dependencias: convierten dosis por peso, volumen a administrar,
 // velocidad de infusión (mL/h) y concentración de mezclas personalizadas.
 // Los datos del catálogo viven en farmacos-datos.js.
-import { FARMACOS, CATEGORIAS_FARMACOS } from './farmacos-datos.js';
+import { FARMACOS, CATEGORIAS_FARMACOS } from './farmacos-datos.js?v=32';
 export { FARMACOS, CATEGORIAS_FARMACOS };
 
 const normalizar = (texto) => String(texto || '')

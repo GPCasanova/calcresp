@@ -1,5 +1,5 @@
 // Novedades bibliográficas curadas por script y cacheadas para uso offline.
-import { icono } from './iconos.js?v=31';
+import { icono } from './iconos.js?v=32';
 
 const URL_NOVEDADES = 'datos/novedades.json';
 const CLAVE_CACHE = 'calcresp.novedades.cache';
