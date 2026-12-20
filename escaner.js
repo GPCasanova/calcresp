@@ -1,8 +1,8 @@
 // Flujo de escaneo híbrido: foto → OCR local (o visión en nube con permiso)
 // → confirmación editable → cálculos automáticos y sugerencias de datos manuales.
-import { parsear, CAMPOS, fusionarParses } from './parser.js?v=24';
-import { analizar, camposConfirmacion } from './motor.js?v=24';
-import { reconocer } from './ocr.js?v=24';
+import { parsear, CAMPOS, fusionarParses } from './parser.js?v=25';
+import { analizar, camposConfirmacion } from './motor.js?v=25';
+import { reconocer } from './ocr.js?v=25';
 import {
   analizarConVision,
   borrarClaveGemini,
@@ -13,9 +13,9 @@ import {
   leerModeloGemini,
   modoVision,
   visionDisponible,
-} from './vision.js?v=24';
-import { REFERENCIAS } from './referencias.js?v=24';
-import { canvasVariante } from './preprocesar.js?v=24';
+} from './vision.js?v=25';
+import { REFERENCIAS } from './referencias.js?v=25';
+import { canvasVariante } from './preprocesar.js?v=25';
 
 const refsPorId = new Map(REFERENCIAS.map((r) => [r.id, r]));
 const el = (tag, cls, texto) => {
@@ -66,7 +66,8 @@ function fuentesHTML(ids) {
   return `<details class="fuentes"><summary>Fuentes (${items.length})</summary><ul>${items
     .map((r) => `<li><p class="cita">${r.cita}</p><p class="revista">${r.revista}</p>
       <p class="enlaces">${r.pmid ? `<a href="https://pubmed.ncbi.nlm.nih.gov/${r.pmid}/" target="_blank" rel="noopener">PMID ${r.pmid}</a>` : ''}
-      ${r.doi ? `<a href="https://doi.org/${r.doi}" target="_blank" rel="noopener">${r.doi}</a>` : ''}</p></li>`)
+      ${r.doi ? `<a href="https://doi.org/${r.doi}" target="_blank" rel="noopener">${r.doi}</a>` : ''}
+      ${r.isbn ? `<span class="isbn">ISBN ${r.isbn}</span>` : ''}</p></li>`)
     .join('')}</ul></details>`;
 }
 

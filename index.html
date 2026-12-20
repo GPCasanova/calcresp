@@ -11,10 +11,10 @@
   <meta name="theme-color" content="#111c1f" media="(prefers-color-scheme: dark)">
   <!-- Proxy opcional de visión en la nube. Vacío = OCR local + Gemini con clave del usuario. -->
   <meta name="calcresp-vision-endpoint" content="">
-  <link rel="manifest" href="manifest.webmanifest?v=24">
+  <link rel="manifest" href="manifest.webmanifest?v=25">
   <link rel="icon" href="iconos/icon-32.png">
   <link rel="apple-touch-icon" href="iconos/icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=24">
+  <link rel="stylesheet" href="styles.css?v=25">
 </head>
 <body>
   <header class="barra">
@@ -30,6 +30,12 @@
         <span id="subtitulo">Cálculos respiratorios</span>
       </div>
     </div>
+    <button id="abrirPanel" class="icono-btn btn-panel-der" type="button" aria-label="Abrir consulta rápida: fármacos, checklists y flujogramas" aria-controls="panelDer" aria-expanded="false" title="Consulta rápida">
+      <svg width="23" height="23" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M5 4.5h14a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2Z" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M14.5 4.5v15M8 9h4M8 12.5h4M8 16h3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </button>
   </header>
 
   <div id="overlay" class="overlay" aria-hidden="true"></div>
@@ -50,14 +56,29 @@
     <p class="drawer-pie">Herramienta de apoyo docente. Verifica siempre las unidades y la fuente.</p>
   </aside>
 
+  <aside id="panelDer" class="panel-der" aria-hidden="true" aria-label="Consulta rápida de fármacos, checklists y flujogramas">
+    <div class="panel-der-cabecera">
+      <div>
+        <strong>Consulta rápida</strong>
+        <span>Fármacos · checklists · flujogramas</span>
+      </div>
+      <button id="cerrarPanel" class="icono-btn icono-btn-oscuro" type="button" aria-label="Cerrar consulta rápida">
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
+    <div id="panelDerContenido" class="panel-der-contenido"></div>
+  </aside>
+
   <main id="app" class="contenido"></main>
 
   <footer class="pie-app">
     <p><strong>Herramienta de apoyo.</strong> No sustituye el juicio clínico ni las guías institucionales.</p>
-    <p class="version">CalcResp UCIP · v1.19 · funciona sin conexión</p>
+    <p class="version">CalcResp UCIP · v1.20 · funciona sin conexión</p>
   </footer>
 
   <noscript>Esta aplicación necesita JavaScript para calcular.</noscript>
-  <script type="module" src="app.js?v=24"></script>
+  <script type="module" src="app.js?v=25"></script>
 </body>
 </html>

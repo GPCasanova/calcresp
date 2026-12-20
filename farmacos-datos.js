@@ -1,0 +1,30 @@
+// Catálogo curado de fármacos de CalcResp UCIP.
+// Fuente principal: The Harriet Lane Handbook, 24.ª ed. (Elsevier, 2026/2027),
+// capítulo 31 y tablas de reanimación y perfusiones. Cada ficha enlaza sus
+// referencias; las dosis deben contrastarse con el protocolo institucional.
+import { VASOACTIVOS } from './datos/farmacos/vasoactivos.js';
+import { REANIMACION } from './datos/farmacos/reanimacion.js';
+import { SEDACION } from './datos/farmacos/sedacion.js';
+import { RESPIRATORIO } from './datos/farmacos/respiratorio.js';
+import { ANTIMICROBIANOS } from './datos/farmacos/antimicrobianos.js';
+import { METABOLICO } from './datos/farmacos/metabolico.js';
+
+export const CATEGORIAS_FARMACOS = [
+  { id: 'vasoactivos', nombre: 'Vasoactivos e inotropos' },
+  { id: 'antiarritmicos', nombre: 'Antiarrítmicos y reanimación' },
+  { id: 'electrolitos', nombre: 'Electrolitos y antídotos' },
+  { id: 'sedoanalgesia', nombre: 'Sedoanalgesia y bloqueo' },
+  { id: 'anticonvulsivos', nombre: 'Anticonvulsivos' },
+  { id: 'respiratorio', nombre: 'Vía aérea y respiración' },
+  { id: 'antibioticos', nombre: 'Antimicrobianos' },
+  { id: 'metabolico', nombre: 'Metabólico y otros' },
+];
+
+export const FARMACOS = [
+  ...VASOACTIVOS,
+  ...REANIMACION,
+  ...SEDACION,
+  ...RESPIRATORIO,
+  ...ANTIMICROBIANOS,
+  ...METABOLICO,
+];

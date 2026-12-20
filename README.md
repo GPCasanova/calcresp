@@ -18,7 +18,8 @@ Funciona sin conexión, sin dependencias externas y sin telemetría.
 | Quemaduras | Parkland pediátrico, superficie quemada (Lund-Browder) |
 | Nutrición y diabetes | Gasto energético basal (Schofield), distribución orientativa de NPT, RGI, factor de corrección, bolo prandial y bolo corrector de insulina |
 | Inicio | Buscador, acciones rápidas, favoritos y recientes locales, novedades bibliográficas y guías rápidas |
-| Fuentes | Bibliografía completa con PMID y DOI |
+| Consulta rápida | Catálogo de 81 fármacos (bolos por peso, perfusiones continuas, mL/h y concentración personalizada), 10 checklists clínicas y 18 flujogramas originales |
+| Fuentes | Bibliografía completa con PMID/DOI y libros con ISBN |
 
 Cada cálculo muestra un chip de nivel de evidencia:
 
@@ -30,9 +31,13 @@ Cada cálculo muestra un chip de nivel de evidencia:
 
 - **Inicio clínico** es la pantalla por defecto: cabecera de marca, buscador por nombre, fórmula y tema (con botón de limpiar, recorrido con flechas y Enter), acciones rápidas (escanear, gasometría, mecánica, destete y catálogo), favoritos, recientes, vista previa de novedades y guías rápidas. Los estados vacíos y los controles táctiles de 44-48 px se adaptan a claro/oscuro.
 - Menú lateral (☰) con las 10 secciones de calculadoras desplegables, acceso directo a cada calculadora, Escanear, Fuentes y Ajustes. También se abre deslizando el dedo hacia la derecha sobre el contenido y se cierra deslizando hacia la izquierda dentro del menú o el fondo.
+- **Consulta rápida** (botón de la cabecera) abre un panel derecho con tres pestañas: fármacos, checklists y flujogramas. Se abre deslizando hacia la izquierda desde la zona interior derecha de la pantalla y se cierra con el gesto inverso, el botón × o tocando fuera. Solo puede quedar abierto un panel a la vez; en tablet/escritorio el panel convive al lado del contenido.
+  - **Fármacos**: busca por nombre, alias, indicación o presentación y calcula dosis en bolo por peso, velocidad de perfusión en mL/h (con dosis inversa opcional) y concentración personalizada. Incluye presentaciones, vía, máximo, advertencias, mezcla orientativa y fuentes.
+  - **Checklists**: casillas con progreso y botón Limpiar, enlaces directos a calculadoras relacionadas, fuente, fecha de revisión y referencias. El estado nunca se guarda en `localStorage`.
+  - **Flujogramas**: recorrido paso a paso con decisiones o mapa completo, botones Anterior/Reiniciar y enlaces a calculadoras. Son síntesis docentes originales, no copias de algoritmos con copyright.
 - Se muestra una sola calculadora a la vez. La estrella ☆ de cada tarjeta guarda favoritos (hasta 6) y los recientes (hasta 8) en el dispositivo.
 - Las calculadoras con umbrales validados incluyen un desplegable **Valores de referencia** cerrado por defecto, con las filas de interpretación y la fila del resultado actual resaltada cuando es inequívoca. Solo se muestran cortes ya usados por las fórmulas y respaldados por las fuentes citadas.
-- **Privacidad local**: en `localStorage` solo se guardan identificadores de calculadora, fechas de uso y preferencias. Nunca se guardan valores introducidos, resultados, datos clínicos ni datos de pacientes. Se pueden borrar desde **Ajustes y actualizaciones**.
+- **Privacidad local**: en `localStorage` solo se guardan identificadores de calculadora, fechas de uso y preferencias. Nunca se guardan valores introducidos, resultados, datos clínicos, datos de pacientes ni el progreso de checklists/flujogramas. Se pueden borrar desde **Ajustes y actualizaciones**.
 - **Ajustes y actualizaciones** muestra la versión, la caché offline, el número de calculadoras, permite comprobar si hay una actualización del service worker y borrar favoritos/recientes.
 - Diseño de una columna, botones de 48 px y sin scroll horizontal (pensado para pantallas de ~360 px como Galaxy A16).
 - Optimizada para Android 17: edge-to-edge con `safe-area` en los cuatro bordes, teclado que redimensiona el contenido, gesto de volver que cierra el menú lateral, icono temático monocromo y accesos directos de Android (Escanear, Novedades y Fuentes).
@@ -116,13 +121,18 @@ styles.css            estilos (claro/oscuro automático)
 app.js                registro de calculadoras, rutas y renderizado
 inicio.js             pantalla de Inicio clínico, buscador y Ajustes
 iconos.js             iconos SVG en línea de la interfaz (sin dependencias)
-gestos.js             detector puro de gestos horizontales del menú lateral
+gestos.js             detector puro de gestos horizontales del menú y del panel derecho
+sidebar.js            panel derecho: fármacos, checklists y flujogramas
+farmacos.js           cálculos farmacológicos puros (dosis, volumen, perfusión, mezcla)
+farmacos-datos.js     catálogo curado de fármacos pediátricos
+checklists.js         checklists clínicas originales
+flujogramas.js        flujogramas clínicos originales y validación
 almacenamiento.js     favoritos y recientes locales (solo identificadores)
 novedades.js          novedades curadas con caché offline
 formulas.js           funciones puras de cálculo (testeables)
 valores.js            tablas de valores de referencia por calculadora
-referencias.js        bibliografía con PMID/DOI y nivel de evidencia
-datos/                novedades curadas y selección revisada
+referencias.js        bibliografía con PMID/DOI o ISBN y nivel de evidencia
+datos/                novedades curadas, fármacos por categoría y flujogramas
 scripts/novedades.py  curación de novedades desde PubMed
 escaner.js            flujo de captura, confirmación y resultados del escáner
 parser.js             extracción/normalización de texto OCR (gasometría y monitor)

@@ -1,11 +1,12 @@
 import * as F from './formulas.js';
 import { REFERENCIAS, NOTAS_EVIDENCIA } from './referencias.js';
-import { montarEscaner } from './escaner.js?v=24';
-import { montarInicio, montarAjustes } from './inicio.js?v=24';
-import { montarNovedades } from './novedades.js?v=24';
-import { alternarFavorito, esFavorito, registrarReciente, guardarUltimo } from './almacenamiento.js?v=24';
-import { decidirGesto, debeCancelarPorVertical } from './gestos.js?v=24';
-import { TABLAS_REFERENCIA } from './valores.js?v=24';
+import { montarEscaner } from './escaner.js?v=25';
+import { montarInicio, montarAjustes } from './inicio.js?v=25';
+import { montarNovedades } from './novedades.js?v=25';
+import { alternarFavorito, esFavorito, registrarReciente, guardarUltimo } from './almacenamiento.js?v=25';
+import { decidirGesto, debeCancelarPorVertical, decidirGestoPanelDer } from './gestos.js?v=25';
+import { TABLAS_REFERENCIA } from './valores.js?v=25';
+import { montarPanelDer } from './sidebar.js?v=25';
 
 /* ------------------------------------------------------------------ utilidades */
 
@@ -1536,6 +1537,7 @@ function bloqueFuentes(ids) {
         <p class="enlaces">
           ${r.pmid ? `<a href="https://pubmed.ncbi.nlm.nih.gov/${r.pmid}/" target="_blank" rel="noopener">PMID ${r.pmid}</a>` : ''}
           ${r.doi ? `<a href="https://doi.org/${r.doi}" target="_blank" rel="noopener">${r.doi}</a>` : ''}
+          ${r.isbn ? `<span class="isbn">ISBN ${r.isbn}</span>` : ''}
         </p>
       </li>`
     )
@@ -1932,12 +1934,13 @@ const INTROS = {
 };
 
 function renderFuentes(contenedor) {
-  contenedor.appendChild(el('p', 'intro', 'Todas las citas se verificaron en PubMed. Cada cálculo de la app enlaza a su fuente.'));
+  contenedor.appendChild(el('p', 'intro', 'Todas las citas se verificaron en PubMed, con DOI o ISBN. Cada cálculo de la app enlaza a su fuente.'));
 
   const niveles = [
     ['pediatrico', 'Validado en pediatría'],
     ['adultos', 'Derivado de adultos'],
     ['sin-validar', 'Sin validación pediátrica'],
+    ['libro', 'Libro de referencia pediátrica'],
   ];
   const leyenda = el('div', 'leyenda');
   niveles.forEach(([k, t]) => leyenda.appendChild(el('span', `chip chip-${k}`, t)));
@@ -1952,6 +1955,7 @@ function renderFuentes(contenedor) {
     li.appendChild(el('p', 'enlaces', `
       ${r.pmid ? `<a href="https://pubmed.ncbi.nlm.nih.gov/${r.pmid}/" target="_blank" rel="noopener">PMID ${r.pmid}</a>` : ''}
       ${r.doi ? `<a href="https://doi.org/${r.doi}" target="_blank" rel="noopener">${r.doi}</a>` : ''}
+      ${r.isbn ? `<span class="isbn">ISBN ${r.isbn}</span>` : ''}
     `));
     li.appendChild(el('span', `chip chip-${r.nivel}`, NOTAS_EVIDENCIA[r.nivel] || r.nivel));
     ul.appendChild(li);
@@ -1975,28 +1979,36 @@ function iniciar() {
   const porId = new Map();
   GRUPOS.forEach((g) => g.items.forEach((it) => porId.set(it.id, { item: it, grupo: g })));
 
+  const panelDer = document.getElementById('panelDer');
+  const botonAbrirPanel = document.getElementById('abrirPanel');
+  const botonCerrarPanel = document.getElementById('cerrarPanel');
+
   let drawerEnHistorial = false;
-  const abrirDrawer = () => {
-    if (drawer.classList.contains('abierto')) return;
-    drawer.classList.add('abierto');
-    overlay.classList.add('abierto');
-    drawer.setAttribute('aria-hidden', 'false');
-    botonAbrir.setAttribute('aria-expanded', 'true');
-    document.body.classList.add('sin-scroll');
-    // Entrada propia en el historial para que el gesto de volver de Android
-    // (predictive back) cierre el menú en vez de salir de la app.
+  let panelDerEnHistorial = false;
+
+  const sincronizarCapas = () => {
+    const abierto = drawer.classList.contains('abierto') || panelDer.classList.contains('abierto');
+    overlay.classList.toggle('abierto', abierto);
+    document.body.classList.toggle('sin-scroll', abierto);
+  };
+
+  const guardarEntradaHistorial = (cambios, reemplazar) => {
     try {
-      history.pushState({ ...(history.state || {}), calcrespDrawer: true }, '', location.href);
-      drawerEnHistorial = true;
+      const base = { ...(history.state || {}), ...cambios };
+      if (reemplazar) history.replaceState(base, '', location.href);
+      else history.pushState(base, '', location.href);
+      return true;
     } catch (e) {
-      drawerEnHistorial = false;
+      return false;
     }
   };
+
   const cerrarDrawer = ({ desdeHistorial = false, conservarEntrada = false } = {}) => {
-    document.body.classList.remove('sin-scroll');
-    if (!drawer.classList.contains('abierto') && !drawerEnHistorial) return;
+    if (!drawer.classList.contains('abierto') && !drawerEnHistorial) {
+      sincronizarCapas();
+      return;
+    }
     drawer.classList.remove('abierto');
-    overlay.classList.remove('abierto');
     drawer.setAttribute('aria-hidden', 'true');
     botonAbrir.setAttribute('aria-expanded', 'false');
     if (drawerEnHistorial) {
@@ -2005,19 +2017,69 @@ function iniciar() {
         try { history.back(); } catch (e) { /* sin historial */ }
       }
     }
+    sincronizarCapas();
+  };
+
+  const cerrarPanelDer = ({ desdeHistorial = false, conservarEntrada = false } = {}) => {
+    if (!panelDer.classList.contains('abierto') && !panelDerEnHistorial) {
+      sincronizarCapas();
+      return;
+    }
+    panelDer.classList.remove('abierto');
+    panelDer.setAttribute('aria-hidden', 'true');
+    botonAbrirPanel.setAttribute('aria-expanded', 'false');
+    if (panelDerEnHistorial) {
+      panelDerEnHistorial = false;
+      if (!desdeHistorial && !conservarEntrada) {
+        try { history.back(); } catch (e) { /* sin historial */ }
+      }
+    }
+    sincronizarCapas();
+  };
+
+  const abrirDrawer = () => {
+    if (drawer.classList.contains('abierto')) return;
+    if (panelDer.classList.contains('abierto')) cerrarPanelDer({ conservarEntrada: true });
+    drawer.classList.add('abierto');
+    drawer.setAttribute('aria-hidden', 'false');
+    botonAbrir.setAttribute('aria-expanded', 'true');
+    const reemplazar = Boolean(history.state?.calcrespDrawer || history.state?.calcrespPanelDer);
+    drawerEnHistorial = guardarEntradaHistorial({ calcrespDrawer: true, calcrespPanelDer: false }, reemplazar);
+    sincronizarCapas();
+  };
+
+  const abrirPanelDer = () => {
+    if (panelDer.classList.contains('abierto')) return;
+    if (drawer.classList.contains('abierto')) cerrarDrawer({ conservarEntrada: true });
+    panelDer.classList.add('abierto');
+    panelDer.setAttribute('aria-hidden', 'false');
+    botonAbrirPanel.setAttribute('aria-expanded', 'true');
+    const reemplazar = Boolean(history.state?.calcrespPanelDer || history.state?.calcrespDrawer);
+    panelDerEnHistorial = guardarEntradaHistorial({ calcrespDrawer: false, calcrespPanelDer: true }, reemplazar);
+    sincronizarCapas();
   };
 
   botonAbrir.addEventListener('click', abrirDrawer);
   botonCerrar.addEventListener('click', () => cerrarDrawer());
-  overlay.addEventListener('click', () => cerrarDrawer());
+  botonAbrirPanel.addEventListener('click', abrirPanelDer);
+  botonCerrarPanel.addEventListener('click', () => cerrarPanelDer());
+  overlay.addEventListener('click', () => {
+    if (panelDer.classList.contains('abierto')) cerrarPanelDer();
+    else cerrarDrawer();
+  });
   window.addEventListener('popstate', () => {
-    if (drawerEnHistorial || drawer.classList.contains('abierto')) {
+    if (drawerEnHistorial || panelDerEnHistorial
+      || drawer.classList.contains('abierto') || panelDer.classList.contains('abierto')) {
       drawerEnHistorial = false;
+      panelDerEnHistorial = false;
       cerrarDrawer({ desdeHistorial: true });
+      cerrarPanelDer({ desdeHistorial: true });
     }
   });
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && drawer.classList.contains('abierto')) cerrarDrawer();
+    if (e.key !== 'Escape') return;
+    if (panelDer.classList.contains('abierto')) cerrarPanelDer();
+    else if (drawer.classList.contains('abierto')) cerrarDrawer();
   });
 
   // Gestos táctiles: deslizar a la derecha abre el menú; a la izquierda lo cierra.
@@ -2052,15 +2114,38 @@ function iniciar() {
     if (!t) return;
     const dx = t.clientX - g.x;
     const dy = t.clientY - g.y;
-    const abierto = drawer.classList.contains('abierto');
+    const ancho = window.innerWidth || document.documentElement.clientWidth || 0;
+    const panelAbierto = panelDer.classList.contains('abierto');
+    const drawerAbierto = drawer.classList.contains('abierto');
+    if (panelAbierto) {
+      const accionPanel = decidirGestoPanelDer({ dx, dy, abierto: true, x0: g.x, ancho });
+      if (accionPanel === 'cerrar') cerrarPanelDer();
+      return;
+    }
+    if (drawerAbierto) {
+      const accion = decidirGesto({ dx, dy, abierto: true });
+      if (accion === 'cerrar') cerrarDrawer();
+      return;
+    }
+    const accionPanel = decidirGestoPanelDer({
+      dx,
+      dy,
+      abierto: false,
+      x0: g.x,
+      ancho,
+      permitirAbrir: !esControlInteractivo(g.objetivo),
+    });
+    if (accionPanel === 'abrir') {
+      abrirPanelDer();
+      return;
+    }
     const accion = decidirGesto({
       dx,
       dy,
-      abierto,
+      abierto: false,
       permitirAbrir: !esControlInteractivo(g.objetivo),
     });
     if (accion === 'abrir') abrirDrawer();
-    else if (accion === 'cerrar') cerrarDrawer();
   }, { passive: true });
   document.addEventListener('touchcancel', () => { gestoActivo = null; }, { passive: true });
 
@@ -2178,19 +2263,20 @@ function iniciar() {
       limpiarVista = null;
     }
     const veniaDeDrawer = drawerEnHistorial;
+    const veniaDePanel = panelDerEnHistorial;
     main.innerHTML = '';
     if (id === 'inicio') {
       tituloBarra('Inicio clínico');
       marcarActivo('inicio');
       document.title = 'Inicio · CalcResp UCIP';
-      limpiarVista = montarInicio(main, { grupos: GRUPOS, mostrar: (destino) => mostrar(destino), version: '1.19' });
+      limpiarVista = montarInicio(main, { grupos: GRUPOS, mostrar: (destino) => mostrar(destino), version: '1.20' });
     } else if (id === 'novedades') {
       montarNovedades(main, { mostrar });
       tituloBarra('Novedades bibliográficas');
       marcarActivo('novedades');
       document.title = 'Novedades · CalcResp UCIP';
     } else if (id === 'ajustes') {
-      montarAjustes(main, { mostrar, version: '1.19', cache: 'calcresp-v24', total: porId.size });
+      montarAjustes(main, { mostrar, version: '1.20', cache: 'calcresp-v25', total: porId.size });
       tituloBarra('Ajustes y actualizaciones');
       marcarActivo('ajustes');
       document.title = 'Ajustes · CalcResp UCIP';
@@ -2218,17 +2304,26 @@ function iniciar() {
       guardarUltimo(id);
     }
     cerrarDrawer({ conservarEntrada: true });
+    cerrarPanelDer({ conservarEntrada: true });
     window.scrollTo(0, 0);
     const destinoHash = `#/${id}`;
     if (!desdeHistorial && location.hash !== destinoHash) {
-      if (!veniaDeDrawer && rutaActual === 'inicio' && id !== 'inicio') {
+      if (!veniaDeDrawer && !veniaDePanel && rutaActual === 'inicio' && id !== 'inicio') {
         history.pushState({ calcrespRuta: id }, '', destinoHash);
       } else {
         history.replaceState({ calcrespRuta: id }, '', destinoHash);
       }
+    } else if (!desdeHistorial && (veniaDeDrawer || veniaDePanel)) {
+      try {
+        history.replaceState({ ...(history.state || {}), calcrespDrawer: false, calcrespPanelDer: false, calcrespRuta: id }, '', destinoHash);
+      } catch (e) { /* sin historial */ }
     }
     rutaActual = id;
   };
+
+  montarPanelDer(document.getElementById('panelDerContenido'), {
+    abrirCalculadora: (destino) => mostrar(destino),
+  });
 
   const idDesdeHash = () => location.hash.replace(/^#\/?/, '');
   const valido = (id) => id === 'inicio' || id === 'novedades' || id === 'ajustes'

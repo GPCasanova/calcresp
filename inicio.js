@@ -6,12 +6,12 @@ import {
   obtenerRecientes,
   obtenerUltimo,
   limpiarActividad,
-} from './almacenamiento.js?v=24';
+} from './almacenamiento.js?v=25';
 import {
   cargarNovedades,
   montarVistaPreviaNovedades,
-} from './novedades.js?v=24';
-import { icono } from './iconos.js?v=24';
+} from './novedades.js?v=25';
+import { icono } from './iconos.js?v=25';
 
 const el = (tag, clase, texto) => {
   const n = document.createElement(tag);
@@ -158,7 +158,7 @@ function estadoVacio(iconoNombre, titulo, detalle) {
   return caja;
 }
 
-export function montarInicio(contenedor, { grupos, mostrar, version = '1.19' } = {}) {
+export function montarInicio(contenedor, { grupos, mostrar, version = '1.20' } = {}) {
   const { porId, lista } = indiceCalculadoras(grupos);
   const raiz = el('section', 'inicio');
 
@@ -313,6 +313,9 @@ export function montarInicio(contenedor, { grupos, mostrar, version = '1.19' } =
       if (destino === 'menu') {
         const abrir = document.getElementById('abrir');
         if (abrir) abrir.click();
+      } else if (destino === 'panel') {
+        const abrirPanel = document.getElementById('abrirPanel');
+        if (abrirPanel) abrirPanel.click();
       } else {
         mostrar(destino);
       }
@@ -331,6 +334,7 @@ export function montarInicio(contenedor, { grupos, mostrar, version = '1.19' } =
   accion({ icono: 'mecanica', titulo: 'Mecánica', detalle: 'ΔP, Crs y potencia', destino: 'dp' });
   accion({ icono: 'destete', titulo: 'Destete', detalle: 'RSBI, CROP y PImax', destino: 'yang-tobin', clase: 'tono-aviso' });
   accion({ icono: 'catalogo', titulo: 'Catálogo', detalle: `${lista.length} calculadoras`, destino: 'menu', clase: 'tono-neutro' });
+  accion({ icono: 'catalogo', titulo: 'Consulta rápida', detalle: 'Fármacos, checklists y flujogramas', destino: 'panel', clase: 'tono-info' });
   raiz.appendChild(acciones);
 
   // ----- Favoritos locales.
@@ -452,7 +456,7 @@ export function montarInicio(contenedor, { grupos, mostrar, version = '1.19' } =
   };
 }
 
-export function montarAjustes(contenedor, { mostrar, version = '1.19', cache = 'calcresp-v24', total = 0 } = {}) {
+export function montarAjustes(contenedor, { mostrar, version = '1.20', cache = 'calcresp-v25', total = 0 } = {}) {
   const raiz = el('section', 'ajustes');
   const cab = el('div', 'ajustes-cabecera');
   const volver = el('button', 'enlace-boton', '← Volver a Inicio');

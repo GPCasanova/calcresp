@@ -20,3 +20,21 @@ export function decidirGesto({ dx, dy, abierto, permitirAbrir = true }) {
   if (!abierto) return permitirAbrir && dx > 0 ? 'abrir' : null;
   return dx < 0 ? 'cerrar' : null;
 }
+
+// Zona interior derecha para abrir el panel de consulta. No llega al borde
+// absoluto para convivir con el gesto de "atrás" de Android.
+export const ZONA_PANEL_DER_INICIO = 0.55;
+export const ZONA_PANEL_DER_FIN = 0.9;
+
+export function enZonaPanelDerecho(x, ancho, min = ZONA_PANEL_DER_INICIO, max = ZONA_PANEL_DER_FIN) {
+  if (!Number.isFinite(x) || !Number.isFinite(ancho) || ancho <= 0) return false;
+  return x >= ancho * min && x <= ancho * max;
+}
+
+// El panel derecho se abre deslizando hacia la izquierda desde la zona
+// interior derecha y se cierra con el gesto inverso (hacia la derecha).
+export function decidirGestoPanelDer({ dx, dy, abierto, x0, ancho, permitirAbrir = true }) {
+  if (!esGestoHorizontal(dx, dy)) return null;
+  if (abierto) return dx > 0 ? 'cerrar' : null;
+  return permitirAbrir && dx < 0 && enZonaPanelDerecho(x0, ancho) ? 'abrir' : null;
+}

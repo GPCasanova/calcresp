@@ -48,16 +48,19 @@ test('PWA preparada para Android 17: edge-to-edge, safe-area y gesto de volver',
   assert.match(app, /controllerchange/);
 
   // El menú lateral usa el historial para que el gesto de volver lo cierre.
-  assert.match(app, /history\.pushState\([\s\S]{0,120}calcrespDrawer/);
+  assert.match(app, /history\.pushState\(base, '', location\.href\)/);
+  assert.match(app, /guardarEntradaHistorial\(\{ calcrespDrawer: true/);
+  assert.match(app, /guardarEntradaHistorial\(\{ calcrespDrawer: false, calcrespPanelDer: true \}/);
   assert.match(app, /addEventListener\('popstate'/);
   assert.match(app, /cerrarDrawer\(\{ conservarEntrada: true \}\)/);
+  assert.match(app, /cerrarPanelDer\(\{ conservarEntrada: true \}\)/);
 
   // Inicio por defecto, versión y precache de los módulos nuevos.
   assert.match(manifest.start_url, /#\/inicio$/);
-  assert.match(html, /v1\.19/);
-  assert.match(sw, /const CACHE = 'calcresp-v24'/);
-  assert.match(sw, /const V = '24'/);
-  for (const archivo of ['./inicio.js', './novedades.js', './almacenamiento.js', './iconos.js', './gestos.js', './valores.js', './datos/novedades.json']) {
+  assert.match(html, /v1\.20/);
+  assert.match(sw, /const CACHE = 'calcresp-v25'/);
+  assert.match(sw, /const V = '25'/);
+  for (const archivo of ['./inicio.js', './novedades.js', './almacenamiento.js', './iconos.js', './gestos.js', './valores.js', './sidebar.js', './farmacos.js', './farmacos-datos.js', './checklists.js', './flujogramas.js', './datos/farmacos/vasoactivos.js', './datos/farmacos/reanimacion.js', './datos/farmacos/sedacion.js', './datos/farmacos/respiratorio.js', './datos/farmacos/antimicrobianos.js', './datos/farmacos/metabolico.js', './datos/flujogramas-a.js', './datos/flujogramas-b.js', './datos/novedades.json']) {
     assert.ok(sw.includes(archivo), `falta ${archivo} en el precache del service worker`);
   }
   assert.match(app, /id === 'inicio'/);

@@ -1,5 +1,5 @@
-const CACHE = 'calcresp-v24';
-const V = '24';
+const CACHE = 'calcresp-v25';
+const V = '25';
 const NUCLEO = [
   './',
   './index.html',
@@ -7,8 +7,22 @@ const NUCLEO = [
   `./app.js?v=${V}`,
   './formulas.js',
   './referencias.js',
-  './gestos.js',
-  './valores.js',
+  `./referencias.js?v=${V}`,
+  `./gestos.js?v=${V}`,
+  `./valores.js?v=${V}`,
+  `./sidebar.js?v=${V}`,
+  `./farmacos.js?v=${V}`,
+  `./checklists.js?v=${V}`,
+  `./flujogramas.js?v=${V}`,
+  './farmacos-datos.js',
+  './datos/farmacos/vasoactivos.js',
+  './datos/farmacos/reanimacion.js',
+  './datos/farmacos/sedacion.js',
+  './datos/farmacos/respiratorio.js',
+  './datos/farmacos/antimicrobianos.js',
+  './datos/farmacos/metabolico.js',
+  './datos/flujogramas-a.js',
+  './datos/flujogramas-b.js',
   `./escaner.js?v=${V}`,
   `./parser.js?v=${V}`,
   `./motor.js?v=${V}`,

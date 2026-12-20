@@ -130,7 +130,7 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
     // Novedades y Ajustes montan sus vistas sin necesitar red en la prueba.
     document.querySelector('.menu-ajustes').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
     assert.ok(document.querySelector('.ajustes'), 'debe montarse Ajustes');
-    assert.match(document.querySelector('.ajustes').textContent, /v1\.19/);
+    assert.match(document.querySelector('.ajustes').textContent, /v1\.20/);
     document.querySelector('.menu-inicio').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
     const verTodas = [...document.querySelectorAll('.enlace-boton')].find((b) => /Ver todas/.test(b.textContent));
     assert.ok(verTodas, 'Inicio debe enlazar a Novedades');
@@ -140,7 +140,7 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
     // Fuentes no pinta tarjetas.
     document.querySelector('.menu-grupo-fuentes .menu-seccion').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
     assert.equal(document.querySelectorAll('.tarjeta').length, 0);
-    assert.equal(document.querySelectorAll('.lista-fuentes li').length, 103);
+    assert.equal(document.querySelectorAll('.lista-fuentes li').length, 122);
 
     // Cálculo real: IO con 15 / 60 / 70 => 12,9 moderado.
     document.querySelector('.menu-item[data-item="io"]').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
@@ -248,6 +248,101 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
     cardLund.querySelector('button.limpiar').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
     assert.equal(inputCabeza.value, '');
 
+    // Panel derecho de consulta rápida: fármacos, checklists y flujogramas.
+    const panelDer = document.getElementById('panelDer');
+    assert.ok(!panelDer.classList.contains('abierto'));
+    document.getElementById('abrirPanel').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+    assert.ok(panelDer.classList.contains('abierto'), 'el botón debe abrir la consulta rápida');
+    assert.equal(panelDer.getAttribute('aria-hidden'), 'false');
+    assert.equal(document.querySelectorAll('.panel-tab').length, 3);
+    assert.equal(document.querySelectorAll('.panel-item[data-farmaco]').length, 81);
+    assert.equal(document.querySelectorAll('.panel-item[data-checklist]').length, 0);
+
+    // Buscar un fármaco, abrir su ficha y calcular un bolo y una concentración.
+    const inputFarmaco = document.querySelector('.panel-buscador-input');
+    inputFarmaco.value = 'epinefrina';
+    inputFarmaco.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+    assert.match(document.querySelector('.panel-cuenta').textContent, /fármaco/);
+    const itemEpinefrina = document.querySelector('.panel-item[data-farmaco="epinefrina"]');
+    assert.ok(itemEpinefrina, 'debe encontrar epinefrina');
+    itemEpinefrina.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+    assert.match(document.querySelector('.panel-titulo').textContent, /Epinefrina/);
+    assert.equal(document.querySelectorAll('.panel-calc').length, 3, 'bolo, perfusión y concentración personalizada');
+    const calcBolo = document.querySelectorAll('.panel-calc')[0];
+    const inputPesoBolo = calcBolo.querySelector('input');
+    inputPesoBolo.value = '10';
+    inputPesoBolo.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+    assert.match(calcBolo.querySelector('.panel-resultado').textContent, /0,1 mg/, '0,01 mg/kg × 10 kg = 0,1 mg');
+    calcBolo.querySelector('.panel-acciones button').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+    assert.equal(inputPesoBolo.value, '');
+    const calcInfusion = document.querySelectorAll('.panel-calc')[1];
+    assert.ok(calcInfusion.querySelectorAll('input').length >= 5, 'calculadora de perfusión completa');
+    const calcConc = document.querySelectorAll('.panel-calc')[2];
+    const inputsConc = calcConc.querySelectorAll('input');
+    inputsConc[0].value = '4';
+    inputsConc[1].value = '250';
+    inputsConc[0].dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+    assert.match(calcConc.querySelector('.panel-resultado').textContent, /0,016 mg\/mL/);
+    calcConc.querySelector('.panel-acciones button').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+    assert.equal(inputsConc[0].value, '');
+
+    // Checkboxes de checklist: progreso y Limpiar sin guardar datos clínicos.
+    const clavesAntes = Object.keys(localStorage).sort().join('|');
+    document.querySelector('.panel-tab[data-tab="checklists"]').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+    assert.equal(document.querySelectorAll('.panel-item[data-checklist]').length, 10);
+    const inputChecklist = document.querySelector('.panel-buscador-input');
+    inputChecklist.value = 'estatus';
+    inputChecklist.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+    document.querySelector('.panel-item[data-checklist="estatus-epileptico"]').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+    const checks = document.querySelectorAll('.panel-check input[type="checkbox"]');
+    assert.ok(checks.length >= 6);
+    checks[0].checked = true;
+    checks[0].dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+    assert.match(document.querySelector('.panel-progreso-texto').textContent, new RegExp(`^1 de ${checks.length}`));
+    document.querySelector('.panel-acciones button').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+    assert.equal(checks[0].checked, false);
+    assert.match(document.querySelector('.panel-progreso-texto').textContent, new RegExp(`^0 de ${checks.length}`));
+    assert.equal(Object.keys(localStorage).sort().join('|'), clavesAntes, 'la checklist no debe guardar estado');
+
+    // Flujogramas: lista de 18, paso a paso, mapa completo y reinicio.
+    document.querySelector('.panel-tab[data-tab="flujogramas"]').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+    assert.equal(document.querySelectorAll('.panel-item[data-flujograma]').length, 18);
+    const inputFlujo = document.querySelector('.panel-buscador-input');
+    inputFlujo.value = 'paro';
+    inputFlujo.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+    document.querySelector('.panel-item[data-flujograma="paro-pediatrico"]').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+    assert.ok(document.querySelector('.panel-paso'));
+    assert.match(document.querySelector('.panel-paso-cuenta').textContent, /Paso 1/);
+    document.querySelector('.panel-paso-opciones button').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+    assert.match(document.querySelector('.panel-paso-cuenta').textContent, /Paso 2/);
+    const botonesFlujo = [...document.querySelectorAll('.panel-flujo-pie button')];
+    botonesFlujo.find((b) => /Reiniciar/.test(b.textContent)).dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+    assert.match(document.querySelector('.panel-paso-cuenta').textContent, /Paso 1/);
+    [...document.querySelectorAll('.panel-tab-mini')].find((b) => /Mapa completo/.test(b.textContent))
+      .dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+    assert.equal(document.querySelectorAll('.panel-mapa-nodo').length, 10);
+
+    // Enlaces a calculadoras: abren la calculadora y cierran el panel.
+    document.querySelector('.panel-tab[data-tab="checklists"]').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+    assert.ok(document.querySelector('.panel-detalle-cabecera'), 'la pestaña conserva el detalle de la checklist');
+    document.querySelector('.panel-chip-boton[data-calculadora="peso-apls"]').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+    assert.ok(!panelDer.classList.contains('abierto'), 'abrir una calculadora debe cerrar la consulta rápida');
+    assert.equal(document.querySelectorAll('.tarjeta').length, 1);
+
+    // Solo puede haber un panel abierto a la vez.
+    document.getElementById('abrir').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+    assert.ok(drawer.classList.contains('abierto'));
+    document.getElementById('abrirPanel').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+    assert.ok(panelDer.classList.contains('abierto'));
+    assert.ok(!drawer.classList.contains('abierto'), 'abrir la consulta rápida debe cerrar el menú');
+    document.getElementById('abrir').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+    assert.ok(drawer.classList.contains('abierto'));
+    assert.ok(!panelDer.classList.contains('abierto'), 'abrir el menú debe cerrar la consulta rápida');
+    document.getElementById('cerrarPanel').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+    assert.ok(drawer.classList.contains('abierto'), 'cerrar el panel ya cerrado no debe afectar al menú');
+    document.getElementById('overlay').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+    assert.ok(!drawer.classList.contains('abierto'));
+
     // Gestos: deslizar a la derecha abre el menú; a la izquierda lo cierra.
     const deslizar = (objetivo, x0, y0, x1, y1) => {
       const evento = (tipo, x, y) => {
@@ -265,6 +360,17 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
     assert.ok(document.getElementById('drawer').classList.contains('abierto'), 'deslizar a la derecha debe abrir el menú');
     deslizar(document.getElementById('drawer'), 240, 300, 100, 305);
     assert.ok(!document.getElementById('drawer').classList.contains('abierto'), 'deslizar a la izquierda debe cerrar el menú');
+
+    // Gesto en la zona interior derecha abre la consulta rápida; el inverso la cierra.
+    // En jsdom el ancho es 1024 px: x0 = 700 queda dentro de 55–90 %.
+    deslizar(document.getElementById('app'), 700, 300, 580, 305);
+    assert.ok(panelDer.classList.contains('abierto'), 'deslizar a la izquierda desde la zona derecha debe abrir el panel');
+    deslizar(panelDer, 120, 300, 240, 305);
+    assert.ok(!panelDer.classList.contains('abierto'), 'deslizar a la derecha dentro del panel debe cerrarlo');
+    deslizar(document.getElementById('app'), 100, 300, 220, 305);
+    assert.ok(drawer.classList.contains('abierto'), 'un deslizamiento desde la izquierda sigue abriendo el menú');
+    deslizar(document.getElementById('drawer'), 240, 300, 100, 305);
+    assert.ok(!drawer.classList.contains('abierto'));
 
     assert.equal(errores.length, 0, `errores no controlados: ${errores.join('; ')}`);
   } finally {

@@ -2,7 +2,7 @@
 // gasometría o de la pantalla del monitor, ejecuta todas las calculadoras que
 // tengan datos suficientes y sugiere qué falta para las demás.
 import * as F from './formulas.js';
-import { CAMPOS } from './parser.js?v=24';
+import { CAMPOS } from './parser.js?v=25';
 
 const tiene = (v, k) => v[k] !== undefined && v[k] !== null && v[k] !== '' && Number.isFinite(Number(v[k]));
 
