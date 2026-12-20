@@ -13,9 +13,9 @@ import {
   dosisDesdeVelocidad,
   concentracionPersonalizada,
   UNIDADES_INFUSION,
-} from './farmacos.js?v=25';
-import { CHECKLISTS, buscarChecklists, obtenerChecklist } from './checklists.js?v=25';
-import { FLUJOGRAMAS, buscarFlujogramas, obtenerFlujograma, nodoPorId } from './flujogramas.js?v=25';
+} from './farmacos.js?v=26';
+import { CHECKLISTS, buscarChecklists, obtenerChecklist } from './checklists.js?v=26';
+import { FLUJOGRAMAS, buscarFlujogramas, obtenerFlujograma, nodoPorId } from './flujogramas.js?v=26';
 import { REFERENCIAS } from './referencias.js';
 
 const el = (tag, clase, texto) => {
@@ -377,11 +377,9 @@ function montarCalculadoraConcentracion() {
   return card;
 }
 
-function renderFarmacoDetalle(contenedor, drug, abrirCalculadora) {
+function renderFarmacoDetalle(contenedor, drug, abrirCalculadora, onVolver) {
   contenedor.replaceChildren();
-  const volver = boton('← Volver a fármacos', 'panel-volver', () => {
-    contenedor.dispatchEvent(new CustomEvent('panel:volver-farmacos'));
-  });
+  const volver = boton('← Volver a fármacos', 'panel-volver', onVolver);
   contenedor.appendChild(volver);
 
   const cab = el('header', 'panel-detalle-cabecera');
@@ -452,11 +450,9 @@ function renderFarmacoDetalle(contenedor, drug, abrirCalculadora) {
 
 // ---------------------------------------------------------------- checklists
 
-function renderChecklistDetalle(contenedor, checklist, abrirCalculadora) {
+function renderChecklistDetalle(contenedor, checklist, abrirCalculadora, onVolver) {
   contenedor.replaceChildren();
-  contenedor.appendChild(boton('← Volver a checklists', 'panel-volver', () => {
-    contenedor.dispatchEvent(new CustomEvent('panel:volver-checklists'));
-  }));
+  contenedor.appendChild(boton('← Volver a checklists', 'panel-volver', onVolver));
 
   const cab = el('header', 'panel-detalle-cabecera');
   cab.appendChild(el('h3', 'panel-titulo', checklist.titulo));
@@ -513,11 +509,9 @@ function renderChecklistDetalle(contenedor, checklist, abrirCalculadora) {
 
 // --------------------------------------------------------------- flujogramas
 
-function renderFlujogramaDetalle(contenedor, flujo, abrirCalculadora) {
+function renderFlujogramaDetalle(contenedor, flujo, abrirCalculadora, onVolver) {
   contenedor.replaceChildren();
-  contenedor.appendChild(boton('← Volver a flujogramas', 'panel-volver', () => {
-    contenedor.dispatchEvent(new CustomEvent('panel:volver-flujogramas'));
-  }));
+  contenedor.appendChild(boton('← Volver a flujogramas', 'panel-volver', onVolver));
 
   const cab = el('header', 'panel-detalle-cabecera');
   cab.appendChild(el('h3', 'panel-titulo', flujo.titulo));
@@ -691,6 +685,7 @@ export function montarPanelDer(contenedor, { abrirCalculadora = () => {} } = {})
 
   const renderTab = () => {
     cuerpo.replaceChildren();
+    cuerpo.scrollTop = 0;
     if (estado.pestana === 'farmacos') renderFarmacos();
     else if (estado.pestana === 'checklists') renderChecklists();
     else renderFlujogramas();
@@ -718,11 +713,13 @@ export function montarPanelDer(contenedor, { abrirCalculadora = () => {} } = {})
     if (e.vista === 'detalle') {
       const drug = FARMACOS.find((f) => f.id === e.id);
       if (drug) {
-        renderFarmacoDetalle(cuerpo, drug, abrirCalculadora);
-        cuerpo.addEventListener('panel:volver-farmacos', () => {
+        cuerpo.scrollTop = 0;
+        renderFarmacoDetalle(cuerpo, drug, abrirCalculadora, () => {
           e.vista = 'lista';
+          e.id = null;
+          cuerpo.scrollTop = 0;
           renderFarmacos();
-        }, { once: true });
+        });
         return;
       }
       e.vista = 'lista';
@@ -777,11 +774,13 @@ export function montarPanelDer(contenedor, { abrirCalculadora = () => {} } = {})
     if (e.vista === 'detalle') {
       const c = obtenerChecklist(e.id);
       if (c) {
-        renderChecklistDetalle(cuerpo, c, abrirCalculadora);
-        cuerpo.addEventListener('panel:volver-checklists', () => {
+        cuerpo.scrollTop = 0;
+        renderChecklistDetalle(cuerpo, c, abrirCalculadora, () => {
           e.vista = 'lista';
+          e.id = null;
+          cuerpo.scrollTop = 0;
           renderChecklists();
-        }, { once: true });
+        });
         return;
       }
       e.vista = 'lista';
@@ -825,11 +824,13 @@ export function montarPanelDer(contenedor, { abrirCalculadora = () => {} } = {})
     if (e.vista === 'detalle') {
       const f = obtenerFlujograma(e.id);
       if (f) {
-        renderFlujogramaDetalle(cuerpo, f, abrirCalculadora);
-        cuerpo.addEventListener('panel:volver-flujogramas', () => {
+        cuerpo.scrollTop = 0;
+        renderFlujogramaDetalle(cuerpo, f, abrirCalculadora, () => {
           e.vista = 'lista';
+          e.id = null;
+          cuerpo.scrollTop = 0;
           renderFlujogramas();
-        }, { once: true });
+        });
         return;
       }
       e.vista = 'lista';
@@ -885,6 +886,15 @@ export function montarPanelDer(contenedor, { abrirCalculadora = () => {} } = {})
       estado.farmacos.id = id;
       renderTabs();
       renderTab();
+    },
+    // Si hay una ficha abierta, "atrás" vuelve a la lista antes de cerrar el panel.
+    irAtras() {
+      const e = estado[estado.pestana];
+      if (!e || e.vista !== 'detalle') return false;
+      e.vista = 'lista';
+      e.id = null;
+      renderTab();
+      return true;
     },
     estado,
   };

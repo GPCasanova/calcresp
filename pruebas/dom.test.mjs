@@ -130,7 +130,7 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
     // Novedades y Ajustes montan sus vistas sin necesitar red en la prueba.
     document.querySelector('.menu-ajustes').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
     assert.ok(document.querySelector('.ajustes'), 'debe montarse Ajustes');
-    assert.match(document.querySelector('.ajustes').textContent, /v1\.20/);
+    assert.match(document.querySelector('.ajustes').textContent, /v1\.21/);
     document.querySelector('.menu-inicio').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
     const verTodas = [...document.querySelectorAll('.enlace-boton')].find((b) => /Ver todas/.test(b.textContent));
     assert.ok(verTodas, 'Inicio debe enlazar a Novedades');
@@ -263,9 +263,12 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
     inputFarmaco.value = 'epinefrina';
     inputFarmaco.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
     assert.match(document.querySelector('.panel-cuenta').textContent, /fármaco/);
+    const cuerpoPanel = document.querySelector('.panel-cuerpo');
     const itemEpinefrina = document.querySelector('.panel-item[data-farmaco="epinefrina"]');
     assert.ok(itemEpinefrina, 'debe encontrar epinefrina');
+    cuerpoPanel.scrollTop = 420;
     itemEpinefrina.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+    assert.equal(cuerpoPanel.scrollTop, 0, 'la ficha debe abrir desde arriba para mostrar cabecera y volver');
     assert.match(document.querySelector('.panel-titulo').textContent, /Epinefrina/);
     assert.equal(document.querySelectorAll('.panel-calc').length, 3, 'bolo, perfusión y concentración personalizada');
     const calcBolo = document.querySelectorAll('.panel-calc')[0];
@@ -285,6 +288,12 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
     assert.match(calcConc.querySelector('.panel-resultado').textContent, /0,016 mg\/mL/);
     calcConc.querySelector('.panel-acciones button').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
     assert.equal(inputsConc[0].value, '');
+    // El botón Volver a fármacos regresa a la lista y reinicia el scroll.
+    cuerpoPanel.scrollTop = 300;
+    document.querySelector('.panel-volver').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+    assert.equal(cuerpoPanel.scrollTop, 0);
+    assert.ok(document.querySelector('.panel-buscador-input'), 'debe volver a la lista de fármacos');
+    assert.ok(document.querySelector('.panel-item[data-farmaco="epinefrina"]'));
 
     // Checkboxes de checklist: progreso y Limpiar sin guardar datos clínicos.
     const clavesAntes = Object.keys(localStorage).sort().join('|');
@@ -321,6 +330,11 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
     [...document.querySelectorAll('.panel-tab-mini')].find((b) => /Mapa completo/.test(b.textContent))
       .dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
     assert.equal(document.querySelectorAll('.panel-mapa-nodo').length, 10);
+    // El botón/gesto atrás del sistema vuelve a la lista antes de cerrar el panel.
+    dom.window.dispatchEvent(new dom.window.PopStateEvent('popstate', { state: {} }));
+    assert.ok(panelDer.classList.contains('abierto'), 'atrás en una ficha no debe cerrar el panel');
+    assert.ok(document.querySelector('.panel-buscador-input'), 'debe volver a la lista de flujogramas');
+    assert.ok(document.querySelector('.panel-item[data-flujograma="paro-pediatrico"]'));
 
     // Enlaces a calculadoras: abren la calculadora y cierran el panel.
     document.querySelector('.panel-tab[data-tab="checklists"]').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));

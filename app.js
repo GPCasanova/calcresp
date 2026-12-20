@@ -1,12 +1,12 @@
 import * as F from './formulas.js';
 import { REFERENCIAS, NOTAS_EVIDENCIA } from './referencias.js';
-import { montarEscaner } from './escaner.js?v=25';
-import { montarInicio, montarAjustes } from './inicio.js?v=25';
-import { montarNovedades } from './novedades.js?v=25';
-import { alternarFavorito, esFavorito, registrarReciente, guardarUltimo } from './almacenamiento.js?v=25';
-import { decidirGesto, debeCancelarPorVertical, decidirGestoPanelDer } from './gestos.js?v=25';
-import { TABLAS_REFERENCIA } from './valores.js?v=25';
-import { montarPanelDer } from './sidebar.js?v=25';
+import { montarEscaner } from './escaner.js?v=26';
+import { montarInicio, montarAjustes } from './inicio.js?v=26';
+import { montarNovedades } from './novedades.js?v=26';
+import { alternarFavorito, esFavorito, registrarReciente, guardarUltimo } from './almacenamiento.js?v=26';
+import { decidirGesto, debeCancelarPorVertical, decidirGestoPanelDer } from './gestos.js?v=26';
+import { TABLAS_REFERENCIA } from './valores.js?v=26';
+import { montarPanelDer } from './sidebar.js?v=26';
 
 /* ------------------------------------------------------------------ utilidades */
 
@@ -1985,6 +1985,7 @@ function iniciar() {
 
   let drawerEnHistorial = false;
   let panelDerEnHistorial = false;
+  let panelDerControl = null;
 
   const sincronizarCapas = () => {
     const abierto = drawer.classList.contains('abierto') || panelDer.classList.contains('abierto');
@@ -2068,6 +2069,13 @@ function iniciar() {
     else cerrarDrawer();
   });
   window.addEventListener('popstate', () => {
+    // Dentro de una ficha, el gesto/botón atrás vuelve primero a la lista.
+    if (panelDer.classList.contains('abierto') && panelDerControl?.irAtras?.()) {
+      if (guardarEntradaHistorial({ calcrespDrawer: false, calcrespPanelDer: true }, false)) {
+        panelDerEnHistorial = true;
+      }
+      return;
+    }
     if (drawerEnHistorial || panelDerEnHistorial
       || drawer.classList.contains('abierto') || panelDer.classList.contains('abierto')) {
       drawerEnHistorial = false;
@@ -2269,14 +2277,14 @@ function iniciar() {
       tituloBarra('Inicio clínico');
       marcarActivo('inicio');
       document.title = 'Inicio · CalcResp UCIP';
-      limpiarVista = montarInicio(main, { grupos: GRUPOS, mostrar: (destino) => mostrar(destino), version: '1.20' });
+      limpiarVista = montarInicio(main, { grupos: GRUPOS, mostrar: (destino) => mostrar(destino), version: '1.21' });
     } else if (id === 'novedades') {
       montarNovedades(main, { mostrar });
       tituloBarra('Novedades bibliográficas');
       marcarActivo('novedades');
       document.title = 'Novedades · CalcResp UCIP';
     } else if (id === 'ajustes') {
-      montarAjustes(main, { mostrar, version: '1.20', cache: 'calcresp-v25', total: porId.size });
+      montarAjustes(main, { mostrar, version: '1.21', cache: 'calcresp-v26', total: porId.size });
       tituloBarra('Ajustes y actualizaciones');
       marcarActivo('ajustes');
       document.title = 'Ajustes · CalcResp UCIP';
@@ -2321,7 +2329,7 @@ function iniciar() {
     rutaActual = id;
   };
 
-  montarPanelDer(document.getElementById('panelDerContenido'), {
+  panelDerControl = montarPanelDer(document.getElementById('panelDerContenido'), {
     abrirCalculadora: (destino) => mostrar(destino),
   });
 
