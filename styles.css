@@ -1717,31 +1717,36 @@ body.sin-scroll { overflow: hidden; }
 .panel-der-raiz { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
 
 .panel-tabs {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
   padding: 8px 10px;
   border-bottom: 1px solid var(--borde);
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
 }
-.panel-tabs::-webkit-scrollbar { display: none; }
 .panel-tab {
-  flex: 1 0 auto;
-  min-height: 44px;
-  padding: 8px 11px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-width: 0;
+  min-height: 52px;
+  padding: 6px 4px;
   border: 0;
-  border-radius: var(--radio-chip);
+  border-radius: 14px;
   background: transparent;
   color: var(--suave);
   font-family: inherit;
-  font-size: 0.78rem;
+  font-size: 0.72rem;
   font-weight: 700;
-  white-space: nowrap;
+  line-height: 1.1;
   cursor: pointer;
   touch-action: manipulation;
   transition: background 0.15s ease, color 0.15s ease;
 }
+.panel-tab-ico { font-size: 0.95rem; line-height: 1; }
+.panel-tab-texto { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.panel-tab-cuenta { font-size: 0.64rem; font-weight: 700; opacity: 0.72; }
 .panel-tab:active { background: var(--superficie-alta); }
 .panel-tab.activo { background: var(--marca-contenedor); color: var(--sobre-marca-contenedor); }
 

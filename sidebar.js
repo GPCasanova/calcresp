@@ -13,9 +13,9 @@ import {
   dosisDesdeVelocidad,
   concentracionPersonalizada,
   UNIDADES_INFUSION,
-} from './farmacos.js?v=26';
-import { CHECKLISTS, buscarChecklists, obtenerChecklist } from './checklists.js?v=26';
-import { FLUJOGRAMAS, buscarFlujogramas, obtenerFlujograma, nodoPorId } from './flujogramas.js?v=26';
+} from './farmacos.js?v=27';
+import { CHECKLISTS, buscarChecklists, obtenerChecklist } from './checklists.js?v=27';
+import { FLUJOGRAMAS, buscarFlujogramas, obtenerFlujograma, nodoPorId } from './flujogramas.js?v=27';
 import { REFERENCIAS } from './referencias.js';
 
 const el = (tag, clase, texto) => {
@@ -664,21 +664,28 @@ export function montarPanelDer(contenedor, { abrirCalculadora = () => {} } = {})
   contenedor.replaceChildren(raiz);
 
   const datosTab = [
-    { id: 'farmacos', nombre: `Fármacos (${FARMACOS.length})`, icono: '💊' },
-    { id: 'checklists', nombre: `Checklists (${CHECKLISTS.length})`, icono: '✅' },
-    { id: 'flujogramas', nombre: `Flujogramas (${FLUJOGRAMAS.length})`, icono: '🧭' },
+    { id: 'farmacos', nombre: 'Fármacos', cuenta: FARMACOS.length, icono: '💊' },
+    { id: 'checklists', nombre: 'Checklists', cuenta: CHECKLISTS.length, icono: '✅' },
+    { id: 'flujogramas', nombre: 'Flujogramas', cuenta: FLUJOGRAMAS.length, icono: '🧭' },
   ];
 
   const renderTabs = () => {
     tabs.replaceChildren();
     datosTab.forEach((t) => {
-      const b = boton(`${t.icono} ${t.nombre}`, 'panel-tab', () => {
+      const b = boton('', 'panel-tab', () => {
         estado.pestana = t.id;
         renderTabs();
         renderTab();
-      }, { role: 'tab', 'aria-selected': String(estado.pestana === t.id) });
+      }, {
+        role: 'tab',
+        'aria-selected': String(estado.pestana === t.id),
+        'aria-label': `${t.nombre}: ${t.cuenta}`,
+      });
       b.dataset.tab = t.id;
       b.classList.toggle('activo', estado.pestana === t.id);
+      const ico = el('span', 'panel-tab-ico', t.icono);
+      ico.setAttribute('aria-hidden', 'true');
+      b.append(ico, el('span', 'panel-tab-texto', t.nombre), el('span', 'panel-tab-cuenta', String(t.cuenta)));
       tabs.appendChild(b);
     });
   };
@@ -717,8 +724,7 @@ export function montarPanelDer(contenedor, { abrirCalculadora = () => {} } = {})
         renderFarmacoDetalle(cuerpo, drug, abrirCalculadora, () => {
           e.vista = 'lista';
           e.id = null;
-          cuerpo.scrollTop = 0;
-          renderFarmacos();
+          renderTab();
         });
         return;
       }
@@ -778,8 +784,7 @@ export function montarPanelDer(contenedor, { abrirCalculadora = () => {} } = {})
         renderChecklistDetalle(cuerpo, c, abrirCalculadora, () => {
           e.vista = 'lista';
           e.id = null;
-          cuerpo.scrollTop = 0;
-          renderChecklists();
+          renderTab();
         });
         return;
       }
@@ -828,8 +833,7 @@ export function montarPanelDer(contenedor, { abrirCalculadora = () => {} } = {})
         renderFlujogramaDetalle(cuerpo, f, abrirCalculadora, () => {
           e.vista = 'lista';
           e.id = null;
-          cuerpo.scrollTop = 0;
-          renderFlujogramas();
+          renderTab();
         });
         return;
       }

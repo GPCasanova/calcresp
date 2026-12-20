@@ -130,7 +130,7 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
     // Novedades y Ajustes montan sus vistas sin necesitar red en la prueba.
     document.querySelector('.menu-ajustes').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
     assert.ok(document.querySelector('.ajustes'), 'debe montarse Ajustes');
-    assert.match(document.querySelector('.ajustes').textContent, /v1\.21/);
+    assert.match(document.querySelector('.ajustes').textContent, /v1\.22/);
     document.querySelector('.menu-inicio').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
     const verTodas = [...document.querySelectorAll('.enlace-boton')].find((b) => /Ver todas/.test(b.textContent));
     assert.ok(verTodas, 'Inicio debe enlazar a Novedades');
@@ -255,6 +255,10 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
     assert.ok(panelDer.classList.contains('abierto'), 'el botón debe abrir la consulta rápida');
     assert.equal(panelDer.getAttribute('aria-hidden'), 'false');
     assert.equal(document.querySelectorAll('.panel-tab').length, 3);
+    assert.equal(document.querySelectorAll('.panel-tab-ico').length, 3);
+    assert.equal(document.querySelectorAll('.panel-tab-texto').length, 3);
+    assert.equal(document.querySelectorAll('.panel-tab-cuenta').length, 3);
+    assert.deepEqual([...document.querySelectorAll('.panel-tab-texto')].map((x) => x.textContent), ['Fármacos', 'Checklists', 'Flujogramas']);
     assert.equal(document.querySelectorAll('.panel-item[data-farmaco]').length, 81);
     assert.equal(document.querySelectorAll('.panel-item[data-checklist]').length, 0);
 
@@ -292,6 +296,9 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
     cuerpoPanel.scrollTop = 300;
     document.querySelector('.panel-volver').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
     assert.equal(cuerpoPanel.scrollTop, 0);
+    assert.equal(document.querySelector('.panel-detalle-cabecera'), null, 'la ficha anterior debe desaparecer');
+    assert.equal(document.querySelector('.panel-volver'), null);
+    assert.equal(document.querySelectorAll('.panel-calc').length, 0, 'no deben quedar calculadoras de la ficha');
     assert.ok(document.querySelector('.panel-buscador-input'), 'debe volver a la lista de fármacos');
     assert.ok(document.querySelector('.panel-item[data-farmaco="epinefrina"]'));
 
@@ -312,6 +319,10 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
     assert.equal(checks[0].checked, false);
     assert.match(document.querySelector('.panel-progreso-texto').textContent, new RegExp(`^0 de ${checks.length}`));
     assert.equal(Object.keys(localStorage).sort().join('|'), clavesAntes, 'la checklist no debe guardar estado');
+    document.querySelector('.panel-volver').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+    assert.equal(document.querySelector('.panel-detalle-cabecera'), null, 'Volver a checklists debe quitar la ficha');
+    assert.ok(document.querySelector('.panel-item[data-checklist="estatus-epileptico"]'));
+    document.querySelector('.panel-item[data-checklist="estatus-epileptico"]').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
 
     // Flujogramas: lista de 18, paso a paso, mapa completo y reinicio.
     document.querySelector('.panel-tab[data-tab="flujogramas"]').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
