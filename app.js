@@ -1,12 +1,12 @@
 import * as F from './formulas.js';
 import { REFERENCIAS, NOTAS_EVIDENCIA } from './referencias.js';
-import { montarEscaner } from './escaner.js?v=30';
-import { montarInicio, montarAjustes } from './inicio.js?v=30';
-import { montarNovedades } from './novedades.js?v=30';
-import { alternarFavorito, esFavorito, registrarReciente, guardarUltimo } from './almacenamiento.js?v=30';
-import { decidirGesto, debeCancelarPorVertical, decidirGestoPanelDer } from './gestos.js?v=30';
-import { TABLAS_REFERENCIA } from './valores.js?v=30';
-import { montarPanelDer } from './sidebar.js?v=30';
+import { montarEscaner } from './escaner.js?v=31';
+import { montarInicio, montarAjustes } from './inicio.js?v=31';
+import { montarNovedades } from './novedades.js?v=31';
+import { alternarFavorito, esFavorito, registrarReciente, guardarUltimo } from './almacenamiento.js?v=31';
+import { decidirGesto, debeCancelarPorVertical, decidirGestoPanelDer } from './gestos.js?v=31';
+import { TABLAS_REFERENCIA } from './valores.js?v=31';
+import { montarPanelDer } from './sidebar.js?v=31';
 
 /* ------------------------------------------------------------------ utilidades */
 
@@ -1489,6 +1489,74 @@ const GRUPOS = [
         nota: 'Sigue el orden de la nota de Nutrición Parenteral: proteínas → nitrógeno → volumen de aminoácidos → calorías proteicas → calorías no proteicas → glucosa → concentración → osmolaridad → lípidos. Corrige la aritmética del ejemplo de la nota (N = proteínas/6,25; la glucosa se calcula tras restar las kcal proteicas) y usa el umbral periférico de 900 mOsm/L de la guía. La osmolaridad mostrada solo estima la contribución de la glucosa (no incluye electrolitos ni otros solutos). Con lípidos por vía separada, sus kcal y volumen son adicionales al total introducido. Comprueba límites, vía y estabilidad con Farmacia; no es una prescripción.',
       },
       {
+        id: 'proteinas-np',
+        nombre: 'Proteínas: aporte y velocidad de infusión',
+        formula: 'g/día = peso × g/kg/día · volumen (mL) = g / (concentración / 100) · kcal = g × 4 · mL/h = volumen / horas',
+        campos: [
+          campoNum({ k: 'peso', label: 'Peso', unidad: 'kg', ph: '10' }),
+          campoNum({ k: 'dosis', label: 'Aporte de aminoácidos', unidad: 'g/kg/día', ph: '2' }),
+          campoSel({
+            k: 'concentracion',
+            label: 'Concentración de aminoácidos',
+            opciones: [
+              { v: '10', l: '10 %' },
+              { v: '5', l: '5 %' },
+              { v: '20', l: '20 %' },
+            ],
+          }),
+          campoNum({ k: 'horas', label: 'Horas de infusión (opcional)', unidad: 'h', ph: '24' }),
+        ],
+        fn: (v) => F.proteinasNp(v),
+        refs: ['nutricion-hospitalaria-vh-2022', 'npt-aminoacidos', 'npt-energia'],
+        nota: 'Calcula gramos, volumen de la solución de aminoácidos, kcal y velocidad de infusión. Si dejas las horas vacías se asumen 24 h. Techo orientativo: 3 g/kg/día o 110 g/día (tabla 2.4); en paciente crítico individualiza el aporte y vigila urea, osmolaridad y tolerancia. Verifica acceso venoso, compatibilidad y estabilidad con Farmacia; no es una prescripción.',
+      },
+      {
+        id: 'lipidos-np',
+        nombre: 'Lípidos: aporte y velocidad de infusión',
+        formula: 'g/día = peso × g/kg/día · volumen (mL) = g / (concentración / 100) · kcal = g × 10 · mL/h = volumen / horas · g/kg/h = dosis / horas',
+        campos: [
+          campoNum({ k: 'peso', label: 'Peso', unidad: 'kg', ph: '10' }),
+          campoNum({ k: 'dosis', label: 'Aporte de lípidos', unidad: 'g/kg/día', ph: '3' }),
+          campoSel({
+            k: 'concentracion',
+            label: 'Concentración de la emulsión',
+            opciones: [
+              { v: '20', l: '20 %' },
+              { v: '10', l: '10 %' },
+            ],
+          }),
+          campoNum({ k: 'horas', label: 'Horas de infusión (opcional)', unidad: 'h', ph: '24' }),
+        ],
+        fn: (v) => F.lipidosNp(v),
+        refs: ['nutricion-hospitalaria-vh-2022', 'npt-lipidos', 'npt-energia'],
+        nota: 'Calcula gramos, volumen de la emulsión, kcal, mL/h y g/kg/h. Si dejas las horas vacías se asumen 24 h. La emulsión al 20 % aporta 0,2 g/mL y se estima 10 kcal/g. Techo orientativo: 4 g/kg/día u 80 g/día (tabla 2.5), con inicio y progresión graduales (0,5–1 g/kg/día). No administres bolos; verifica filtros, compatibilidad y triglicéridos. No es una prescripción.',
+      },
+      {
+        id: 'carbohidratos-np',
+        nombre: 'Carbohidratos: aporte, GIR y velocidad',
+        formula: 'g/día = peso × g/kg/día · volumen (mL) = g / (dextrosa / 100) · kcal = g × 3,4 · GIR = g / peso / 1440 × 1000 · mL/h = volumen / horas',
+        campos: [
+          campoNum({ k: 'peso', label: 'Peso', unidad: 'kg', ph: '10' }),
+          campoNum({ k: 'dosis', label: 'Aporte de glucosa', unidad: 'g/kg/día', ph: '8' }),
+          campoSel({
+            k: 'concentracion',
+            label: 'Concentración de dextrosa',
+            opciones: [
+              { v: '10', l: '10 %' },
+              { v: '5', l: '5 %' },
+              { v: '12.5', l: '12,5 %' },
+              { v: '20', l: '20 %' },
+              { v: '30', l: '30 %' },
+              { v: '50', l: '50 %' },
+            ],
+          }),
+          campoNum({ k: 'horas', label: 'Horas de infusión (opcional)', unidad: 'h', ph: '24' }),
+        ],
+        fn: (v) => F.carbohidratosNp(v),
+        refs: ['nutricion-hospitalaria-vh-2022', 'npt-carbohidratos', 'npt-guias'],
+        nota: 'Calcula gramos, volumen de dextrosa, kcal, GIR, mL/h y osmolaridad glucídica estimada. Si dejas las horas vacías se asumen 24 h. Techo orientativo: 24 g/kg/día o 250 g/día (tabla 2.6); un GIR > 10 mg/kg/min obliga a revisar peso y fase (tabla 2.8). La osmolaridad estimada (55,5 mOsm/L por 1 g/100 mL) solo refleja la glucosa; por encima de 900 mOsm/L se aconseja valorar vía central. Individualiza y verifica con Farmacia; no es una prescripción.',
+      },
+      {
         id: 'geb',
         nombre: 'Gasto energético basal (Schofield)',
         formula: '0–3: 59,51×P − 30,33 (M) · 58,31×P − 31,07 (F) · 3–10: 22,706×P + 504,3 (M) · 20,315×P + 485,9 (F) · 10–18: 13,384×P + 692,6 (M) · 17,686×P + 658,2 (F)',
@@ -1831,6 +1899,81 @@ function montarLund(art, item) {
   };
 }
 
+function pintarResultado(salida, r) {
+  salida.innerHTML = '';
+  salida.className = `resultado ${r.nivel || 'info'}`;
+  const estructurado = Boolean((r.filas && r.filas.length) || (r.pasos && r.pasos.length) || (r.avisos && r.avisos.length));
+  if (estructurado) salida.classList.add('estructurado');
+
+  const cabecera = el('div', 'resultado-cabecera');
+  const valor = el('span', 'valor');
+  valor.textContent = typeof r.valor === 'number' ? r.valor.toLocaleString('es-ES') : (r.valor === null || r.valor === undefined ? '—' : String(r.valor));
+  if (r.unidad) {
+    const unidad = el('em');
+    unidad.textContent = ` ${r.unidad}`;
+    valor.appendChild(unidad);
+  }
+  cabecera.appendChild(valor);
+  if (r.resumen) {
+    const resumen = el('span', 'resultado-resumen');
+    resumen.textContent = r.resumen;
+    cabecera.appendChild(resumen);
+  }
+  salida.appendChild(cabecera);
+
+  if (r.filas && r.filas.length) {
+    const filas = el('dl', 'resultado-filas');
+    r.filas.forEach((f) => {
+      const fila = el('div', 'resultado-fila');
+      const dt = el('dt');
+      dt.textContent = f.etiqueta;
+      fila.appendChild(dt);
+      const dd = el('dd');
+      const fuerte = el('strong');
+      fuerte.textContent = f.valor;
+      dd.appendChild(fuerte);
+      if (f.unidad) {
+        const unidad = el('small');
+        unidad.textContent = f.unidad;
+        dd.appendChild(document.createTextNode(' '));
+        dd.appendChild(unidad);
+      }
+      fila.appendChild(dd);
+      filas.appendChild(fila);
+    });
+    salida.appendChild(filas);
+  }
+
+  if (r.pasos && r.pasos.length) {
+    const detalle = el('details', 'resultado-desglose');
+    detalle.appendChild(el('summary', null, 'Desglose del cálculo'));
+    const lista = el('ol');
+    r.pasos.forEach((paso) => {
+      const li = el('li');
+      li.textContent = paso;
+      lista.appendChild(li);
+    });
+    detalle.appendChild(lista);
+    salida.appendChild(detalle);
+  }
+
+  if (r.avisos && r.avisos.length) {
+    const avisos = el('ul', 'resultado-avisos');
+    r.avisos.forEach((aviso) => {
+      const li = el('li');
+      li.textContent = aviso;
+      avisos.appendChild(li);
+    });
+    salida.appendChild(avisos);
+  }
+
+  if (!estructurado && r.texto) {
+    const texto = el('span', 'texto');
+    texto.textContent = r.texto;
+    salida.appendChild(texto);
+  }
+}
+
 function crearTarjeta(item) {
   const art = el('article', 'tarjeta');
   const primeraRef = refsPorId.get(item.refs?.[0]);
@@ -1973,9 +2116,7 @@ function crearTarjeta(item) {
       marcarValor(null, null);
       return;
     }
-    const mostrar = r.valor === null ? '—' : r.valor.toLocaleString('es-ES');
-    salida.className = `resultado ${r.nivel}`;
-    salida.innerHTML = `<span class="valor">${mostrar} <em>${r.unidad || ''}</em></span><span class="texto">${r.texto}</span>`;
+    pintarResultado(salida, r);
     marcarValor(r.nivel, r.valor);
   };
 
@@ -2002,7 +2143,7 @@ const INTROS = {
   cardiovascular: 'Soporte hemodinámico, PAM/PPC, intervalo QT y shock index ajustado por edad.',
   escalas: 'Escalas de gravedad clínica. Orientativas, no sustituyen el juicio clínico.',
   quemaduras: 'Superficie quemada y reposición de líquidos en pediatría. La extensión y la edad cambian la conducta.',
-  nutricion: 'Requerimientos, electrolitos y mezcla de nutrición parenteral pediátrica; gasto energético basal y distribución orientativa de NPT. Son herramientas de apoyo, no prescripciones.',
+  nutricion: 'Requerimientos, electrolitos y mezcla de nutrición parenteral pediátrica; calculadoras individuales de proteínas, lípidos y carbohidratos con velocidad de infusión, gasto energético basal y distribución orientativa de NPT. Son herramientas de apoyo, no prescripciones.',
   diabetes: 'Ratios orientativos de insulina en diabetes tipo 1. Individualiza con el equipo de diabetes.',
 };
 
@@ -2350,14 +2491,14 @@ function iniciar() {
       tituloBarra('Inicio clínico');
       marcarActivo('inicio');
       document.title = 'Inicio · CalcResp UCIP';
-      limpiarVista = montarInicio(main, { grupos: GRUPOS, mostrar: (destino) => mostrar(destino), version: '1.25' });
+      limpiarVista = montarInicio(main, { grupos: GRUPOS, mostrar: (destino) => mostrar(destino), version: '1.26' });
     } else if (id === 'novedades') {
       montarNovedades(main, { mostrar });
       tituloBarra('Novedades bibliográficas');
       marcarActivo('novedades');
       document.title = 'Novedades · CalcResp UCIP';
     } else if (id === 'ajustes') {
-      montarAjustes(main, { mostrar, version: '1.25', cache: 'calcresp-v30', total: porId.size });
+      montarAjustes(main, { mostrar, version: '1.26', cache: 'calcresp-v31', total: porId.size });
       tituloBarra('Ajustes y actualizaciones');
       marcarActivo('ajustes');
       document.title = 'Ajustes · CalcResp UCIP';

@@ -1287,7 +1287,27 @@ export function distribucionNpt({ calorias, peso }) {
   const rcp = noProt / protG;
   let texto = `Orientación 55 % CHO · 15 % proteínas · 30 % lípidos (rangos 50–55 / 10–15 / 30–35 %): CHO ${r1(choG)} g · proteínas ${r1(protG)} g · lípidos ${r1(lipG)} g · N ${r1(nG)} g · kcal no proteicas/g N ${r1(rcn)} (objetivo 150–200) · RCP ${r1(rcp)} (habitual 20–25)`;
   if (p) texto += ` · ${r1(choG / p)} g CHO/kg/día · ${r1(protG / p)} g proteínas/kg/día`;
-  return res(r1(choG), 'g CHO/día', texto, 'info');
+
+  const filas = [
+    { etiqueta: 'Proteínas', valor: `${r1(protG)} g`, unidad: `15 % · ${r1(protG * 4)} kcal` },
+    { etiqueta: 'Lípidos', valor: `${r1(lipG)} g`, unidad: `30 % · ${r1(lipG * 9.5)} kcal` },
+    { etiqueta: 'Nitrógeno', valor: `${r1(nG)} g`, unidad: 'proteínas / 6,25' },
+    { etiqueta: 'Kcal no proteicas/g N', valor: `${r1(rcn)}`, unidad: 'objetivo 150–200' },
+    { etiqueta: 'RCP', valor: `${r1(rcp)}`, unidad: 'habitual 20–25' },
+  ];
+  if (p) filas.push({ etiqueta: 'Por kg', valor: `${r1(choG / p)} g CHO`, unidad: `· ${r1(protG / p)} g proteínas/kg/día` });
+
+  const pasos = [
+    `Carbohidratos: 55 % de ${r1(kcal)} kcal = ${r1(kcal * 0.55)} kcal → ${r1(choG)} g (3,4 kcal/g)`,
+    `Proteínas: 15 % = ${r1(kcal * 0.15)} kcal → ${r1(protG)} g (4 kcal/g) · N ${r1(nG)} g`,
+    `Lípidos: 30 % = ${r1(kcal * 0.30)} kcal → ${r1(lipG)} g (9,5 kcal/g)`,
+    `Kcal no proteicas/g N: ${r1(noProt)} / ${r1(nG)} = ${r1(rcn)}`,
+    `RCP: ${r1(noProt)} / ${r1(protG)} = ${r1(rcp)}`,
+  ];
+  if (p) pasos.push(`Por kg: ${r1(choG / p)} g CHO/kg/día · ${r1(protG / p)} g proteínas/kg/día`);
+  const resumen = `${r1(kcal)} kcal/día${p ? ` · peso ${p} kg` : ''}`;
+
+  return { ...res(r1(choG), 'g CHO/día', texto, 'info'), filas, pasos, avisos: [], resumen };
 }
 
 // ---------------------------------------------------------------- Nutrición parenteral
@@ -1333,7 +1353,23 @@ export function requerimientosNp({ peso, edad, fase }) {
     avisos.length ? `Avisos: ${avisos.join('; ')}` : 'Sin avisos de techos diarios',
   ].join(' · ');
 
-  return res(valor, 'kcal/día (medio)', texto, avisos.length ? 'alerta' : 'info');
+  const filas = [
+    { etiqueta: 'Energía', valor: rangoNum(enTotal), unidad: 'kcal/día' },
+    { etiqueta: 'Aminoácidos', valor: rangoNum(aaTotal), unidad: 'g/día' },
+    { etiqueta: 'Lípidos', valor: rangoNum(lipTotal), unidad: 'g/día' },
+    { etiqueta: 'Glucosa', valor: rangoNum(gluTotal), unidad: 'g/día' },
+    { etiqueta: 'GIR', valor: rangoNum(gir), unidad: 'mg/kg/min' },
+    { etiqueta: 'Inicio de lípidos', valor: rangoNum(NUTRICION.lipidos.inicio), unidad: 'g/kg/día' },
+  ];
+  const pasos = [
+    `Energía: ${rangoNum(energia)} kcal/kg/día (${filaEnergia.edad}) × ${p} kg = ${rangoNum(enTotal)} kcal/día`,
+    `Aminoácidos: ${rangoNum(aa)} g/kg/día (${filaAa.edad}) × ${p} kg = ${rangoNum(aaTotal)} g/día`,
+    `Lípidos: ${rangoNum(lip)} g/kg/día (${filaLip.edad}) × ${p} kg = ${rangoNum(lipTotal)} g/día · inicio ${rangoNum(NUTRICION.lipidos.inicio)} y progresión ${rangoNum(NUTRICION.lipidos.progresion)} g/kg/día`,
+    `Glucosa: ${rangoNum(glu)} g/kg/día (${filaGlu.etiqueta}) × ${p} kg = ${rangoNum(gluTotal)} g/día · GIR ${rangoNum(gir)} mg/kg/min`,
+  ];
+  const resumen = `Peso ${p} kg · ${filaEnergia.edad} · fase ${FASES_NP[fase]}`;
+
+  return { ...res(valor, 'kcal/día (medio)', texto, avisos.length ? 'alerta' : 'info'), filas, pasos, avisos, resumen };
 }
 
 export function electrolitosNp({ peso, grupoEdad }) {
@@ -1354,7 +1390,25 @@ export function electrolitosNp({ peso, grupoEdad }) {
     'Ajustar a iones séricos, pérdidas digestivas y fase clínica; vigilar la precipitación calcio-fósforo',
   ].join(' · ');
 
-  return res(valor, 'mEq Na/día (medio)', texto, 'info');
+  const filas = [
+    { etiqueta: 'Na', valor: r1(medio(fila.na)), unidad: 'mEq/día' },
+    { etiqueta: 'Cl', valor: r1(medio(fila.cl)), unidad: 'mEq/día' },
+    { etiqueta: 'K', valor: r1(medio(fila.k)), unidad: 'mEq/día' },
+    { etiqueta: 'Ca', valor: r1(medio(fila.caMeq)), unidad: 'mEq/día' },
+    { etiqueta: 'P', valor: r1(medio(fila.p)), unidad: 'mmol/día' },
+    { etiqueta: 'Mg', valor: r1(medio(fila.mgMeq)), unidad: 'mEq/día' },
+  ];
+  const pasos = [
+    `Na: ${rangoNum(fila.na)} mEq/kg/día × ${p} kg = ${r1(medio(fila.na))} mEq/día`,
+    `Cl: ${rangoNum(fila.cl)} mEq/kg/día × ${p} kg = ${r1(medio(fila.cl))} mEq/día`,
+    `K: ${rangoNum(fila.k)} mEq/kg/día × ${p} kg = ${r1(medio(fila.k))} mEq/día`,
+    `Ca: ${rangoNum(fila.caMeq)} mEq/kg/día (${rangoNum(fila.caMmol)} mmol/kg/día) × ${p} kg = ${r1(medio(fila.caMeq))} mEq/día`,
+    `P: ${rangoNum(fila.p)} mmol/kg/día × ${p} kg = ${r1(medio(fila.p))} mmol/día`,
+    `Mg: ${rangoNum(fila.mgMeq)} mEq/kg/día (${rangoNum(fila.mgMmol)} mmol/kg/día) × ${p} kg = ${r1(medio(fila.mgMeq))} mEq/día`,
+    'Ajustar a iones séricos, pérdidas digestivas y fase clínica; vigilar la precipitación calcio-fósforo',
+  ];
+
+  return { ...res(valor, 'mEq Na/día (medio)', texto, 'info'), filas, pasos, avisos: [], resumen: `${fila.etiqueta} · peso ${p} kg` };
 }
 
 export function mezclaNp({ peso, liquidos, calorias, proteinas, concAmino, lipidos, modalidad }) {
@@ -1428,7 +1482,154 @@ export function mezclaNp({ peso, liquidos, calorias, proteinas, concAmino, lipid
     avisos.length ? `Avisos: ${avisos.join('; ')}` : 'Sin avisos de límites',
   ];
 
-  return res(r1(choG), 'g glucosa/día', pasos.join(' · '), avisos.length ? 'alerta' : 'info');
+  const filas = [
+    { etiqueta: 'Aminoácidos', valor: `${r1(prot)} g`, unidad: `solución ${r1(conc)} % · ${r1(aaVol)} mL` },
+    { etiqueta: 'Dextrosa', valor: `${r1(choPctRest)} %`, unidad: `${r1(remVol)} mL restantes · ${r1(choPctTotal)} % del total` },
+    { etiqueta: 'Lípidos', valor: lip > 0 ? `${r1(lip)} g` : '0 g', unidad: lip > 0 ? `emulsión 20 % · ${r1(lipVol)} mL` : 'no indicados' },
+    { etiqueta: 'Energía proteica', valor: `${r1(protKcal)} kcal`, unidad: `${r1((protKcal / kcal) * 100)} % del total` },
+    { etiqueta: 'Osmolaridad glucídica', valor: `${r1(osm)} mOsm/L`, unidad: 'umbral periférico 900' },
+    { etiqueta: 'GIR', valor: `${r2(gir)} mg/kg/min`, unidad: `${r1(choG / p)} g/kg/día` },
+    { etiqueta: 'Relación kcal no proteicas/g N', valor: `${r1(ratio)}`, unidad: 'informativa' },
+    { etiqueta: 'Vía sugerida', valor: osm > NUTRICION.factores.osmPeriferica ? 'Valorar vía central' : 'Compatible con vía periférica', unidad: 'según osmolaridad glucídica' },
+  ];
+  const resumen = `Peso ${p} kg · ${r1(vol)} mL · ${r1(kcal)} kcal/día · lípidos ${modo === 'separada' ? 'vía separada' : 'mezcla ternaria'}`;
+
+  return { ...res(r1(choG), 'g glucosa/día', pasos.join(' · '), avisos.length ? 'alerta' : 'info'), filas, pasos, avisos, resumen };
+}
+
+// ---------------------------------------------------------------- Nutrición parenteral individualizada
+
+const horasInfusion = (horas) => {
+  if (horas === undefined || horas === null || String(horas).trim() === '') return 24;
+  const h = num(horas);
+  return h !== null && h > 0 ? h : null;
+};
+
+export function proteinasNp({ peso, dosis, concentracion, horas }) {
+  const p = num(peso);
+  const d = num(dosis);
+  const c = num(concentracion);
+  const h = horasInfusion(horas);
+  if ([p, d, c, h].some((x) => x === null) || p <= 0 || d <= 0 || c <= 0 || c > 50) return null;
+
+  const g = p * d;
+  const vol = g / (c / 100);
+  const kcal = g * NUTRICION.factores.kcalProteina;
+  const mlH = vol / h;
+  const avisos = [];
+  if (d > 3 || g > NUTRICION.limites.aminoacidos) avisos.push(`aminoácidos > ${NUTRICION.limites.aminoacidos} g/día o > 3 g/kg/día`);
+
+  const resumen = `Peso ${p} kg · ${r2(d)} g/kg/día · solución ${r1(c)} %`;
+  const pasos = [
+    `Aminoácidos: ${p} kg × ${r2(d)} g/kg/día = ${r2(g)} g/día`,
+    `Volumen de solución ${r1(c)} %: ${r2(g)} / ${r2(c / 100)} = ${r1(vol)} mL/día`,
+    `Energía proteica: ${r2(g)} × ${NUTRICION.factores.kcalProteina} = ${r1(kcal)} kcal/día`,
+    `Velocidad en ${r2(h)} h: ${r1(vol)} / ${r2(h)} = ${r1(mlH)} mL/h`,
+  ];
+  const filas = [
+    { etiqueta: 'Aporte', valor: r2(d), unidad: 'g/kg/día' },
+    { etiqueta: `Solución ${r1(c)} %`, valor: r1(vol), unidad: 'mL/día' },
+    { etiqueta: 'Energía proteica', valor: r1(kcal), unidad: 'kcal/día' },
+    { etiqueta: 'Velocidad de infusión', valor: r1(mlH), unidad: 'mL/h' },
+  ];
+  const texto = [
+    resumen,
+    `${r2(g)} g/día de aminoácidos`,
+    `solución ${r1(c)} %: ${r1(vol)} mL/día`,
+    `${r1(kcal)} kcal/día`,
+    `${r1(mlH)} mL/h en ${r2(h)} h`,
+    avisos.length ? `Avisos: ${avisos.join('; ')}` : 'Sin avisos de límites',
+  ].join(' · ');
+
+  return { ...res(r2(g), 'g/día', texto, avisos.length ? 'alerta' : 'info'), filas, pasos, avisos, resumen };
+}
+
+export function lipidosNp({ peso, dosis, concentracion, horas }) {
+  const p = num(peso);
+  const d = num(dosis);
+  const c = num(concentracion);
+  const h = horasInfusion(horas);
+  if ([p, d, c, h].some((x) => x === null) || p <= 0 || d <= 0 || c <= 0 || c > 30) return null;
+
+  const g = p * d;
+  const vol = g / (c / 100);
+  const kcal = g * NUTRICION.factores.kcalLipido;
+  const mlH = vol / h;
+  const gKgH = d / h;
+  const avisos = [];
+  if (d > 4 || g > NUTRICION.limites.lipidos) avisos.push(`lípidos > ${NUTRICION.limites.lipidos} g/día o > 4 g/kg/día`);
+
+  const resumen = `Peso ${p} kg · ${r2(d)} g/kg/día · emulsión ${r1(c)} %`;
+  const pasos = [
+    `Lípidos: ${p} kg × ${r2(d)} g/kg/día = ${r2(g)} g/día`,
+    `Volumen de emulsión ${r1(c)} %: ${r2(g)} / ${r2(c / 100)} = ${r1(vol)} mL/día`,
+    `Energía: ${r2(g)} × ${NUTRICION.factores.kcalLipido} = ${r1(kcal)} kcal/día`,
+    `Velocidad en ${r2(h)} h: ${r1(vol)} / ${r2(h)} = ${r1(mlH)} mL/h · ${r2(gKgH)} g/kg/h`,
+  ];
+  const filas = [
+    { etiqueta: 'Aporte', valor: r2(d), unidad: 'g/kg/día' },
+    { etiqueta: `Emulsión ${r1(c)} %`, valor: r1(vol), unidad: 'mL/día' },
+    { etiqueta: 'Energía', valor: r1(kcal), unidad: 'kcal/día' },
+    { etiqueta: 'Velocidad de infusión', valor: r1(mlH), unidad: 'mL/h' },
+    { etiqueta: 'Dosis por hora', valor: r2(gKgH), unidad: 'g/kg/h' },
+  ];
+  const texto = [
+    resumen,
+    `${r2(g)} g/día de lípidos`,
+    `emulsión ${r1(c)} %: ${r1(vol)} mL/día`,
+    `${r1(kcal)} kcal/día`,
+    `${r1(mlH)} mL/h · ${r2(gKgH)} g/kg/h en ${r2(h)} h`,
+    avisos.length ? `Avisos: ${avisos.join('; ')}` : 'Sin avisos de límites',
+  ].join(' · ');
+
+  return { ...res(r2(g), 'g/día', texto, avisos.length ? 'alerta' : 'info'), filas, pasos, avisos, resumen };
+}
+
+export function carbohidratosNp({ peso, dosis, concentracion, horas }) {
+  const p = num(peso);
+  const d = num(dosis);
+  const c = num(concentracion);
+  const h = horasInfusion(horas);
+  if ([p, d, c, h].some((x) => x === null) || p <= 0 || d <= 0 || c <= 0 || c > 50) return null;
+
+  const g = p * d;
+  const vol = g / (c / 100);
+  const kcal = g * NUTRICION.factores.kcalCho;
+  const gir = (g / p / 1440) * 1000;
+  const osm = c * NUTRICION.factores.osmGlucosaPct;
+  const mlH = vol / h;
+  const avisos = [];
+  if (d > 24 || g > NUTRICION.limites.glucosa) avisos.push(`glucosa > ${NUTRICION.limites.glucosa} g/día o > 24 g/kg/día`);
+  if (gir > 10) avisos.push('GIR > 10 mg/kg/min: revisa peso y fase frente a la tabla 2.8');
+  if (osm > NUTRICION.factores.osmPeriferica) avisos.push(`osmolaridad glucídica > ${NUTRICION.factores.osmPeriferica} mOsm/L: valorar vía central`);
+
+  const resumen = `Peso ${p} kg · ${r2(d)} g/kg/día · dextrosa ${r1(c)} %`;
+  const pasos = [
+    `Glucosa: ${p} kg × ${r2(d)} g/kg/día = ${r2(g)} g/día`,
+    `Volumen de dextrosa ${r1(c)} %: ${r2(g)} / ${r2(c / 100)} = ${r1(vol)} mL/día`,
+    `Energía: ${r2(g)} × ${NUTRICION.factores.kcalCho} = ${r1(kcal)} kcal/día`,
+    `GIR: ${r2(g)} g/día / ${p} kg / 1440 min × 1000 = ${r2(gir)} mg/kg/min`,
+    `Velocidad en ${r2(h)} h: ${r1(vol)} / ${r2(h)} = ${r1(mlH)} mL/h · osmolaridad glucídica estimada ${r1(osm)} mOsm/L`,
+  ];
+  const filas = [
+    { etiqueta: 'Aporte', valor: r2(d), unidad: 'g/kg/día' },
+    { etiqueta: `Dextrosa ${r1(c)} %`, valor: r1(vol), unidad: 'mL/día' },
+    { etiqueta: 'Energía', valor: r1(kcal), unidad: 'kcal/día' },
+    { etiqueta: 'GIR', valor: r2(gir), unidad: 'mg/kg/min' },
+    { etiqueta: 'Velocidad de infusión', valor: r1(mlH), unidad: 'mL/h' },
+  ];
+  const texto = [
+    resumen,
+    `${r2(g)} g/día de glucosa`,
+    `dextrosa ${r1(c)} %: ${r1(vol)} mL/día`,
+    `${r1(kcal)} kcal/día`,
+    `GIR ${r2(gir)} mg/kg/min`,
+    `${r1(mlH)} mL/h en ${r2(h)} h`,
+    `osmolaridad glucídica estimada ${r1(osm)} mOsm/L`,
+    avisos.length ? `Avisos: ${avisos.join('; ')}` : 'Sin avisos de límites',
+  ].join(' · ');
+
+  return { ...res(r2(g), 'g/día', texto, avisos.length ? 'alerta' : 'info'), filas, pasos, avisos, resumen };
 }
 
 // ---------------------------------------------------------------- Diabetes tipo 1

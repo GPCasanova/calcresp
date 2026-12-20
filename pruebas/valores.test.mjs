@@ -60,6 +60,9 @@ test('los cortes de las tablas coinciden con los umbrales de las fórmulas', () 
     'requerimientos-np': ['2.250', '110', '80', '250'],
     'electrolitos-np': ['2–3', '1–3', '1,6–3', '0,5–0,8'],
     'mezcla-np': ['3,4', '55,5', '900', '110', '80', '250'],
+    'proteinas-np': ['1,5–3', '110', '4 kcal/g', '5 %', '10 %'],
+    'lipidos-np': ['2,5–3', '4 g/kg/día', '80', '0,2 g/mL', '10 kcal/g'],
+    'carbohidratos-np': ['0,7–14', '10 mg/kg/min', '250', '3,4', '55,5', '900'],
   };
   for (const [id, valores] of Object.entries(cortes)) {
     const tabla = TABLAS_REFERENCIA[id];

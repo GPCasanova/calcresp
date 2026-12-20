@@ -37,7 +37,7 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
     document.dispatchEvent(new dom.window.Event('DOMContentLoaded'));
 
     const items = [...document.querySelectorAll('.menu-item')];
-    assert.equal(items.length, 91, 'el menú debe listar las 91 calculadoras');
+    assert.equal(items.length, 94, 'el menú debe listar las 94 calculadoras');
     assert.equal(document.querySelectorAll('.menu-seccion').length, 12, '11 grupos + Fuentes');
     assert.match(document.querySelector('.menu-seccion[data-grupo="nutricion"]').textContent, /Nutrición/);
     assert.match(document.querySelector('.menu-seccion[data-grupo="diabetes"]').textContent, /Diabetes/);
@@ -99,7 +99,7 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
     assert.ok(!drawer.classList.contains('abierto'));
     assert.ok(!document.body.classList.contains('sin-scroll'), 'el cierre del menú debe devolver el scroll');
 
-    // Cada calculadora se muestra sola: recorre las 91 y comprueba que hay 1 tarjeta.
+    // Cada calculadora se muestra sola: recorre las 94 y comprueba que hay 1 tarjeta.
     for (const b of items) {
       b.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
       assert.equal(document.querySelectorAll('.tarjeta').length, 1, `debe haber 1 tarjeta para ${b.dataset.item}`);
@@ -132,8 +132,8 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
     // Novedades y Ajustes montan sus vistas sin necesitar red en la prueba.
     document.querySelector('.menu-ajustes').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
     assert.ok(document.querySelector('.ajustes'), 'debe montarse Ajustes');
-    assert.match(document.querySelector('.ajustes').textContent, /v1\.25/);
-    assert.match(document.querySelector('.ajustes').textContent, /calcresp-v30/);
+    assert.match(document.querySelector('.ajustes').textContent, /v1\.26/);
+    assert.match(document.querySelector('.ajustes').textContent, /calcresp-v31/);
     document.querySelector('.menu-inicio').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
     const verTodas = [...document.querySelectorAll('.enlace-boton')].find((b) => /Ver todas/.test(b.textContent));
     assert.ok(verTodas, 'Inicio debe enlazar a Novedades');
@@ -269,8 +269,60 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
     assert.match(cardMezcla.querySelector('.resultado').textContent, /100/);
     assert.match(cardMezcla.querySelector('.resultado').textContent, /504\.5/);
     assert.match(cardMezcla.querySelector('.resultado').textContent, /6\.94 mg\/kg\/min/);
+    assert.ok(cardMezcla.querySelector('.resultado.estructurado'), 'la mezcla debe usar la tarjeta estructurada');
+    assert.equal(cardMezcla.querySelectorAll('.resultado-fila').length, 8);
+    assert.ok(cardMezcla.querySelector('details.resultado-desglose'), 'el desglose debe estar disponible');
+    assert.equal(cardMezcla.querySelector('details.resultado-desglose').open, false, 'el desglose se abre bajo demanda');
+    assert.equal(cardMezcla.querySelector('.resultado .texto'), null, 'no debe apilar el texto largo');
     cardMezcla.querySelector('button.limpiar').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
     assert.equal(cardMezcla.querySelector('.campos [data-k="peso"]').value, '');
+
+    const rellenar = (card, valores) => {
+      for (const [k, v] of Object.entries(valores)) {
+        const campo = card.querySelector(`.campos [data-k="${k}"]`);
+        campo.value = v;
+        campo.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+      }
+    };
+
+    // Proteínas: 10 kg × 2 g/kg/día = 20 g; solución 10 % = 200 mL; 12 h => 16,7 mL/h.
+    document.querySelector('.menu-item[data-item="proteinas-np"]').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+    const cardProt = document.querySelector('.tarjeta');
+    assert.ok(cardProt.querySelector('details.valores-referencia'));
+    rellenar(cardProt, { peso: '10', dosis: '2', horas: '12' });
+    assert.match(cardProt.querySelector('.resultado').textContent, /20 g\/día/);
+    assert.match(cardProt.querySelector('.resultado').textContent, /200 mL\/día/);
+    assert.match(cardProt.querySelector('.resultado').textContent, /16\.7 mL\/h/);
+    assert.ok(cardProt.querySelector('.resultado.estructurado'));
+    assert.equal(cardProt.querySelectorAll('.resultado-fila').length, 4);
+    rellenar(cardProt, { peso: '40', dosis: '3' });
+    assert.match(cardProt.querySelector('.resultado').className, /alerta/);
+    assert.match(cardProt.querySelector('.resultado-avisos').textContent, /110 g\/día/);
+
+    // Lípidos: 10 kg × 3 g/kg/día = 30 g; emulsión 20 % = 150 mL; 6,3 mL/h.
+    document.querySelector('.menu-item[data-item="lipidos-np"]').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+    const cardLip = document.querySelector('.tarjeta');
+    assert.ok(cardLip.querySelector('details.valores-referencia'));
+    assert.equal(cardLip.querySelector('.campos [data-k="concentracion"]').value, '20');
+    rellenar(cardLip, { peso: '10', dosis: '3' });
+    assert.match(cardLip.querySelector('.resultado').textContent, /30 g\/día/);
+    assert.match(cardLip.querySelector('.resultado').textContent, /150 mL\/día/);
+    assert.match(cardLip.querySelector('.resultado').textContent, /6\.3 mL\/h/);
+    assert.match(cardLip.querySelector('.resultado').textContent, /0\.13 g\/kg\/h/);
+    assert.equal(cardLip.querySelectorAll('.resultado-fila').length, 5);
+
+    // Carbohidratos: 10 kg × 8 g/kg/día = 80 g; dextrosa 10 % = 800 mL; GIR 5,56; 33,3 mL/h.
+    document.querySelector('.menu-item[data-item="carbohidratos-np"]').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+    const cardCho = document.querySelector('.tarjeta');
+    assert.ok(cardCho.querySelector('details.valores-referencia'));
+    rellenar(cardCho, { peso: '10', dosis: '8' });
+    assert.match(cardCho.querySelector('.resultado').textContent, /80 g\/día/);
+    assert.match(cardCho.querySelector('.resultado').textContent, /800 mL\/día/);
+    assert.match(cardCho.querySelector('.resultado').textContent, /5\.56 mg\/kg\/min/);
+    assert.match(cardCho.querySelector('.resultado').textContent, /33\.3 mL\/h/);
+    rellenar(cardCho, { dosis: '15' });
+    assert.match(cardCho.querySelector('.resultado').className, /alerta/);
+    assert.match(cardCho.querySelector('.resultado-avisos').textContent, /GIR > 10 mg\/kg\/min/);
 
     // Panel derecho de consulta rápida: fármacos, checklists y flujogramas.
     const panelDer = document.getElementById('panelDer');

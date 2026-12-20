@@ -425,3 +425,113 @@ test('Fase 3b: requerimientos, electrolitos y mezcla de nutrición parenteral', 
   assert.equal(F.mezclaNp({ peso: 10, liquidos: 1100, calorias: 400, proteinas: 15, concAmino: 0 }), null);
   assert.equal(F.mezclaNp({ peso: 10, liquidos: 1100, calorias: 400, proteinas: 15, concAmino: 10, modalidad: 'otra' }), null);
 });
+
+test('Fase 4: proteínas, lípidos y carbohidratos individuales con velocidad de infusión', () => {
+  // Proteínas: 10 kg × 2 g/kg/día = 20 g; solución al 10 % = 200 mL; 4 kcal/g = 80 kcal.
+  const prot = F.proteinasNp({ peso: 10, dosis: 2, concentracion: 10 });
+  assert.equal(prot.valor, 20);
+  assert.equal(prot.unidad, 'g/día');
+  assert.equal(prot.nivel, 'info');
+  assert.equal(prot.filas.length, 4);
+  assert.equal(prot.pasos.length, 4);
+  assert.equal(prot.avisos.length, 0);
+  assert.equal(prot.filas.find((f) => /10 %/.test(f.etiqueta)).valor, 200);
+  assert.equal(prot.filas.find((f) => /Energía/.test(f.etiqueta)).valor, 80);
+  assert.equal(prot.filas.find((f) => /Velocidad/.test(f.etiqueta)).valor, 8.3);
+  assert.match(prot.texto, /200 mL\/día/);
+  assert.match(prot.texto, /8\.3 mL\/h en 24 h/);
+  assert.match(prot.texto, /Sin avisos de límites/);
+
+  const prot12 = F.proteinasNp({ peso: 10, dosis: 2, concentracion: 10, horas: 12 });
+  assert.equal(prot12.filas.find((f) => /Velocidad/.test(f.etiqueta)).valor, 16.7);
+  assert.match(prot12.texto, /16\.7 mL\/h en 12 h/);
+
+  const protAlerta = F.proteinasNp({ peso: 40, dosis: 3, concentracion: 10 });
+  assert.equal(protAlerta.valor, 120);
+  assert.equal(protAlerta.nivel, 'alerta');
+  assert.match(protAlerta.avisos[0], /aminoácidos > 110 g\/día/);
+  assert.equal(F.proteinasNp({ peso: 10, dosis: 0, concentracion: 10 }), null);
+  assert.equal(F.proteinasNp({ peso: 10, dosis: 2, concentracion: 60 }), null);
+  assert.equal(F.proteinasNp({ peso: 10, dosis: 2, concentracion: 10, horas: -1 }), null);
+
+  // Lípidos: 10 kg × 3 g/kg/día = 30 g; emulsión al 20 % = 150 mL; 300 kcal; 0,125 g/kg/h.
+  const lip = F.lipidosNp({ peso: 10, dosis: 3, concentracion: 20 });
+  assert.equal(lip.valor, 30);
+  assert.equal(lip.unidad, 'g/día');
+  assert.equal(lip.nivel, 'info');
+  assert.equal(lip.filas.find((f) => /Emulsión 20 %/.test(f.etiqueta)).valor, 150);
+  assert.equal(lip.filas.find((f) => /Energía/.test(f.etiqueta)).valor, 300);
+  assert.equal(lip.filas.find((f) => /Velocidad/.test(f.etiqueta)).valor, 6.3);
+  assert.equal(lip.filas.find((f) => /Dosis por hora/.test(f.etiqueta)).valor, 0.13);
+  assert.match(lip.texto, /6\.3 mL\/h · 0\.13 g\/kg\/h en 24 h/);
+
+  const lip10 = F.lipidosNp({ peso: 10, dosis: 3, concentracion: 10 });
+  assert.equal(lip10.filas.find((f) => /Emulsión 10 %/.test(f.etiqueta)).valor, 300);
+  assert.equal(lip10.filas.find((f) => /Velocidad/.test(f.etiqueta)).valor, 12.5);
+
+  const lipAlerta = F.lipidosNp({ peso: 30, dosis: 3, concentracion: 20 });
+  assert.equal(lipAlerta.valor, 90);
+  assert.equal(lipAlerta.nivel, 'alerta');
+  assert.match(lipAlerta.avisos[0], /lípidos > 80 g\/día/);
+  assert.equal(F.lipidosNp({ peso: 10, dosis: 0, concentracion: 20 }), null);
+  assert.equal(F.lipidosNp({ peso: 10, dosis: 3, concentracion: 0 }), null);
+  assert.equal(F.lipidosNp({ peso: 10, dosis: 3, concentracion: 20, horas: 0 }), null);
+
+  // Carbohidratos: 10 kg × 8 g/kg/día = 80 g; dextrosa 10 % = 800 mL; 272 kcal; GIR 5,56.
+  const cho = F.carbohidratosNp({ peso: 10, dosis: 8, concentracion: 10 });
+  assert.equal(cho.valor, 80);
+  assert.equal(cho.unidad, 'g/día');
+  assert.equal(cho.nivel, 'info');
+  assert.equal(cho.filas.find((f) => /Dextrosa 10 %/.test(f.etiqueta)).valor, 800);
+  assert.equal(cho.filas.find((f) => /Energía/.test(f.etiqueta)).valor, 272);
+  assert.equal(cho.filas.find((f) => /GIR/.test(f.etiqueta)).valor, 5.56);
+  assert.equal(cho.filas.find((f) => /Velocidad/.test(f.etiqueta)).valor, 33.3);
+  assert.match(cho.texto, /GIR 5\.56 mg\/kg\/min/);
+  assert.match(cho.texto, /osmolaridad glucídica estimada 555/);
+  assert.match(cho.texto, /Sin avisos de límites/);
+
+  const choGir = F.carbohidratosNp({ peso: 10, dosis: 15, concentracion: 10 });
+  assert.equal(choGir.nivel, 'alerta');
+  assert.ok(choGir.avisos.some((a) => /GIR > 10 mg\/kg\/min/.test(a)));
+
+  const choOsm = F.carbohidratosNp({ peso: 10, dosis: 8, concentracion: 20 });
+  assert.equal(choOsm.nivel, 'alerta');
+  assert.ok(choOsm.avisos.some((a) => /osmolaridad glucídica > 900/.test(a)));
+  assert.ok(choOsm.avisos.some((a) => /valorar vía central/.test(a)));
+
+  const choTecho = F.carbohidratosNp({ peso: 30, dosis: 10, concentracion: 10 });
+  assert.equal(choTecho.valor, 300);
+  assert.ok(choTecho.avisos.some((a) => /glucosa > 250 g\/día/.test(a)));
+  assert.equal(F.carbohidratosNp({ peso: 10, dosis: 0, concentracion: 10 }), null);
+  assert.equal(F.carbohidratosNp({ peso: 10, dosis: 8, concentracion: 60 }), null);
+  assert.equal(F.carbohidratosNp({ peso: 10, dosis: 8, concentracion: 10, horas: -2 }), null);
+});
+
+test('Fase 4: resultados estructurados en nutrición (filas, pasos y avisos)', () => {
+  const req = F.requerimientosNp({ peso: 10, edad: 1, fase: 'aguda' });
+  assert.equal(req.filas.length, 6);
+  assert.equal(req.pasos.length, 4);
+  assert.equal(req.avisos.length, 0);
+  assert.match(req.resumen, /Peso 10 kg/);
+
+  const elec = F.electrolitosNp({ peso: 10, grupoEdad: '6-12m' });
+  assert.equal(elec.filas.length, 6);
+  assert.equal(elec.filas[0].etiqueta, 'Na');
+  assert.match(elec.resumen, /Lactante 6–12 meses/);
+
+  const sep = F.mezclaNp({ peso: 10, liquidos: 1100, calorias: 400, proteinas: 15, concAmino: 10, lipidos: 5, modalidad: 'separada' });
+  assert.equal(sep.filas.length, 8);
+  assert.equal(sep.pasos.length, 5);
+  assert.equal(sep.avisos.length, 0);
+  assert.match(sep.resumen, /1100 mL · 400 kcal\/día · lípidos vía separada/);
+  assert.match(sep.filas.find((f) => f.etiqueta === 'Osmolaridad glucídica').valor, /504\.5 mOsm\/L/);
+  assert.equal(sep.filas.find((f) => f.etiqueta === 'GIR').valor, '6.94 mg/kg/min');
+
+  const osmAlta = F.mezclaNp({ peso: 5, liquidos: 500, calorias: 500, proteinas: 5, concAmino: 10, lipidos: 0, modalidad: 'separada' });
+  assert.ok(osmAlta.avisos.some((a) => /osmolaridad glucídica > 900/.test(a)));
+
+  const npt = F.distribucionNpt({ calorias: 1000, peso: 20 });
+  assert.equal(npt.filas.length, 6);
+  assert.equal(npt.pasos.length, 6);
+  assert.match(npt.resumen, /1000 kcal\/día · peso 20 kg/);
+});

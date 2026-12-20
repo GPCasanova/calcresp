@@ -530,4 +530,41 @@ export const TABLAS_REFERENCIA = {
     ],
     nota: 'La osmolaridad mostrada es solo una estimación de la contribución de la glucosa: no incluye electrolitos ni otros solutos y no sustituye la osmolaridad real de la mezcla. Individualizar y verificar con Farmacia.',
   },
+  'proteinas-np': {
+    columnas: ['Concepto', 'Valor / límite'],
+    filas: [
+      { rango: 'RN a término', texto: '1,5–3 g/kg/día (tabla 2.4)' },
+      { rango: '1 mes–3 años', texto: '1–2,5 g/kg/día' },
+      { rango: '3–18 años', texto: '1–2 g/kg/día' },
+      { rango: 'Techo diario', texto: '110 g/día; revisar si > 3 g/kg/día o > 110 g/día' },
+      { rango: 'Energía', texto: '4 kcal/g de aminoácidos' },
+      { rango: 'Soluciones', texto: '5 %, 10 % o 20 % (g/100 mL)' },
+      { rango: 'Velocidad', texto: 'Volumen diario / horas de infusión (24 h si no se indica)' },
+    ],
+    nota: 'Tabla 2.4 de la Guía de Nutrición Pediátrica Hospitalaria (Vall d’Hebron, 5.ª ed.). Ajustar al estado clínico, función renal/hepática y tolerancia; no es una prescripción.',
+  },
+  'lipidos-np': {
+    columnas: ['Concepto', 'Valor / límite'],
+    filas: [
+      { rango: 'Lactante', texto: '2,5–3 g/kg/día; máximo 4 g/kg/día (tabla 2.5)' },
+      { rango: 'Niño', texto: '2–3 g/kg/día; máximo 4 g/kg/día' },
+      { rango: 'Inicio y progresión', texto: 'Inicio 0,5–1 g/kg/día · progresión 0,5–1 g/kg/día' },
+      { rango: 'Techo diario', texto: '80 g/día' },
+      { rango: 'Emulsión 20 %', texto: '0,2 g/mL (5 mL/g) · ≈ 10 kcal/g' },
+      { rango: 'Emulsión 10 %', texto: '0,1 g/mL (10 mL/g) · ≈ 10 kcal/g' },
+    ],
+    nota: 'Tabla 2.5 y apéndice 6.2. Progresar según tolerancia y triglicéridos; no administrar en bolo y verificar compatibilidad con el resto de la mezcla.',
+  },
+  'carbohidratos-np': {
+    columnas: ['Concepto', 'Valor / límite'],
+    filas: [
+      { rango: 'Glucosa por peso y fase', texto: '0,7–14 g/kg/día según peso y fase (tablas 2.6 y 2.8)' },
+      { rango: 'GIR', texto: '0,5–10 mg/kg/min; > 10 obliga a revisar peso y fase' },
+      { rango: 'Techo diario', texto: '250 g/día; revisar si > 24 g/kg/día o > 250 g/día' },
+      { rango: 'Energía', texto: '3,4 kcal/g de glucosa' },
+      { rango: 'Osmolaridad glucídica', texto: '≈ 55,5 mOsm/L por 1 g/100 mL · > 900 mOsm/L valorar vía central' },
+      { rango: 'Dextrosa', texto: '5, 10, 12,5, 20, 30 o 50 % (g/100 mL)' },
+    ],
+    nota: 'Tablas 2.6 y 2.8. La osmolaridad estimada solo refleja la glucosa y no incluye electrolitos ni otros solutos; individualizar según glucemias, fase y vía.',
+  },
 };

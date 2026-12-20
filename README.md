@@ -16,7 +16,7 @@ Funciona sin conexión, sin dependencias externas y sin telemetría.
 | Cardiovascular | PAM, PPC, QTc (Bazett y Fridericia), VIS, SIPA |
 | Escalas | Tal modificada, Westley (crup), Silverman-Andersen, PRAM, GCS pediátrica, PELOD-2, Phoenix, pSOFA, FLACC, CAPD, WAT-1, Braden Q |
 | Quemaduras | Parkland pediátrico, superficie quemada (Lund-Browder) |
-| Nutrición | Requerimientos de NP por edad y fase, electrolitos y minerales en NP, mezcla de NP paso a paso, gasto energético basal (Schofield) y distribución orientativa de NPT |
+| Nutrición | Requerimientos de NP por edad y fase, electrolitos y minerales en NP, mezcla de NP paso a paso, proteínas/lípidos/carbohidratos individuales con velocidad de infusión, gasto energético basal (Schofield) y distribución orientativa de NPT |
 | Diabetes | RGI, factor de corrección, bolo prandial y bolo corrector de insulina |
 | Inicio | Buscador, acciones rápidas, favoritos y recientes locales, novedades bibliográficas y guías rápidas |
 | Consulta rápida | Catálogo de 151 fármacos ordenados alfabéticamente con separadores por letra (preparación, dilución y administración; bolos por peso, perfusiones continuas, mL/h y concentración personalizada), 10 checklists clínicas y 18 flujogramas originales |
@@ -37,6 +37,7 @@ Cada cálculo muestra un chip de nivel de evidencia:
   - **Checklists**: casillas con progreso y botón Limpiar, enlaces directos a calculadoras relacionadas, fuente, fecha de revisión y referencias. El estado nunca se guarda en `localStorage`.
   - **Flujogramas**: recorrido paso a paso con decisiones o mapa completo, botones Anterior/Reiniciar y enlaces a calculadoras. Son síntesis docentes originales, no copias de algoritmos con copyright.
 - Se muestra una sola calculadora a la vez. La estrella ☆ de cada tarjeta guarda favoritos (hasta 6) y los recientes (hasta 8) en el dispositivo.
+- Los resultados de nutrición usan una tarjeta estructurada: cifra principal, rejilla de métricas, desglose del cálculo plegable y avisos destacados, sin texto largo apilado. Las calculadoras individuales de proteínas, lípidos y carbohidratos muestran gramos, volumen, kcal y velocidad de infusión (mL/h; también g/kg/h o GIR según el macro).
 - Las calculadoras con umbrales validados incluyen un desplegable **Valores de referencia** cerrado por defecto, con las filas de interpretación y la fila del resultado actual resaltada cuando es inequívoca. Solo se muestran cortes ya usados por las fórmulas y respaldados por las fuentes citadas.
 - **Privacidad local**: en `localStorage` solo se guardan identificadores de calculadora, fechas de uso y preferencias. Nunca se guardan valores introducidos, resultados, datos clínicos, datos de pacientes ni el progreso de checklists/flujogramas. Se pueden borrar desde **Ajustes y actualizaciones**.
 - **Ajustes y actualizaciones** muestra la versión, la caché offline, el número de calculadoras, permite comprobar si hay una actualización del service worker y borrar favoritos/recientes.
