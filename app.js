@@ -1,12 +1,12 @@
 import * as F from './formulas.js';
 import { REFERENCIAS, NOTAS_EVIDENCIA } from './referencias.js';
-import { montarEscaner } from './escaner.js?v=28';
-import { montarInicio, montarAjustes } from './inicio.js?v=28';
-import { montarNovedades } from './novedades.js?v=28';
-import { alternarFavorito, esFavorito, registrarReciente, guardarUltimo } from './almacenamiento.js?v=28';
-import { decidirGesto, debeCancelarPorVertical, decidirGestoPanelDer } from './gestos.js?v=28';
-import { TABLAS_REFERENCIA } from './valores.js?v=28';
-import { montarPanelDer } from './sidebar.js?v=28';
+import { montarEscaner } from './escaner.js?v=29';
+import { montarInicio, montarAjustes } from './inicio.js?v=29';
+import { montarNovedades } from './novedades.js?v=29';
+import { alternarFavorito, esFavorito, registrarReciente, guardarUltimo } from './almacenamiento.js?v=29';
+import { decidirGesto, debeCancelarPorVertical, decidirGestoPanelDer } from './gestos.js?v=29';
+import { TABLAS_REFERENCIA } from './valores.js?v=29';
+import { montarPanelDer } from './sidebar.js?v=29';
 
 /* ------------------------------------------------------------------ utilidades */
 
@@ -2277,14 +2277,14 @@ function iniciar() {
       tituloBarra('Inicio clínico');
       marcarActivo('inicio');
       document.title = 'Inicio · CalcResp UCIP';
-      limpiarVista = montarInicio(main, { grupos: GRUPOS, mostrar: (destino) => mostrar(destino), version: '1.23' });
+      limpiarVista = montarInicio(main, { grupos: GRUPOS, mostrar: (destino) => mostrar(destino), version: '1.24' });
     } else if (id === 'novedades') {
       montarNovedades(main, { mostrar });
       tituloBarra('Novedades bibliográficas');
       marcarActivo('novedades');
       document.title = 'Novedades · CalcResp UCIP';
     } else if (id === 'ajustes') {
-      montarAjustes(main, { mostrar, version: '1.23', cache: 'calcresp-v28', total: porId.size });
+      montarAjustes(main, { mostrar, version: '1.24', cache: 'calcresp-v29', total: porId.size });
       tituloBarra('Ajustes y actualizaciones');
       marcarActivo('ajustes');
       document.title = 'Ajustes · CalcResp UCIP';

@@ -57,10 +57,10 @@ test('PWA preparada para Android 17: edge-to-edge, safe-area y gesto de volver',
 
   // Inicio por defecto, versión y precache de los módulos nuevos.
   assert.match(manifest.start_url, /#\/inicio$/);
-  assert.match(html, /v1\.23/);
-  assert.match(sw, /const CACHE = 'calcresp-v28'/);
-  assert.match(sw, /const V = '28'/);
-  for (const archivo of ['./inicio.js', './novedades.js', './almacenamiento.js', './iconos.js', './gestos.js', './valores.js', './sidebar.js', './farmacos.js', './farmacos-datos.js', './checklists.js', './flujogramas.js', './datos/farmacos/vasoactivos.js', './datos/farmacos/reanimacion.js', './datos/farmacos/sedacion.js', './datos/farmacos/respiratorio.js', './datos/farmacos/antimicrobianos.js', './datos/farmacos/metabolico.js', './datos/farmacos/ampliacion.js', './datos/farmacos/preparacion.js', './datos/flujogramas-a.js', './datos/flujogramas-b.js', './datos/novedades.json']) {
+  assert.match(html, /v1\.24/);
+  assert.match(sw, /const CACHE = 'calcresp-v29'/);
+  assert.match(sw, /const V = '29'/);
+  for (const archivo of ['./inicio.js', './novedades.js', './almacenamiento.js', './iconos.js', './gestos.js', './valores.js', './sidebar.js', './farmacos.js', './farmacos-datos.js', './checklists.js', './flujogramas.js', './datos/farmacos/vasoactivos.js', './datos/farmacos/reanimacion.js', './datos/farmacos/sedacion.js', './datos/farmacos/respiratorio.js', './datos/farmacos/antimicrobianos.js', './datos/farmacos/metabolico.js', './datos/farmacos/ampliacion.js', './datos/farmacos/ampliacion2.js', './datos/farmacos/preparacion.js', './datos/flujogramas-a.js', './datos/flujogramas-b.js', './datos/novedades.json']) {
     assert.ok(sw.includes(archivo), `falta ${archivo} en el precache del service worker`);
   }
   assert.match(app, /id === 'inicio'/);

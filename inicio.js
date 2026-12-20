@@ -6,12 +6,12 @@ import {
   obtenerRecientes,
   obtenerUltimo,
   limpiarActividad,
-} from './almacenamiento.js?v=28';
+} from './almacenamiento.js?v=29';
 import {
   cargarNovedades,
   montarVistaPreviaNovedades,
-} from './novedades.js?v=28';
-import { icono } from './iconos.js?v=28';
+} from './novedades.js?v=29';
+import { icono } from './iconos.js?v=29';
 
 const el = (tag, clase, texto) => {
   const n = document.createElement(tag);
@@ -158,7 +158,7 @@ function estadoVacio(iconoNombre, titulo, detalle) {
   return caja;
 }
 
-export function montarInicio(contenedor, { grupos, mostrar, version = '1.23' } = {}) {
+export function montarInicio(contenedor, { grupos, mostrar, version = '1.24' } = {}) {
   const { porId, lista } = indiceCalculadoras(grupos);
   const raiz = el('section', 'inicio');
 
@@ -456,7 +456,7 @@ export function montarInicio(contenedor, { grupos, mostrar, version = '1.23' } =
   };
 }
 
-export function montarAjustes(contenedor, { mostrar, version = '1.23', cache = 'calcresp-v28', total = 0 } = {}) {
+export function montarAjustes(contenedor, { mostrar, version = '1.24', cache = 'calcresp-v29', total = 0 } = {}) {
   const raiz = el('section', 'ajustes');
   const cab = el('div', 'ajustes-cabecera');
   const volver = el('button', 'enlace-boton', '← Volver a Inicio');

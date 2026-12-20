@@ -130,8 +130,8 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
     // Novedades y Ajustes montan sus vistas sin necesitar red en la prueba.
     document.querySelector('.menu-ajustes').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
     assert.ok(document.querySelector('.ajustes'), 'debe montarse Ajustes');
-    assert.match(document.querySelector('.ajustes').textContent, /v1\.23/);
-    assert.match(document.querySelector('.ajustes').textContent, /calcresp-v28/);
+    assert.match(document.querySelector('.ajustes').textContent, /v1\.24/);
+    assert.match(document.querySelector('.ajustes').textContent, /calcresp-v29/);
     document.querySelector('.menu-inicio').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
     const verTodas = [...document.querySelectorAll('.enlace-boton')].find((b) => /Ver todas/.test(b.textContent));
     assert.ok(verTodas, 'Inicio debe enlazar a Novedades');
@@ -260,7 +260,7 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
     assert.equal(document.querySelectorAll('.panel-tab-texto').length, 3);
     assert.equal(document.querySelectorAll('.panel-tab-cuenta').length, 3);
     assert.deepEqual([...document.querySelectorAll('.panel-tab-texto')].map((x) => x.textContent), ['Fármacos', 'Checklists', 'Flujogramas']);
-    assert.equal(document.querySelectorAll('.panel-item[data-farmaco]').length, 115);
+    assert.equal(document.querySelectorAll('.panel-item[data-farmaco]').length, 151);
     const letras = [...document.querySelectorAll('.panel-letra')].map((x) => x.textContent);
     assert.equal(letras.length, 19, 'debe haber un separador por cada letra presente');
     assert.deepEqual(letras, [...new Set(letras)].sort((a, b) => a.localeCompare(b, 'es')), 'separadores únicos y ordenados');

@@ -14,8 +14,8 @@ import {
   concentracionPersonalizada,
 } from '../farmacos.js';
 
-test('catálogo de fármacos: 115 fichas únicas con dosis, mezcla, preparación y referencias', () => {
-  assert.equal(FARMACOS.length, 115);
+test('catálogo de fármacos: 151 fichas únicas con dosis, mezcla, preparación y referencias', () => {
+  assert.equal(FARMACOS.length, 151);
   assert.equal(CATEGORIAS_FARMACOS.length, 8);
   const ids = new Set();
   const categorias = new Set(CATEGORIAS_FARMACOS.map((c) => c.id));
@@ -51,17 +51,19 @@ test('catálogo ordenado alfabéticamente en español', () => {
 });
 
 test('fármacos añadidos y su preparación', () => {
-  for (const id of ['isoproterenol', 'propranolol', 'cloruro-potasio', 'succinilcolina', 'clonazepam', 'poractant-alfa', 'cefazolina', 'caspofungina', 'manitol', 'difenhidramina']) {
+  for (const id of ['isoproterenol', 'propranolol', 'cloruro-potasio', 'succinilcolina', 'clonazepam', 'poractant-alfa', 'cefazolina', 'caspofungina', 'manitol', 'difenhidramina', 'alteplasa', 'dantroleno', 'fomepizol', 'fosfato-sodio', 'hidroclorotiazida', 'desmopresina', 'inmunoglobulina-iv', 'ampicilina-sulbactam', 'ciprofloxacino', 'micafungina', 'foscarnet', 'beractant', 'famotidina', 'clobazam']) {
     const f = FARMACOS.find((x) => x.id === id);
     assert.ok(f, `falta ${id}`);
     assert.ok(f.preparacion, `sin preparación ${id}`);
   }
   assert.ok(buscarFarmacos('surfactante').some((f) => f.id === 'poractant-alfa'));
   assert.ok(buscarFarmacos('TMP-SMX').some((f) => f.id === 'trimetoprim-sulfametoxazol'));
+  assert.ok(buscarFarmacos('alteplasa').some((f) => f.id === 'alteplasa'));
+  assert.ok(buscarFarmacos('Gammagard').some((f) => f.id === 'inmunoglobulina-iv'));
 });
 
 test('buscarFarmacos ignora tildes y busca por nombre, alias o indicación', () => {
-  assert.equal(buscarFarmacos('').length, 115);
+  assert.equal(buscarFarmacos('').length, 151);
   assert.ok(buscarFarmacos('adrenalina').some((f) => f.id === 'epinefrina'));
   assert.ok(buscarFarmacos('EPINEFRINA').some((f) => f.id === 'epinefrina'));
   assert.ok(buscarFarmacos('anafilaxia').some((f) => f.id === 'epinefrina'));

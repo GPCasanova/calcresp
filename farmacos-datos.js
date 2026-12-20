@@ -9,6 +9,7 @@ import { RESPIRATORIO } from './datos/farmacos/respiratorio.js';
 import { ANTIMICROBIANOS } from './datos/farmacos/antimicrobianos.js';
 import { METABOLICO } from './datos/farmacos/metabolico.js';
 import { AMPLIACION } from './datos/farmacos/ampliacion.js';
+import { AMPLIACION2 } from './datos/farmacos/ampliacion2.js';
 import { PREPARACION } from './datos/farmacos/preparacion.js';
 
 export const CATEGORIAS_FARMACOS = [
@@ -34,6 +35,7 @@ export const FARMACOS = [
   ...ANTIMICROBIANOS,
   ...METABOLICO,
   ...AMPLIACION,
+  ...AMPLIACION2,
 ]
   .map(conPreparacion)
   .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' }) || a.id.localeCompare(b.id));
