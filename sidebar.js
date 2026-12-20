@@ -13,9 +13,9 @@ import {
   dosisDesdeVelocidad,
   concentracionPersonalizada,
   UNIDADES_INFUSION,
-} from './farmacos.js?v=29';
-import { CHECKLISTS, buscarChecklists, obtenerChecklist } from './checklists.js?v=29';
-import { FLUJOGRAMAS, buscarFlujogramas, obtenerFlujograma, nodoPorId } from './flujogramas.js?v=29';
+} from './farmacos.js?v=30';
+import { CHECKLISTS, buscarChecklists, obtenerChecklist } from './checklists.js?v=30';
+import { FLUJOGRAMAS, buscarFlujogramas, obtenerFlujograma, nodoPorId } from './flujogramas.js?v=30';
 import { REFERENCIAS } from './referencias.js';
 
 const el = (tag, clase, texto) => {

@@ -1221,6 +1221,16 @@ export const REFERENCIAS = [
     nivel: 'adultos',
     usada: [],
   },
+  {
+    id: 'nutricion-hospitalaria-vh-2022',
+    tipo: 'libro',
+    tema: 'Guía de Nutrición Pediátrica Hospitalaria (Vall d’Hebron, 5.ª ed.): requerimientos, NP y composición de soluciones',
+    cita: 'Guía de Nutrición Pediátrica Hospitalaria. 5.ª ed. Segarra Cantón O, Redecillas Ferreiro S, Clemente Bautista S, eds. Hospital Universitari Vall d’Hebron.',
+    revista: 'ERGON. 2022',
+    isbn: '978-84-18576-51-5',
+    nivel: 'libro',
+    usada: ['requerimientosNp', 'electrolitosNp', 'mezclaNp'],
+  },
 ];
 
 export const NOTAS_EVIDENCIA = {

@@ -1,7 +1,8 @@
 // Núcleo de cálculo de CalcResp UCIP.
 // Funciones puras: reciben números y devuelven un resultado
 // { valor, unidad, texto, nivel } o null si la entrada no es válida.
-// Sin dependencias: se puede importar desde la app y desde las pruebas.
+// Sin dependencias externas: se puede importar desde la app y desde las pruebas.
+import { NUTRICION } from './datos/nutricion.js';
 
 const num = (v) => {
   if (v === '' || v === null || v === undefined) return null;
@@ -1287,6 +1288,147 @@ export function distribucionNpt({ calorias, peso }) {
   let texto = `Orientación 55 % CHO · 15 % proteínas · 30 % lípidos (rangos 50–55 / 10–15 / 30–35 %): CHO ${r1(choG)} g · proteínas ${r1(protG)} g · lípidos ${r1(lipG)} g · N ${r1(nG)} g · kcal no proteicas/g N ${r1(rcn)} (objetivo 150–200) · RCP ${r1(rcp)} (habitual 20–25)`;
   if (p) texto += ` · ${r1(choG / p)} g CHO/kg/día · ${r1(protG / p)} g proteínas/kg/día`;
   return res(r1(choG), 'g CHO/día', texto, 'info');
+}
+
+// ---------------------------------------------------------------- Nutrición parenteral
+
+const rangoNum = ([min, max]) => (min === max ? `${r2(min)}` : `${r2(min)}–${r2(max)}`);
+const FASES_NP = { aguda: 'aguda', estable: 'estabilidad', recuperacion: 'recuperación' };
+
+export function requerimientosNp({ peso, edad, fase }) {
+  const p = num(peso);
+  const e = num(edad);
+  if (p === null || p <= 0 || e === null || e < 0 || e > 18 || !FASES_NP[fase]) return null;
+
+  const filaEnergia = NUTRICION.energia.find((x) => e < x.maxEdad) || NUTRICION.energia.at(-1);
+  const filaAa = NUTRICION.aminoacidos.find((x) => e < x.maxEdad) || NUTRICION.aminoacidos.at(-1);
+  const filaLip = e < 1 ? NUTRICION.lipidos.lactante : NUTRICION.lipidos.nino;
+  const filaGlu = NUTRICION.glucosa.find((x) => p <= x.maxPeso) || NUTRICION.glucosa.at(-1);
+
+  const energia = filaEnergia[fase];
+  const aa = [filaAa.min, filaAa.max];
+  const lip = [filaLip.min, filaLip.max];
+  const glu = filaGlu[fase];
+  const gir = filaGlu.gir[fase];
+
+  const total = ([min, max]) => [r1(min * p), r1(max * p)];
+  const enTotal = total(energia);
+  const aaTotal = total(aa);
+  const lipTotal = total(lip);
+  const gluTotal = total(glu);
+  const valor = r1(((enTotal[0] + enTotal[1]) / 2));
+
+  const avisos = [];
+  if (enTotal[1] > NUTRICION.limites.energia) avisos.push(`energía > ${NUTRICION.limites.energia} kcal/día`);
+  if (aaTotal[1] > NUTRICION.limites.aminoacidos) avisos.push(`aminoácidos > ${NUTRICION.limites.aminoacidos} g/día`);
+  if (lipTotal[1] > NUTRICION.limites.lipidos) avisos.push(`lípidos > ${NUTRICION.limites.lipidos} g/día`);
+  if (gluTotal[1] > NUTRICION.limites.glucosa) avisos.push(`glucosa > ${NUTRICION.limites.glucosa} g/día`);
+
+  const texto = [
+    `Peso ${p} kg · ${filaEnergia.edad} · fase ${FASES_NP[fase]}`,
+    `energía ${rangoNum(energia)} kcal/kg/día → ${rangoNum(enTotal)} kcal/día`,
+    `aminoácidos ${rangoNum(aa)} g/kg/día (${filaAa.edad}) → ${rangoNum(aaTotal)} g/día`,
+    `lípidos ${rangoNum(lip)} g/kg/día (${filaLip.edad}; inicio ${rangoNum(NUTRICION.lipidos.inicio)} y progresión ${rangoNum(NUTRICION.lipidos.progresion)}) → ${rangoNum(lipTotal)} g/día`,
+    `glucosa ${rangoNum(glu)} g/kg/día (${filaGlu.etiqueta}) → ${rangoNum(gluTotal)} g/día · GIR ${rangoNum(gir)} mg/kg/min`,
+    avisos.length ? `Avisos: ${avisos.join('; ')}` : 'Sin avisos de techos diarios',
+  ].join(' · ');
+
+  return res(valor, 'kcal/día (medio)', texto, avisos.length ? 'alerta' : 'info');
+}
+
+export function electrolitosNp({ peso, grupoEdad }) {
+  const p = num(peso);
+  const fila = NUTRICION.electrolitos.find((x) => x.id === grupoEdad);
+  if (p === null || p <= 0 || !fila) return null;
+
+  const medio = ([min, max]) => ((min + max) / 2) * p;
+  const valor = r1(medio(fila.na));
+  const texto = [
+    `${fila.etiqueta} · peso ${p} kg`,
+    `Na ${rangoNum(fila.na)} mEq/kg/día → ${r1(medio(fila.na))} mEq/día`,
+    `Cl ${rangoNum(fila.cl)} mEq/kg/día → ${r1(medio(fila.cl))} mEq/día`,
+    `K ${rangoNum(fila.k)} mEq/kg/día → ${r1(medio(fila.k))} mEq/día`,
+    `Ca ${rangoNum(fila.caMeq)} mEq/kg/día (${rangoNum(fila.caMmol)} mmol/kg/día) → ${r1(medio(fila.caMeq))} mEq/día`,
+    `P ${rangoNum(fila.p)} mmol/kg/día → ${r1(medio(fila.p))} mmol/día`,
+    `Mg ${rangoNum(fila.mgMeq)} mEq/kg/día (${rangoNum(fila.mgMmol)} mmol/kg/día) → ${r1(medio(fila.mgMeq))} mEq/día`,
+    'Ajustar a iones séricos, pérdidas digestivas y fase clínica; vigilar la precipitación calcio-fósforo',
+  ].join(' · ');
+
+  return res(valor, 'mEq Na/día (medio)', texto, 'info');
+}
+
+export function mezclaNp({ peso, liquidos, calorias, proteinas, concAmino, lipidos, modalidad }) {
+  const p = num(peso);
+  const vol = num(liquidos);
+  const kcal = num(calorias);
+  const prot = num(proteinas);
+  const conc = num(concAmino);
+  if ([p, vol, kcal, prot, conc].some((v) => v === null)) return null;
+  if (p <= 0 || vol <= 0 || kcal <= 0 || prot <= 0 || conc <= 0 || conc > 50) return null;
+
+  let lip = 0;
+  if (lipidos !== undefined && lipidos !== null && String(lipidos).trim() !== '') {
+    lip = num(lipidos);
+    if (lip === null || lip < 0) return null;
+  }
+  const modo = modalidad === undefined || modalidad === null || modalidad === '' ? 'separada' : modalidad;
+  if (!['separada', 'ternaria'].includes(modo)) return null;
+
+  const aaVol = prot / (conc / 100);
+  if (aaVol >= vol) {
+    return res(null, '', `El volumen de aminoácidos (${r1(aaVol)} mL) no deja volumen para el resto de la mezcla (total ${vol} mL).`, 'alerta');
+  }
+
+  const protKcal = prot * NUTRICION.factores.kcalProteina;
+  if (protKcal >= kcal) {
+    return res(null, '', `Las calorías proteicas (${r1(protKcal)} kcal) igualan o superan la energía total (${r1(kcal)} kcal).`, 'alerta');
+  }
+
+  const lipKcal = lip * NUTRICION.factores.kcalLipido;
+  const lipVol = lip / 0.2; // emulsión al 20 %: 20 g/100 mL = 0,2 g/mL
+  let choKcal = kcal - protKcal;
+  if (modo === 'ternaria') choKcal -= lipKcal;
+  if (choKcal <= 0) {
+    return res(null, '', 'Tras descontar proteínas y lípidos no quedan calorías para los hidratos de carbono.', 'alerta');
+  }
+
+  const remVol = vol - aaVol - (modo === 'ternaria' ? lipVol : 0);
+  if (remVol <= 0) {
+    return res(null, '', `El volumen de aminoácidos y lípidos (${r1(aaVol + (modo === 'ternaria' ? lipVol : 0))} mL) no deja volumen para la dextrosa (total ${vol} mL).`, 'alerta');
+  }
+
+  const choG = choKcal / NUTRICION.factores.kcalCho;
+  const nG = prot / 6.25;
+  const choPctRest = (choG / remVol) * 100;
+  const choPctTotal = (choG / vol) * 100;
+  const osm = choPctTotal * NUTRICION.factores.osmGlucosaPct;
+  const gir = (choG / p / 1440) * 1000;
+  const noProtKcal = kcal - protKcal + (modo === 'separada' ? lipKcal : 0);
+  const ratio = noProtKcal / nG;
+
+  const avisos = [];
+  if (kcal > NUTRICION.limites.energia) avisos.push(`energía total > ${NUTRICION.limites.energia} kcal/día`);
+  if (prot > NUTRICION.limites.aminoacidos || prot / p > 3) avisos.push(`aminoácidos > ${NUTRICION.limites.aminoacidos} g/día o > 3 g/kg/día`);
+  if (lip > NUTRICION.limites.lipidos || lip / p > 4) avisos.push(`lípidos > ${NUTRICION.limites.lipidos} g/día o > 4 g/kg/día`);
+  if (choG > NUTRICION.limites.glucosa || choG / p > 24) avisos.push(`glucosa > ${NUTRICION.limites.glucosa} g/día o > 24 g/kg/día`);
+  if (gir > 10) avisos.push('GIR > 10 mg/kg/min: revisa peso y fase frente a la tabla 2.8');
+  if (osm > NUTRICION.factores.osmPeriferica) avisos.push(`osmolaridad glucídica > ${NUTRICION.factores.osmPeriferica} mOsm/L: valorar vía central`);
+
+  const ruta = osm > NUTRICION.factores.osmPeriferica
+    ? `supera el umbral periférico de ${NUTRICION.factores.osmPeriferica} mOsm/L; valorar vía central`
+    : `≤ ${NUTRICION.factores.osmPeriferica} mOsm/L: compatible con vía periférica por osmolaridad glucídica (valorar otros solutos)`;
+
+  const pasos = [
+    `Aminoácidos ${r1(prot)} g (${r1(prot / p)} g/kg/día) → N ${r1(nG)} g → solución ${r1(conc)} %: ${r1(aaVol)} mL · kcal proteicas ${r1(protKcal)} kcal`,
+    `Glucosa ${r1(choG)} g (${r1(choG / p)} g/kg/día; ${r1(choKcal)} kcal) · dextrosa ${r1(choPctRest)} % en ${r1(remVol)} mL restantes (${r1(choPctTotal)} % en la mezcla total) · osmolaridad estimada por glucosa ${r1(osm)} mOsm/L (${ruta}) · GIR ${r2(gir)} mg/kg/min`,
+    lip > 0
+      ? `Lípidos ${r1(lip)} g (${r1(lip / p)} g/kg/día; ${r1(lipKcal)} kcal) → emulsión 20 %: ${r1(lipVol)} mL (${modo === 'separada' ? 'vía separada: kcal y volumen adicionales fuera del total' : 'mezcla ternaria: incluidos en el volumen y la energía totales'})`
+      : 'Sin lípidos indicados (0 g/día)',
+    `Relación kcal no proteicas/g N: ${r1(ratio)} (informativa; individualizar)`,
+    avisos.length ? `Avisos: ${avisos.join('; ')}` : 'Sin avisos de límites',
+  ];
+
+  return res(r1(choG), 'g glucosa/día', pasos.join(' · '), avisos.length ? 'alerta' : 'info');
 }
 
 // ---------------------------------------------------------------- Diabetes tipo 1

@@ -57,6 +57,9 @@ test('los cortes de las tablas coinciden con los umbrales de las fórmulas', () 
     'capacidad-vesical': ['38', '30'],
     parkland: ['15', '20', '50'],
     npt: ['50–55', '10–15', '30–35', '150–200', '20–25'],
+    'requerimientos-np': ['2.250', '110', '80', '250'],
+    'electrolitos-np': ['2–3', '1–3', '1,6–3', '0,5–0,8'],
+    'mezcla-np': ['3,4', '55,5', '900', '110', '80', '250'],
   };
   for (const [id, valores] of Object.entries(cortes)) {
     const tabla = TABLAS_REFERENCIA[id];

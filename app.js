@@ -1,12 +1,12 @@
 import * as F from './formulas.js';
 import { REFERENCIAS, NOTAS_EVIDENCIA } from './referencias.js';
-import { montarEscaner } from './escaner.js?v=29';
-import { montarInicio, montarAjustes } from './inicio.js?v=29';
-import { montarNovedades } from './novedades.js?v=29';
-import { alternarFavorito, esFavorito, registrarReciente, guardarUltimo } from './almacenamiento.js?v=29';
-import { decidirGesto, debeCancelarPorVertical, decidirGestoPanelDer } from './gestos.js?v=29';
-import { TABLAS_REFERENCIA } from './valores.js?v=29';
-import { montarPanelDer } from './sidebar.js?v=29';
+import { montarEscaner } from './escaner.js?v=30';
+import { montarInicio, montarAjustes } from './inicio.js?v=30';
+import { montarNovedades } from './novedades.js?v=30';
+import { alternarFavorito, esFavorito, registrarReciente, guardarUltimo } from './almacenamiento.js?v=30';
+import { decidirGesto, debeCancelarPorVertical, decidirGestoPanelDer } from './gestos.js?v=30';
+import { TABLAS_REFERENCIA } from './valores.js?v=30';
+import { montarPanelDer } from './sidebar.js?v=30';
 
 /* ------------------------------------------------------------------ utilidades */
 
@@ -1420,9 +1420,74 @@ const GRUPOS = [
   },
   {
     id: 'nutricion',
-    titulo: 'Nutrición y diabetes',
-    icono: '🍎',
+    titulo: 'Nutrición',
+    icono: '🍼',
     items: [
+      {
+        id: 'requerimientos-np',
+        nombre: 'Requerimientos de NP por edad y fase',
+        formula: 'Energía (tabla 2.3) + aminoácidos (2.4) + lípidos (2.5) + glucosa (2.6 y 2.8) × peso; techos diarios',
+        campos: [
+          campoNum({ k: 'peso', label: 'Peso', unidad: 'kg', ph: '10' }),
+          campoNum({ k: 'edad', label: 'Edad', unidad: 'años', ph: '1' }),
+          campoSel({
+            k: 'fase',
+            label: 'Fase clínica',
+            opciones: [
+              { v: 'aguda', l: 'Fase aguda' },
+              { v: 'estable', l: 'Fase de estabilidad' },
+              { v: 'recuperacion', l: 'Fase de recuperación' },
+            ],
+          }),
+        ],
+        fn: (v) => F.requerimientosNp(v),
+        refs: ['nutricion-hospitalaria-vh-2022', 'npt-energia', 'npt-aminoacidos', 'npt-lipidos', 'npt-carbohidratos'],
+        nota: 'Rangos orientativos de la guía de Vall d’Hebron para paciente crítico y estable. La glucosa se agrupa por peso (28 días–10 kg, 11–30, 31–45 y > 45 kg) y el resto por edad; la fase aguda es la de soporte vital. No cubre prematuros ni recién nacidos de la unidad neonatal: usa su protocolo específico. Individualiza según calorimetría, enfermedad y tolerancia.',
+      },
+      {
+        id: 'electrolitos-np',
+        nombre: 'Electrolitos y minerales en NP',
+        formula: 'Na, Cl 2–3 mEq/kg/día · K 1–3 mEq/kg/día · Ca, P y Mg según edad (tablas 2.9 y 2.11) × peso',
+        campos: [
+          campoNum({ k: 'peso', label: 'Peso', unidad: 'kg', ph: '10' }),
+          campoSel({
+            k: 'grupoEdad',
+            label: 'Grupo de edad',
+            opciones: [
+              { v: '0-6m', l: 'Lactante < 6 meses' },
+              { v: '6-12m', l: 'Lactante 6–12 meses' },
+              { v: '1-18a', l: 'Niño/adolescente 1–18 años' },
+            ],
+          }),
+        ],
+        fn: (v) => F.electrolitosNp(v),
+        refs: ['nutricion-hospitalaria-vh-2022', 'npt-guias'],
+        nota: 'Resumen de las tablas 2.9 y 2.11. En lactantes mayores de un mes Na, Cl y K son 2–3, 2–3 y 1–3 mEq/kg/día; en el resto se aplican los mismos rangos y se individualizan en adolescentes. Ajusta siempre por iones séricos y pérdidas digestivas. El calcio y el fósforo pueden precipitar: valora glicerofosfato o vías separadas. En acidosis puede preferirse acetato.',
+      },
+      {
+        id: 'mezcla-np',
+        nombre: 'Mezcla de NP paso a paso',
+        formula: 'Aminoácidos → N = g/6,25 → volumen de la solución → kcal proteicas → glucosa = (kcal − proteicas)/3,4 → concentración y osmolaridad estimada · GIR',
+        campos: [
+          campoNum({ k: 'peso', label: 'Peso', unidad: 'kg', ph: '10' }),
+          campoNum({ k: 'liquidos', label: 'Volumen total de líquidos', unidad: 'mL/día', ph: '1100' }),
+          campoNum({ k: 'calorias', label: 'Energía total', unidad: 'kcal/día', ph: '400' }),
+          campoNum({ k: 'proteinas', label: 'Aminoácidos o proteínas', unidad: 'g/día', ph: '15' }),
+          campoNum({ k: 'concAmino', label: 'Concentración de aminoácidos', unidad: '% (g/100 mL)', ph: '10' }),
+          campoNum({ k: 'lipidos', label: 'Lípidos (opcional)', unidad: 'g/día', ph: '5' }),
+          campoSel({
+            k: 'modalidad',
+            label: 'Modalidad de lípidos',
+            opciones: [
+              { v: 'separada', l: 'Vía separada (como la nota)' },
+              { v: 'ternaria', l: 'Mezcla ternaria (incluidos en el total)' },
+            ],
+          }),
+        ],
+        fn: (v) => F.mezclaNp(v),
+        refs: ['nutricion-hospitalaria-vh-2022', 'npt-guias'],
+        nota: 'Sigue el orden de la nota de Nutrición Parenteral: proteínas → nitrógeno → volumen de aminoácidos → calorías proteicas → calorías no proteicas → glucosa → concentración → osmolaridad → lípidos. Corrige la aritmética del ejemplo de la nota (N = proteínas/6,25; la glucosa se calcula tras restar las kcal proteicas) y usa el umbral periférico de 900 mOsm/L de la guía. La osmolaridad mostrada solo estima la contribución de la glucosa (no incluye electrolitos ni otros solutos). Con lípidos por vía separada, sus kcal y volumen son adicionales al total introducido. Comprueba límites, vía y estabilidad con Farmacia; no es una prescripción.',
+      },
       {
         id: 'geb',
         nombre: 'Gasto energético basal (Schofield)',
@@ -1455,6 +1520,13 @@ const GRUPOS = [
         refs: ['npt-guias', 'npt-energia', 'npt-aminoacidos', 'npt-lipidos', 'npt-carbohidratos'],
         nota: 'Herramienta orientativa de distribución, no una prescripción. Los rangos de macronutrientes y las relaciones RCN/RCP deben individualizarse según edad, patología, tolerancia y las guías ESPGHAN/ESPEN/ESPR/CSPEN. Verifica osmolaridad, vía, electrolitos y volumen antes de prescribir. El ejemplo usa 55 % CHO, 15 % proteínas y 30 % lípidos.',
       },
+    ],
+  },
+  {
+    id: 'diabetes',
+    titulo: 'Diabetes',
+    icono: '🩸',
+    items: [
       {
         id: 'rgi',
         nombre: 'Razón glucosa/insulina (RGI)',
@@ -1930,7 +2002,8 @@ const INTROS = {
   cardiovascular: 'Soporte hemodinámico, PAM/PPC, intervalo QT y shock index ajustado por edad.',
   escalas: 'Escalas de gravedad clínica. Orientativas, no sustituyen el juicio clínico.',
   quemaduras: 'Superficie quemada y reposición de líquidos en pediatría. La extensión y la edad cambian la conducta.',
-  nutricion: 'Gasto energético, distribución de nutrición parenteral y ratios orientativos de insulina. Son herramientas de apoyo, no prescripciones.',
+  nutricion: 'Requerimientos, electrolitos y mezcla de nutrición parenteral pediátrica; gasto energético basal y distribución orientativa de NPT. Son herramientas de apoyo, no prescripciones.',
+  diabetes: 'Ratios orientativos de insulina en diabetes tipo 1. Individualiza con el equipo de diabetes.',
 };
 
 function renderFuentes(contenedor) {
@@ -2277,14 +2350,14 @@ function iniciar() {
       tituloBarra('Inicio clínico');
       marcarActivo('inicio');
       document.title = 'Inicio · CalcResp UCIP';
-      limpiarVista = montarInicio(main, { grupos: GRUPOS, mostrar: (destino) => mostrar(destino), version: '1.24' });
+      limpiarVista = montarInicio(main, { grupos: GRUPOS, mostrar: (destino) => mostrar(destino), version: '1.25' });
     } else if (id === 'novedades') {
       montarNovedades(main, { mostrar });
       tituloBarra('Novedades bibliográficas');
       marcarActivo('novedades');
       document.title = 'Novedades · CalcResp UCIP';
     } else if (id === 'ajustes') {
-      montarAjustes(main, { mostrar, version: '1.24', cache: 'calcresp-v29', total: porId.size });
+      montarAjustes(main, { mostrar, version: '1.25', cache: 'calcresp-v30', total: porId.size });
       tituloBarra('Ajustes y actualizaciones');
       marcarActivo('ajustes');
       document.title = 'Ajustes · CalcResp UCIP';

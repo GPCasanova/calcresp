@@ -37,8 +37,10 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
     document.dispatchEvent(new dom.window.Event('DOMContentLoaded'));
 
     const items = [...document.querySelectorAll('.menu-item')];
-    assert.equal(items.length, 88, 'el menú debe listar las 88 calculadoras');
-    assert.equal(document.querySelectorAll('.menu-seccion').length, 11, '10 grupos + Fuentes');
+    assert.equal(items.length, 91, 'el menú debe listar las 91 calculadoras');
+    assert.equal(document.querySelectorAll('.menu-seccion').length, 12, '11 grupos + Fuentes');
+    assert.match(document.querySelector('.menu-seccion[data-grupo="nutricion"]').textContent, /Nutrición/);
+    assert.match(document.querySelector('.menu-seccion[data-grupo="diabetes"]').textContent, /Diabetes/);
     assert.ok(document.querySelector('.menu-inicio'), 'debe existir Inicio en el menú');
     assert.ok(document.querySelector('.menu-ajustes'), 'debe existir Ajustes en el menú');
 
@@ -97,7 +99,7 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
     assert.ok(!drawer.classList.contains('abierto'));
     assert.ok(!document.body.classList.contains('sin-scroll'), 'el cierre del menú debe devolver el scroll');
 
-    // Cada calculadora se muestra sola: recorre las 88 y comprueba que hay 1 tarjeta.
+    // Cada calculadora se muestra sola: recorre las 91 y comprueba que hay 1 tarjeta.
     for (const b of items) {
       b.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
       assert.equal(document.querySelectorAll('.tarjeta').length, 1, `debe haber 1 tarjeta para ${b.dataset.item}`);
@@ -130,8 +132,8 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
     // Novedades y Ajustes montan sus vistas sin necesitar red en la prueba.
     document.querySelector('.menu-ajustes').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
     assert.ok(document.querySelector('.ajustes'), 'debe montarse Ajustes');
-    assert.match(document.querySelector('.ajustes').textContent, /v1\.24/);
-    assert.match(document.querySelector('.ajustes').textContent, /calcresp-v29/);
+    assert.match(document.querySelector('.ajustes').textContent, /v1\.25/);
+    assert.match(document.querySelector('.ajustes').textContent, /calcresp-v30/);
     document.querySelector('.menu-inicio').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
     const verTodas = [...document.querySelectorAll('.enlace-boton')].find((b) => /Ver todas/.test(b.textContent));
     assert.ok(verTodas, 'Inicio debe enlazar a Novedades');
@@ -141,7 +143,7 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
     // Fuentes no pinta tarjetas.
     document.querySelector('.menu-grupo-fuentes .menu-seccion').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
     assert.equal(document.querySelectorAll('.tarjeta').length, 0);
-    assert.equal(document.querySelectorAll('.lista-fuentes li').length, 122);
+    assert.equal(document.querySelectorAll('.lista-fuentes li').length, 123);
 
     // Cálculo real: IO con 15 / 60 / 70 => 12,9 moderado.
     document.querySelector('.menu-item[data-item="io"]').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
@@ -248,6 +250,27 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
     assert.match(cardLund.querySelector('.resultado').textContent, /7/);
     cardLund.querySelector('button.limpiar').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
     assert.equal(inputCabeza.value, '');
+
+    // Mezcla de nutrición parenteral: ejemplo de 10 kg, 1100 mL, 400 kcal y 15 g de aminoácidos.
+    document.querySelector('.menu-item[data-item="mezcla-np"]').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+    const cardMezcla = document.querySelector('.tarjeta');
+    assert.ok(cardMezcla.querySelector('details.valores-referencia'), 'mezcla NP debe mostrar valores de referencia');
+    const valorMezcla = (k, v) => {
+      const campo = cardMezcla.querySelector(`.campos [data-k="${k}"]`);
+      campo.value = v;
+      campo.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+    };
+    valorMezcla('peso', '10');
+    valorMezcla('liquidos', '1100');
+    valorMezcla('calorias', '400');
+    valorMezcla('proteinas', '15');
+    valorMezcla('concAmino', '10');
+    valorMezcla('lipidos', '5');
+    assert.match(cardMezcla.querySelector('.resultado').textContent, /100/);
+    assert.match(cardMezcla.querySelector('.resultado').textContent, /504\.5/);
+    assert.match(cardMezcla.querySelector('.resultado').textContent, /6\.94 mg\/kg\/min/);
+    cardMezcla.querySelector('button.limpiar').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+    assert.equal(cardMezcla.querySelector('.campos [data-k="peso"]').value, '');
 
     // Panel derecho de consulta rápida: fármacos, checklists y flujogramas.
     const panelDer = document.getElementById('panelDer');

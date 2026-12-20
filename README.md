@@ -16,7 +16,8 @@ Funciona sin conexión, sin dependencias externas y sin telemetría.
 | Cardiovascular | PAM, PPC, QTc (Bazett y Fridericia), VIS, SIPA |
 | Escalas | Tal modificada, Westley (crup), Silverman-Andersen, PRAM, GCS pediátrica, PELOD-2, Phoenix, pSOFA, FLACC, CAPD, WAT-1, Braden Q |
 | Quemaduras | Parkland pediátrico, superficie quemada (Lund-Browder) |
-| Nutrición y diabetes | Gasto energético basal (Schofield), distribución orientativa de NPT, RGI, factor de corrección, bolo prandial y bolo corrector de insulina |
+| Nutrición | Requerimientos de NP por edad y fase, electrolitos y minerales en NP, mezcla de NP paso a paso, gasto energético basal (Schofield) y distribución orientativa de NPT |
+| Diabetes | RGI, factor de corrección, bolo prandial y bolo corrector de insulina |
 | Inicio | Buscador, acciones rápidas, favoritos y recientes locales, novedades bibliográficas y guías rápidas |
 | Consulta rápida | Catálogo de 151 fármacos ordenados alfabéticamente con separadores por letra (preparación, dilución y administración; bolos por peso, perfusiones continuas, mL/h y concentración personalizada), 10 checklists clínicas y 18 flujogramas originales |
 | Fuentes | Bibliografía completa con PMID/DOI y libros con ISBN |
@@ -30,7 +31,7 @@ Cada cálculo muestra un chip de nivel de evidencia:
 ## Navegación
 
 - **Inicio clínico** es la pantalla por defecto: cabecera de marca, buscador por nombre, fórmula y tema (con botón de limpiar, recorrido con flechas y Enter), acciones rápidas (escanear, gasometría, mecánica, destete y catálogo), favoritos, recientes, vista previa de novedades y guías rápidas. Los estados vacíos y los controles táctiles de 44-48 px se adaptan a claro/oscuro.
-- Menú lateral (☰) con las 10 secciones de calculadoras desplegables, acceso directo a cada calculadora, Escanear, Fuentes y Ajustes. También se abre deslizando el dedo hacia la derecha sobre el contenido y se cierra deslizando hacia la izquierda dentro del menú o el fondo.
+- Menú lateral (☰) con las 11 secciones de calculadoras desplegables, acceso directo a cada calculadora, Escanear, Fuentes y Ajustes. También se abre deslizando el dedo hacia la derecha sobre el contenido y se cierra deslizando hacia la izquierda dentro del menú o el fondo.
 - **Consulta rápida** (botón de la cabecera) abre un panel derecho con tres pestañas: fármacos, checklists y flujogramas. Se abre deslizando hacia la izquierda desde la zona interior derecha de la pantalla y se cierra con el gesto inverso, el botón × o tocando fuera. Solo puede quedar abierto un panel a la vez; en tablet/escritorio el panel convive al lado del contenido.
   - **Fármacos**: busca por nombre, alias, indicación o presentación y calcula dosis en bolo por peso, velocidad de perfusión en mL/h (con dosis inversa opcional) y concentración personalizada. Incluye presentaciones, vía, máximo, advertencias, mezcla orientativa y fuentes.
   - **Checklists**: casillas con progreso y botón Limpiar, enlaces directos a calculadoras relacionadas, fuente, fecha de revisión y referencias. El estado nunca se guarda en `localStorage`.
@@ -130,6 +131,7 @@ flujogramas.js        flujogramas clínicos originales y validación
 almacenamiento.js     favoritos y recientes locales (solo identificadores)
 novedades.js          novedades curadas con caché offline
 formulas.js           funciones puras de cálculo (testeables)
+datos/nutricion.js    tablas propias de requerimientos y límites de nutrición parenteral
 valores.js            tablas de valores de referencia por calculadora
 referencias.js        bibliografía con PMID/DOI o ISBN y nivel de evidencia
 datos/                novedades curadas, fármacos por categoría y flujogramas

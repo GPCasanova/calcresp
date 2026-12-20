@@ -347,3 +347,81 @@ test('Fase 3: nutrición y ratios de insulina', () => {
   assert.equal(F.boloInsulinaCorrector({ glucosaActual: 110, glucosaMeta: 120, factorCorreccion: 48.7 }).valor, 0);
   assert.equal(F.boloInsulinaCorrector({ glucosaActual: 187, glucosaMeta: 120, factorCorreccion: 0 }), null);
 });
+
+test('Fase 3b: requerimientos, electrolitos y mezcla de nutrición parenteral', () => {
+  const req = F.requerimientosNp({ peso: 10, edad: 1, fase: 'aguda' });
+  assert.equal(req.valor, 425);
+  assert.equal(req.nivel, 'info');
+  assert.match(req.texto, /400–450 kcal\/día/);
+  assert.match(req.texto, /aminoácidos 1–2\.5 g\/kg\/día/);
+  assert.match(req.texto, /10–25 g\/día/);
+  assert.match(req.texto, /lípidos 2–3 g\/kg\/día/);
+  assert.match(req.texto, /glucosa 3–6 g\/kg\/día/);
+  assert.match(req.texto, /GIR 2–4 mg\/kg\/min/);
+  assert.match(F.requerimientosNp({ peso: 3, edad: 0, fase: 'aguda' }).texto, /Recién nacido a término/);
+  const reqAlerta = F.requerimientosNp({ peso: 60, edad: 15, fase: 'recuperacion' });
+  assert.equal(reqAlerta.valor, 2550);
+  assert.equal(reqAlerta.nivel, 'alerta');
+  assert.match(reqAlerta.texto, /energía > 2250 kcal\/día/);
+  assert.match(reqAlerta.texto, /aminoácidos > 110 g\/día/);
+  assert.match(reqAlerta.texto, /lípidos > 80 g\/día/);
+  assert.match(reqAlerta.texto, /glucosa > 250 g\/día/);
+  assert.equal(F.requerimientosNp({ peso: 0, edad: 1, fase: 'aguda' }), null);
+  assert.equal(F.requerimientosNp({ peso: 10, edad: 19, fase: 'aguda' }), null);
+  assert.equal(F.requerimientosNp({ peso: 10, edad: 1, fase: 'otra' }), null);
+
+  const elec = F.electrolitosNp({ peso: 10, grupoEdad: '6-12m' });
+  assert.equal(elec.valor, 25);
+  assert.match(elec.texto, /Ca 1 mEq\/kg\/día \(0\.5 mmol\/kg\/día\)/);
+  assert.match(elec.texto, /P 0\.5 mmol\/kg\/día → 5 mmol\/día/);
+  assert.match(elec.texto, /Mg 0\.3 mEq\/kg\/día/);
+  const elecLactante = F.electrolitosNp({ peso: 5, grupoEdad: '0-6m' });
+  assert.equal(elecLactante.valor, 12.5);
+  assert.match(elecLactante.texto, /Ca 1\.6–3 mEq\/kg\/día/);
+  assert.equal(F.electrolitosNp({ peso: 5, grupoEdad: 'otro' }), null);
+  assert.equal(F.electrolitosNp({ peso: 0, grupoEdad: '0-6m' }), null);
+
+  // Ejemplo de la nota corregido: 10 kg, 1100 mL, 400 kcal y 15 g de aminoácidos.
+  const sep = F.mezclaNp({ peso: 10, liquidos: 1100, calorias: 400, proteinas: 15, concAmino: 10, lipidos: 5, modalidad: 'separada' });
+  assert.equal(sep.valor, 100);
+  assert.equal(sep.nivel, 'info');
+  assert.match(sep.texto, /N 2\.4 g/);
+  assert.match(sep.texto, /solución 10 %: 150 mL/);
+  assert.match(sep.texto, /kcal proteicas 60 kcal/);
+  assert.match(sep.texto, /dextrosa 10\.5 % en 950 mL restantes \(9\.1 % en la mezcla total\)/);
+  assert.match(sep.texto, /504\.5 mOsm\/L/);
+  assert.match(sep.texto, /GIR 6\.94 mg\/kg\/min/);
+  assert.match(sep.texto, /Relación kcal no proteicas\/g N: 162\.5/);
+  assert.match(sep.texto, /vía separada/);
+  assert.match(sep.texto, /Sin avisos de límites/);
+
+  const tern = F.mezclaNp({ peso: 10, liquidos: 1100, calorias: 400, proteinas: 15, concAmino: 10, lipidos: 5, modalidad: 'ternaria' });
+  assert.equal(tern.valor, 85.3);
+  assert.match(tern.texto, /290 kcal/);
+  assert.match(tern.texto, /925 mL restantes/);
+  assert.match(tern.texto, /7\.8 % en la mezcla total/);
+  assert.match(tern.texto, /141\.7/);
+  assert.match(tern.texto, /mezcla ternaria/);
+
+  const osmAlta = F.mezclaNp({ peso: 5, liquidos: 500, calorias: 500, proteinas: 5, concAmino: 10, lipidos: 0, modalidad: 'separada' });
+  assert.equal(osmAlta.valor, 141.2);
+  assert.equal(osmAlta.nivel, 'alerta');
+  assert.match(osmAlta.texto, /osmolaridad estimada por glucosa 1567\.1 mOsm\/L/);
+  assert.match(osmAlta.texto, /valorar vía central/);
+
+  const sinLipidos = F.mezclaNp({ peso: 10, liquidos: 1100, calorias: 400, proteinas: 15, concAmino: 10, lipidos: '', modalidad: 'separada' });
+  assert.equal(sinLipidos.valor, 100);
+  assert.match(sinLipidos.texto, /Sin lípidos indicados/);
+
+  // Volumen insuficiente o energía que no cubre las proteínas: aviso, no resultado.
+  const pocoVolumen = F.mezclaNp({ peso: 10, liquidos: 100, calorias: 400, proteinas: 15, concAmino: 10 });
+  assert.equal(pocoVolumen.valor, null);
+  assert.equal(pocoVolumen.nivel, 'alerta');
+  assert.match(pocoVolumen.texto, /no deja volumen/);
+  const pocaEnergia = F.mezclaNp({ peso: 10, liquidos: 1100, calorias: 50, proteinas: 15, concAmino: 10 });
+  assert.equal(pocaEnergia.valor, null);
+  assert.equal(pocaEnergia.nivel, 'alerta');
+  assert.equal(F.mezclaNp({ peso: 0, liquidos: 1100, calorias: 400, proteinas: 15, concAmino: 10 }), null);
+  assert.equal(F.mezclaNp({ peso: 10, liquidos: 1100, calorias: 400, proteinas: 15, concAmino: 0 }), null);
+  assert.equal(F.mezclaNp({ peso: 10, liquidos: 1100, calorias: 400, proteinas: 15, concAmino: 10, modalidad: 'otra' }), null);
+});
