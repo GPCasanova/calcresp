@@ -1,12 +1,12 @@
-import * as F from './formulas.js?v=32';
-import { REFERENCIAS, NOTAS_EVIDENCIA } from './referencias.js?v=32';
-import { montarEscaner } from './escaner.js?v=32';
-import { montarInicio, montarAjustes } from './inicio.js?v=32';
-import { montarNovedades } from './novedades.js?v=32';
-import { alternarFavorito, esFavorito, registrarReciente, guardarUltimo } from './almacenamiento.js?v=32';
-import { decidirGesto, debeCancelarPorVertical, decidirGestoPanelDer } from './gestos.js?v=32';
-import { TABLAS_REFERENCIA } from './valores.js?v=32';
-import { montarPanelDer } from './sidebar.js?v=32';
+import * as F from './formulas.js?v=33';
+import { REFERENCIAS, NOTAS_EVIDENCIA } from './referencias.js?v=33';
+import { montarEscaner } from './escaner.js?v=33';
+import { montarInicio, montarAjustes } from './inicio.js?v=33';
+import { montarNovedades } from './novedades.js?v=33';
+import { alternarFavorito, esFavorito, registrarReciente, guardarUltimo } from './almacenamiento.js?v=33';
+import { decidirGesto, debeCancelarPorVertical, decidirGestoPanelDer } from './gestos.js?v=33';
+import { TABLAS_REFERENCIA } from './valores.js?v=33';
+import { montarPanelDer } from './sidebar.js?v=33';
 
 /* ------------------------------------------------------------------ utilidades */
 
@@ -1491,7 +1491,7 @@ const GRUPOS = [
       {
         id: 'proteinas-np',
         nombre: 'Proteínas: aporte y velocidad de infusión',
-        formula: 'g/día = peso × g/kg/día · volumen (mL) = g / (concentración / 100) · kcal = g × 4 · mL/h = volumen / horas',
+        formula: 'g/día = peso × g/kg/día · volumen (mL) = g / (concentración / 100) · kcal = g × 4 · mL/h = volumen / horas · g/kg/h = dosis / horas',
         campos: [
           campoNum({ k: 'peso', label: 'Peso', unidad: 'kg', ph: '10' }),
           campoNum({ k: 'dosis', label: 'Aporte de aminoácidos', unidad: 'g/kg/día', ph: '2' }),
@@ -1508,7 +1508,7 @@ const GRUPOS = [
         ],
         fn: (v) => F.proteinasNp(v),
         refs: ['nutricion-hospitalaria-vh-2022', 'npt-aminoacidos', 'npt-energia'],
-        nota: 'Calcula gramos, volumen de la solución de aminoácidos, kcal y velocidad de infusión. Si dejas las horas vacías se asumen 24 h. Techo orientativo: 3 g/kg/día o 110 g/día (tabla 2.4); en paciente crítico individualiza el aporte y vigila urea, osmolaridad y tolerancia. Verifica acceso venoso, compatibilidad y estabilidad con Farmacia; no es una prescripción.',
+        nota: 'Calcula gramos, volumen de la solución de aminoácidos, kcal, mL/h y dosis por hora (g/kg/h). Si dejas las horas vacías se asumen 24 h. La dosis por hora = dosis diaria / horas; si partes de una velocidad en g/kg/h, las horas = dosis diaria / velocidad. Techo orientativo: 3 g/kg/día o 110 g/día (tabla 2.4); en paciente crítico individualiza el aporte y vigila urea, osmolaridad y tolerancia. Verifica acceso venoso, compatibilidad y estabilidad con Farmacia; no es una prescripción.',
       },
       {
         id: 'lipidos-np',
@@ -1529,12 +1529,12 @@ const GRUPOS = [
         ],
         fn: (v) => F.lipidosNp(v),
         refs: ['nutricion-hospitalaria-vh-2022', 'npt-lipidos', 'npt-energia'],
-        nota: 'Calcula gramos, volumen de la emulsión, kcal, mL/h y g/kg/h. Si dejas las horas vacías se asumen 24 h. La emulsión al 20 % aporta 0,2 g/mL y se estima 10 kcal/g. Techo orientativo: 4 g/kg/día u 80 g/día (tabla 2.5), con inicio y progresión graduales (0,5–1 g/kg/día). No administres bolos; verifica filtros, compatibilidad y triglicéridos. No es una prescripción.',
+        nota: 'Calcula gramos, volumen de la emulsión, kcal, mL/h y dosis por hora (g/kg/h). Si dejas las horas vacías se asumen 24 h. La dosis por hora = dosis diaria / horas; si partes de una velocidad en g/kg/h, las horas = dosis diaria / velocidad. La emulsión al 20 % aporta 0,2 g/mL y se estima 10 kcal/g. Techo orientativo: 4 g/kg/día u 80 g/día (tabla 2.5), con inicio y progresión graduales (0,5–1 g/kg/día). No administres bolos; verifica filtros, compatibilidad y triglicéridos. No es una prescripción.',
       },
       {
         id: 'carbohidratos-np',
         nombre: 'Carbohidratos: aporte, GIR y velocidad',
-        formula: 'g/día = peso × g/kg/día · volumen (mL) = g / (dextrosa / 100) · kcal = g × 3,4 · GIR = g / peso / 1440 × 1000 · mL/h = volumen / horas',
+        formula: 'g/día = peso × g/kg/día · volumen (mL) = g / (dextrosa / 100) · kcal = g × 3,4 · GIR = g / peso / 1440 × 1000 · mL/h = volumen / horas · g/kg/h = dosis / horas',
         campos: [
           campoNum({ k: 'peso', label: 'Peso', unidad: 'kg', ph: '10' }),
           campoNum({ k: 'dosis', label: 'Aporte de glucosa', unidad: 'g/kg/día', ph: '8' }),
@@ -1554,7 +1554,7 @@ const GRUPOS = [
         ],
         fn: (v) => F.carbohidratosNp(v),
         refs: ['nutricion-hospitalaria-vh-2022', 'npt-carbohidratos', 'npt-guias'],
-        nota: 'Calcula gramos, volumen de dextrosa, kcal, GIR, mL/h y osmolaridad glucídica estimada. Si dejas las horas vacías se asumen 24 h. Techo orientativo: 24 g/kg/día o 250 g/día (tabla 2.6); un GIR > 10 mg/kg/min obliga a revisar peso y fase (tabla 2.8). La osmolaridad estimada (55,5 mOsm/L por 1 g/100 mL) solo refleja la glucosa; por encima de 900 mOsm/L se aconseja valorar vía central. Individualiza y verifica con Farmacia; no es una prescripción.',
+        nota: 'Calcula gramos, volumen de dextrosa, kcal, GIR, mL/h, dosis por hora (g/kg/h) y osmolaridad glucídica estimada. Si dejas las horas vacías se asumen 24 h. La dosis por hora = dosis diaria / horas; si partes de una velocidad en g/kg/h, las horas = dosis diaria / velocidad. Techo orientativo: 24 g/kg/día o 250 g/día (tabla 2.6); un GIR > 10 mg/kg/min obliga a revisar peso y fase (tabla 2.8). La osmolaridad estimada (55,5 mOsm/L por 1 g/100 mL) solo refleja la glucosa; por encima de 900 mOsm/L se aconseja valorar vía central. Individualiza y verifica con Farmacia; no es una prescripción.',
       },
       {
         id: 'geb',
@@ -2491,14 +2491,14 @@ function iniciar() {
       tituloBarra('Inicio clínico');
       marcarActivo('inicio');
       document.title = 'Inicio · CalcResp UCIP';
-      limpiarVista = montarInicio(main, { grupos: GRUPOS, mostrar: (destino) => mostrar(destino), version: '1.27' });
+      limpiarVista = montarInicio(main, { grupos: GRUPOS, mostrar: (destino) => mostrar(destino), version: '1.28' });
     } else if (id === 'novedades') {
       montarNovedades(main, { mostrar });
       tituloBarra('Novedades bibliográficas');
       marcarActivo('novedades');
       document.title = 'Novedades · CalcResp UCIP';
     } else if (id === 'ajustes') {
-      montarAjustes(main, { mostrar, version: '1.27', cache: 'calcresp-v32', total: porId.size });
+      montarAjustes(main, { mostrar, version: '1.28', cache: 'calcresp-v33', total: porId.size });
       tituloBarra('Ajustes y actualizaciones');
       marcarActivo('ajustes');
       document.title = 'Ajustes · CalcResp UCIP';

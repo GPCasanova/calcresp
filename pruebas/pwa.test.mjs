@@ -57,18 +57,18 @@ test('PWA preparada para Android 17: edge-to-edge, safe-area y gesto de volver',
 
   // Inicio por defecto, versión y precache de los módulos nuevos.
   assert.match(manifest.start_url, /#\/inicio$/);
-  assert.match(html, /v1\.27/);
-  assert.match(sw, /const CACHE = 'calcresp-v32'/);
-  assert.match(sw, /const V = '32'/);
+  assert.match(html, /v1.28/);
+  assert.match(sw, /const CACHE = 'calcresp-v33'/);
+  assert.match(sw, /const V = '33'/);
 
   // Los módulos que cambian con la app deben llevar la misma versión que app.js.
   // Si formulas.js queda sin ?v=, un service worker antiguo puede servir la copia
   // previa y la app nueva ve funciones inexistentes ("Completa los datos").
-  assert.match(leer('app.js'), /from '\.\/formulas\.js\?v=32'/);
-  assert.match(leer('app.js'), /from '\.\/referencias\.js\?v=32'/);
-  assert.match(leer('motor.js'), /from '\.\/formulas\.js\?v=32'/);
-  assert.match(leer('sidebar.js'), /from '\.\/referencias\.js\?v=32'/);
-  assert.match(leer('formulas.js'), /from '\.\/datos\/nutricion\.js\?v=32'/);
+  assert.match(leer('app.js'), /from '\.\/formulas\.js\?v=33'/);
+  assert.match(leer('app.js'), /from '\.\/referencias\.js\?v=33'/);
+  assert.match(leer('motor.js'), /from '\.\/formulas\.js\?v=33'/);
+  assert.match(leer('sidebar.js'), /from '\.\/referencias\.js\?v=33'/);
+  assert.match(leer('formulas.js'), /from '\.\/datos\/nutricion\.js\?v=33'/);
   assert.ok(sw.includes('`./formulas.js?v=${V}`'));
   assert.ok(sw.includes('`./datos/nutricion.js?v=${V}`'));
   assert.ok(sw.includes('`./farmacos-datos.js?v=${V}`'));
