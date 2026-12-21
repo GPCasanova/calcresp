@@ -2,7 +2,7 @@
 // Funciones puras: reciben números y devuelven un resultado
 // { valor, unidad, texto, nivel } o null si la entrada no es válida.
 // Sin dependencias externas: se puede importar desde la app y desde las pruebas.
-import { NUTRICION } from './datos/nutricion.js?v=33';
+import { NUTRICION } from './datos/nutricion.js?v=34';
 
 const num = (v) => {
   if (v === '' || v === null || v === undefined) return null;
@@ -1518,6 +1518,8 @@ export function proteinasNp({ peso, dosis, concentracion, horas }) {
   const kcal = g * NUTRICION.factores.kcalProteina;
   const mlH = vol / h;
   const gKgH = d / h;
+  const mgKgH = gKgH * 1000;
+  const mgKgMin = mgKgH / 60;
   const avisos = [];
   if (d > 3 || g > NUTRICION.limites.aminoacidos) avisos.push(`aminoácidos > ${NUTRICION.limites.aminoacidos} g/día o > 3 g/kg/día`);
 
@@ -1526,7 +1528,7 @@ export function proteinasNp({ peso, dosis, concentracion, horas }) {
     `Aminoácidos: ${p} kg × ${r2(d)} g/kg/día = ${r2(g)} g/día`,
     `Volumen de solución ${r1(c)} %: ${r2(g)} / ${r2(c / 100)} = ${r1(vol)} mL/día`,
     `Energía proteica: ${r2(g)} × ${NUTRICION.factores.kcalProteina} = ${r1(kcal)} kcal/día`,
-    `Dosis por hora: ${r2(d)} g/kg/día / ${r2(h)} h = ${r3(gKgH)} g/kg/h (horas = dosis diaria / dosis por hora)`,
+    `Dosis por hora: ${r2(d)} g/kg/día / ${r2(h)} h = ${r3(gKgH)} g/kg/h = ${r1(mgKgH)} mg/kg/h = ${r2(mgKgMin)} mg/kg/min (horas = dosis diaria / dosis por hora)`,
     `Velocidad de infusión en ${r2(h)} h: ${r1(vol)} mL / ${r2(h)} h = ${r1(mlH)} mL/h`,
   ];
   const filas = [
@@ -1534,14 +1536,15 @@ export function proteinasNp({ peso, dosis, concentracion, horas }) {
     { etiqueta: `Solución ${r1(c)} %`, valor: r1(vol), unidad: 'mL/día' },
     { etiqueta: 'Energía proteica', valor: r1(kcal), unidad: 'kcal/día' },
     { etiqueta: 'Velocidad de infusión', valor: r1(mlH), unidad: 'mL/h' },
-    { etiqueta: 'Dosis por hora', valor: r3(gKgH), unidad: 'g/kg/h' },
+    { etiqueta: 'Dosis por hora', valor: `${r3(gKgH)} g/kg/h`, unidad: `= ${r1(mgKgH)} mg/kg/h` },
+    { etiqueta: 'Dosis por minuto', valor: r2(mgKgMin), unidad: 'mg/kg/min' },
   ];
   const texto = [
     resumen,
     `${r2(g)} g/día de aminoácidos`,
     `solución ${r1(c)} %: ${r1(vol)} mL/día`,
     `${r1(kcal)} kcal/día`,
-    `${r1(mlH)} mL/h · ${r3(gKgH)} g/kg/h en ${r2(h)} h`,
+    `${r1(mlH)} mL/h · ${r3(gKgH)} g/kg/h (${r1(mgKgH)} mg/kg/h · ${r2(mgKgMin)} mg/kg/min) en ${r2(h)} h`,
     avisos.length ? `Avisos: ${avisos.join('; ')}` : 'Sin avisos de límites',
   ].join(' · ');
 
@@ -1560,6 +1563,8 @@ export function lipidosNp({ peso, dosis, concentracion, horas }) {
   const kcal = g * NUTRICION.factores.kcalLipido;
   const mlH = vol / h;
   const gKgH = d / h;
+  const mgKgH = gKgH * 1000;
+  const mgKgMin = mgKgH / 60;
   const avisos = [];
   if (d > 4 || g > NUTRICION.limites.lipidos) avisos.push(`lípidos > ${NUTRICION.limites.lipidos} g/día o > 4 g/kg/día`);
 
@@ -1568,7 +1573,7 @@ export function lipidosNp({ peso, dosis, concentracion, horas }) {
     `Lípidos: ${p} kg × ${r2(d)} g/kg/día = ${r2(g)} g/día`,
     `Volumen de emulsión ${r1(c)} %: ${r2(g)} / ${r2(c / 100)} = ${r1(vol)} mL/día`,
     `Energía: ${r2(g)} × ${NUTRICION.factores.kcalLipido} = ${r1(kcal)} kcal/día`,
-    `Dosis por hora: ${r2(d)} g/kg/día / ${r2(h)} h = ${r3(gKgH)} g/kg/h (horas = dosis diaria / dosis por hora)`,
+    `Dosis por hora: ${r2(d)} g/kg/día / ${r2(h)} h = ${r3(gKgH)} g/kg/h = ${r1(mgKgH)} mg/kg/h = ${r2(mgKgMin)} mg/kg/min (horas = dosis diaria / dosis por hora)`,
     `Velocidad de infusión en ${r2(h)} h: ${r1(vol)} mL / ${r2(h)} h = ${r1(mlH)} mL/h`,
   ];
   const filas = [
@@ -1576,14 +1581,15 @@ export function lipidosNp({ peso, dosis, concentracion, horas }) {
     { etiqueta: `Emulsión ${r1(c)} %`, valor: r1(vol), unidad: 'mL/día' },
     { etiqueta: 'Energía', valor: r1(kcal), unidad: 'kcal/día' },
     { etiqueta: 'Velocidad de infusión', valor: r1(mlH), unidad: 'mL/h' },
-    { etiqueta: 'Dosis por hora', valor: r3(gKgH), unidad: 'g/kg/h' },
+    { etiqueta: 'Dosis por hora', valor: `${r3(gKgH)} g/kg/h`, unidad: `= ${r1(mgKgH)} mg/kg/h` },
+    { etiqueta: 'Dosis por minuto', valor: r2(mgKgMin), unidad: 'mg/kg/min' },
   ];
   const texto = [
     resumen,
     `${r2(g)} g/día de lípidos`,
     `emulsión ${r1(c)} %: ${r1(vol)} mL/día`,
     `${r1(kcal)} kcal/día`,
-    `${r1(mlH)} mL/h · ${r3(gKgH)} g/kg/h en ${r2(h)} h`,
+    `${r1(mlH)} mL/h · ${r3(gKgH)} g/kg/h (${r1(mgKgH)} mg/kg/h · ${r2(mgKgMin)} mg/kg/min) en ${r2(h)} h`,
     avisos.length ? `Avisos: ${avisos.join('; ')}` : 'Sin avisos de límites',
   ].join(' · ');
 
@@ -1604,6 +1610,8 @@ export function carbohidratosNp({ peso, dosis, concentracion, horas }) {
   const osm = c * NUTRICION.factores.osmGlucosaPct;
   const mlH = vol / h;
   const gKgH = d / h;
+  const mgKgH = gKgH * 1000;
+  const mgKgMin = mgKgH / 60;
   const avisos = [];
   if (d > 24 || g > NUTRICION.limites.glucosa) avisos.push(`glucosa > ${NUTRICION.limites.glucosa} g/día o > 24 g/kg/día`);
   if (gir > 10) avisos.push('GIR > 10 mg/kg/min: revisa peso y fase frente a la tabla 2.8');
@@ -1615,7 +1623,7 @@ export function carbohidratosNp({ peso, dosis, concentracion, horas }) {
     `Volumen de dextrosa ${r1(c)} %: ${r2(g)} / ${r2(c / 100)} = ${r1(vol)} mL/día`,
     `Energía: ${r2(g)} × ${NUTRICION.factores.kcalCho} = ${r1(kcal)} kcal/día`,
     `GIR: ${r2(g)} g/día / ${p} kg / 1440 min × 1000 = ${r2(gir)} mg/kg/min`,
-    `Dosis por hora: ${r2(d)} g/kg/día / ${r2(h)} h = ${r3(gKgH)} g/kg/h (horas = dosis diaria / dosis por hora)`,
+    `Dosis por hora: ${r2(d)} g/kg/día / ${r2(h)} h = ${r3(gKgH)} g/kg/h = ${r1(mgKgH)} mg/kg/h = ${r2(mgKgMin)} mg/kg/min (horas = dosis diaria / dosis por hora)`,
     `Velocidad de infusión en ${r2(h)} h: ${r1(vol)} mL / ${r2(h)} h = ${r1(mlH)} mL/h · osmolaridad glucídica estimada ${r1(osm)} mOsm/L`,
   ];
   const filas = [
@@ -1624,7 +1632,7 @@ export function carbohidratosNp({ peso, dosis, concentracion, horas }) {
     { etiqueta: 'Energía', valor: r1(kcal), unidad: 'kcal/día' },
     { etiqueta: 'GIR', valor: r2(gir), unidad: 'mg/kg/min' },
     { etiqueta: 'Velocidad de infusión', valor: r1(mlH), unidad: 'mL/h' },
-    { etiqueta: 'Dosis por hora', valor: r3(gKgH), unidad: 'g/kg/h' },
+    { etiqueta: 'Dosis por hora', valor: `${r3(gKgH)} g/kg/h`, unidad: `= ${r1(mgKgH)} mg/kg/h` },
   ];
   const texto = [
     resumen,
@@ -1632,7 +1640,7 @@ export function carbohidratosNp({ peso, dosis, concentracion, horas }) {
     `dextrosa ${r1(c)} %: ${r1(vol)} mL/día`,
     `${r1(kcal)} kcal/día`,
     `GIR ${r2(gir)} mg/kg/min`,
-    `${r1(mlH)} mL/h · ${r3(gKgH)} g/kg/h en ${r2(h)} h`,
+    `${r1(mlH)} mL/h · ${r3(gKgH)} g/kg/h (${r1(mgKgH)} mg/kg/h · ${r2(mgKgMin)} mg/kg/min) en ${r2(h)} h`,
     `osmolaridad glucídica estimada ${r1(osm)} mOsm/L`,
     avisos.length ? `Avisos: ${avisos.join('; ')}` : 'Sin avisos de límites',
   ].join(' · ');

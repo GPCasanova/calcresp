@@ -1,5 +1,5 @@
-const CACHE = 'calcresp-v33';
-const V = '33';
+const CACHE = 'calcresp-v34';
+const V = '34';
 const NUCLEO = [
   './',
   './index.html',

@@ -132,8 +132,8 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
     // Novedades y Ajustes montan sus vistas sin necesitar red en la prueba.
     document.querySelector('.menu-ajustes').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
     assert.ok(document.querySelector('.ajustes'), 'debe montarse Ajustes');
-    assert.match(document.querySelector('.ajustes').textContent, /v1.28/);
-    assert.match(document.querySelector('.ajustes').textContent, /calcresp-v33/);
+    assert.match(document.querySelector('.ajustes').textContent, /v1\.29/);
+    assert.match(document.querySelector('.ajustes').textContent, /calcresp-v34/);
     document.querySelector('.menu-inicio').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
     const verTodas = [...document.querySelectorAll('.enlace-boton')].find((b) => /Ver todas/.test(b.textContent));
     assert.ok(verTodas, 'Inicio debe enlazar a Novedades');
@@ -293,12 +293,16 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
     assert.match(cardProt.querySelector('.resultado').textContent, /20 g\/día/);
     assert.match(cardProt.querySelector('.resultado').textContent, /8\.3 mL\/h/);
     assert.match(cardProt.querySelector('.resultado').textContent, /0\.083 g\/kg\/h/);
+    assert.match(cardProt.querySelector('.resultado').textContent, /83\.3 mg\/kg\/h/);
+    assert.match(cardProt.querySelector('.resultado').textContent, /1\.39 mg\/kg\/min/);
     rellenar(cardProt, { horas: '12' });
     assert.match(cardProt.querySelector('.resultado').textContent, /200 mL\/día/);
     assert.match(cardProt.querySelector('.resultado').textContent, /16\.7 mL\/h/);
     assert.match(cardProt.querySelector('.resultado').textContent, /0\.167 g\/kg\/h/);
+    assert.match(cardProt.querySelector('.resultado').textContent, /166\.7 mg\/kg\/h/);
+    assert.match(cardProt.querySelector('.resultado').textContent, /2\.78 mg\/kg\/min/);
     assert.ok(cardProt.querySelector('.resultado.estructurado'));
-    assert.equal(cardProt.querySelectorAll('.resultado-fila').length, 5);
+    assert.equal(cardProt.querySelectorAll('.resultado-fila').length, 6);
     assert.match(cardProt.querySelector('details.resultado-desglose').textContent, /horas = dosis diaria \/ dosis por hora/);
     rellenar(cardProt, { peso: '40', dosis: '3' });
     assert.match(cardProt.querySelector('.resultado').className, /alerta/);
@@ -314,7 +318,9 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
     assert.match(cardLip.querySelector('.resultado').textContent, /150 mL\/día/);
     assert.match(cardLip.querySelector('.resultado').textContent, /6\.3 mL\/h/);
     assert.match(cardLip.querySelector('.resultado').textContent, /0\.125 g\/kg\/h/);
-    assert.equal(cardLip.querySelectorAll('.resultado-fila').length, 5);
+    assert.match(cardLip.querySelector('.resultado').textContent, /125 mg\/kg\/h/);
+    assert.match(cardLip.querySelector('.resultado').textContent, /2\.08 mg\/kg\/min/);
+    assert.equal(cardLip.querySelectorAll('.resultado-fila').length, 6);
 
     // Carbohidratos: 10 kg × 8 g/kg/día = 80 g; dextrosa 10 % = 800 mL; GIR 5,56; 33,3 mL/h.
     document.querySelector('.menu-item[data-item="carbohidratos-np"]').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
@@ -326,6 +332,8 @@ test('la app renderiza una calculadora a la vez desde el menú lateral', { skip:
     assert.match(cardCho.querySelector('.resultado').textContent, /5\.56 mg\/kg\/min/);
     assert.match(cardCho.querySelector('.resultado').textContent, /33\.3 mL\/h/);
     assert.match(cardCho.querySelector('.resultado').textContent, /0\.333 g\/kg\/h/);
+    assert.match(cardCho.querySelector('.resultado').textContent, /333\.3 mg\/kg\/h/);
+    assert.match(cardCho.querySelector('.resultado').textContent, /5\.56 mg\/kg\/min/);
     assert.equal(cardCho.querySelectorAll('.resultado-fila').length, 6);
     assert.match(cardCho.querySelector('details.resultado-desglose').textContent, /Dosis por hora/);
     rellenar(cardCho, { dosis: '15' });

@@ -432,23 +432,27 @@ test('Fase 4: proteínas, lípidos y carbohidratos individuales con velocidad de
   assert.equal(prot.valor, 20);
   assert.equal(prot.unidad, 'g/día');
   assert.equal(prot.nivel, 'info');
-  assert.equal(prot.filas.length, 5);
+  assert.equal(prot.filas.length, 6);
   assert.equal(prot.pasos.length, 5);
   assert.equal(prot.avisos.length, 0);
   assert.equal(prot.filas.find((f) => /10 %/.test(f.etiqueta)).valor, 200);
   assert.equal(prot.filas.find((f) => /Energía/.test(f.etiqueta)).valor, 80);
   assert.equal(prot.filas.find((f) => /Velocidad/.test(f.etiqueta)).valor, 8.3);
-  assert.equal(prot.filas.find((f) => /Dosis por hora/.test(f.etiqueta)).valor, 0.083);
+  assert.equal(prot.filas.find((f) => /Dosis por hora/.test(f.etiqueta)).valor, '0.083 g/kg/h');
+  assert.match(prot.filas.find((f) => /Dosis por hora/.test(f.etiqueta)).unidad, /83\.3 mg\/kg\/h/);
+  assert.equal(prot.filas.find((f) => /Dosis por minuto/.test(f.etiqueta)).valor, 1.39);
+  assert.equal(prot.filas.find((f) => /Dosis por minuto/.test(f.etiqueta)).unidad, 'mg/kg/min');
   assert.match(prot.texto, /200 mL\/día/);
-  assert.match(prot.texto, /8\.3 mL\/h · 0\.083 g\/kg\/h en 24 h/);
+  assert.match(prot.texto, /8\.3 mL\/h · 0\.083 g\/kg\/h \(83\.3 mg\/kg\/h · 1\.39 mg\/kg\/min\) en 24 h/);
   assert.match(prot.texto, /Sin avisos de límites/);
   assert.ok(prot.pasos.some((p) => /Dosis por hora: 2 g\/kg\/día \/ 24 h = 0\.083 g\/kg\/h/.test(p)));
   assert.ok(prot.pasos.some((p) => /horas = dosis diaria \/ dosis por hora/.test(p)));
 
   const prot12 = F.proteinasNp({ peso: 10, dosis: 2, concentracion: 10, horas: 12 });
   assert.equal(prot12.filas.find((f) => /Velocidad/.test(f.etiqueta)).valor, 16.7);
-  assert.equal(prot12.filas.find((f) => /Dosis por hora/.test(f.etiqueta)).valor, 0.167);
-  assert.match(prot12.texto, /16\.7 mL\/h · 0\.167 g\/kg\/h en 12 h/);
+  assert.equal(prot12.filas.find((f) => /Dosis por hora/.test(f.etiqueta)).valor, '0.167 g/kg/h');
+  assert.equal(prot12.filas.find((f) => /Dosis por minuto/.test(f.etiqueta)).valor, 2.78);
+  assert.match(prot12.texto, /16\.7 mL\/h · 0\.167 g\/kg\/h \(166\.7 mg\/kg\/h · 2\.78 mg\/kg\/min\) en 12 h/);
 
   const protAlerta = F.proteinasNp({ peso: 40, dosis: 3, concentracion: 10 });
   assert.equal(protAlerta.valor, 120);
@@ -466,8 +470,10 @@ test('Fase 4: proteínas, lípidos y carbohidratos individuales con velocidad de
   assert.equal(lip.filas.find((f) => /Emulsión 20 %/.test(f.etiqueta)).valor, 150);
   assert.equal(lip.filas.find((f) => /Energía/.test(f.etiqueta)).valor, 300);
   assert.equal(lip.filas.find((f) => /Velocidad/.test(f.etiqueta)).valor, 6.3);
-  assert.equal(lip.filas.find((f) => /Dosis por hora/.test(f.etiqueta)).valor, 0.125);
-  assert.match(lip.texto, /6\.3 mL\/h · 0\.125 g\/kg\/h en 24 h/);
+  assert.equal(lip.filas.find((f) => /Dosis por hora/.test(f.etiqueta)).valor, '0.125 g/kg/h');
+  assert.match(lip.filas.find((f) => /Dosis por hora/.test(f.etiqueta)).unidad, /125 mg\/kg\/h/);
+  assert.equal(lip.filas.find((f) => /Dosis por minuto/.test(f.etiqueta)).valor, 2.08);
+  assert.match(lip.texto, /6\.3 mL\/h · 0\.125 g\/kg\/h \(125 mg\/kg\/h · 2\.08 mg\/kg\/min\) en 24 h/);
   assert.ok(lip.pasos.some((p) => /Dosis por hora: 3 g\/kg\/día \/ 24 h = 0\.125 g\/kg\/h/.test(p)));
 
   const lip10 = F.lipidosNp({ peso: 10, dosis: 3, concentracion: 10 });
@@ -491,9 +497,10 @@ test('Fase 4: proteínas, lípidos y carbohidratos individuales con velocidad de
   assert.equal(cho.filas.find((f) => /Energía/.test(f.etiqueta)).valor, 272);
   assert.equal(cho.filas.find((f) => /GIR/.test(f.etiqueta)).valor, 5.56);
   assert.equal(cho.filas.find((f) => /Velocidad/.test(f.etiqueta)).valor, 33.3);
-  assert.equal(cho.filas.find((f) => /Dosis por hora/.test(f.etiqueta)).valor, 0.333);
+  assert.equal(cho.filas.find((f) => /Dosis por hora/.test(f.etiqueta)).valor, '0.333 g/kg/h');
+  assert.match(cho.filas.find((f) => /Dosis por hora/.test(f.etiqueta)).unidad, /333\.3 mg\/kg\/h/);
   assert.match(cho.texto, /GIR 5\.56 mg\/kg\/min/);
-  assert.match(cho.texto, /33\.3 mL\/h · 0\.333 g\/kg\/h en 24 h/);
+  assert.match(cho.texto, /33\.3 mL\/h · 0\.333 g\/kg\/h \(333\.3 mg\/kg\/h · 5\.56 mg\/kg\/min\) en 24 h/);
   assert.match(cho.texto, /osmolaridad glucídica estimada 555/);
   assert.match(cho.texto, /Sin avisos de límites/);
   assert.ok(cho.pasos.some((p) => /Dosis por hora: 8 g\/kg\/día \/ 24 h = 0\.333 g\/kg\/h/.test(p)));
